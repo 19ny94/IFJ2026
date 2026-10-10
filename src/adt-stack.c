@@ -10,23 +10,23 @@
 #include <atd-stack.h>
 #include <stdbool.h>
 
-void Init_stack(stack *s) { s->top = 0; }
+void Init_stack(stack* s) { s->top = 0; }
 
-void Push_stack(stack *s, SData data) {
-  if (!isFull_stack) {
-    s->dataArray_stack[s->top] = data;
-    s->top++;
-  }
+void Push_stack(stack* s, SData data) {
+    if (!isFull_stack) {
+        s->dataArray_stack[s->top] = data;
+        s->top++;
+    }
 }
 
-void Pop_stack(stack *s) {
-  if (!isEmpty_stack) {
-    s->top--;
-  }
+void Pop_stack(stack* s) {
+    if (!isEmpty_stack) {
+        s->top--;
+    }
 }
 
-SData getTop_stack(stack *s) { return (s->dataArray[s->top - 1]); }
+SData getTop_stack(stack* s) { return (s->dataArray[s->top - 1]); }
 
-bool isFull_stack(stack *s) { return (s->top == MAX_STACK); }
+bool isFull_stack(stack* s) { return (s->top == MAX_STACK); }
 
-bool isEmpty_stack(stack *s) { return (s->top > 0); }
+bool isEmpty_stack(stack* s) { return (s->top > 0); }

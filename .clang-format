@@ -1,0 +1,21 @@
+BasedOnStyle: LLVM
+
+IndentWidth: 4
+
+Language: C
+
+DerivePointerAlignment: false
+
+# int* ptr - left pointer position
+PointerAlignment: Left
+
+# int main(){ 
+BreakBeforeBraces: Attach
+
+ColumnLimit: 100
+
+# a = b, instead of a=b
+SpacesBeforeTrailingComments: 1
+
+# if (a == b), instead of: if ( a == b )
+SpaceInEmptyParentheses: false
