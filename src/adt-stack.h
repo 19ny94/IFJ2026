@@ -8,21 +8,23 @@
  */
 
 #define STACK_MAX 100 // Stack max elements counter
+#include "stack-data.h"
+#include <stdbool.h>
 
-typedef struct s_stack {
-    SData dataArray_stack[STACK_MAX] // array for stack
-        int top;                     // index of stack's top
-};
+typedef struct {
+    SData dataArray_stack[STACK_MAX]; // array for stack
+    int top;                          // index of stack's top
+} ADTStack;
 
 /* @brief Initialization stack top index */
-void Init_stack(stack* s);
+void Init_stack(ADTStack* s);
 /* @brief Put data on stack's top */
-void Push_stack(stack* s, SData data);
+void Push_stack(ADTStack* s, SData data);
 /* @brief Move stack's top index */
-void Pop_stack(stack* s);
+void Pop_stack(ADTStack* s);
 /* @brief Return stack's top data */
-SData getTop_stack(stack* s);
+SData getTop_stack(ADTStack* s);
 /* @brief Top limit stack control */
-bool isFull_stack(stack* s);
+bool isFull_stack(ADTStack* s);
 /* @brief Bottom limit stack control*/
-bool isEmpty_stack(stack* s);
+bool isEmpty_stack(ADTStack* s);
