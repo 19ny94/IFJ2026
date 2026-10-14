@@ -12,12 +12,29 @@ typedef enum {
     TOKEN_ID,
     TOKEN_INT,
     TOKEN_FLOAT,
-    TOKEN_OPERATION,
     TOKEN_KEY_WORD,
-    TOKEN_SLASH,
     TOKEN_STRING,
     TOKEN_EOL,
     TOKEN_EOF,
+
+    /* TOKENS FOR OPERATIONS*/
+    
+        /* Produced ONLY by parser*/
+        TOKEN_UNARY_PLUS,    //Unary(+)  
+        TOKEN_UNARY_MINUS,   //Unary(-)
+
+    TOKEN_MUL,           // *
+    TOKEN_DIV,           // / OR TOKEN_SLASH
+    TOKEN_ADD,           // +
+    TOKEN_SUB,           // - 
+    TOKEN_L,             // <
+    TOKEN_LE,            // <= 
+    TOKEN_G,             // >
+    TOKEN_GE,            // >= 
+    TOKEN_EQ,            // == 
+    TOKEN_NEQ,           // != 
+    TOKEN_LPAREN,        // ( 
+    TOKEN_RPAREN,        //  )
 } TokenTypes;
 // An enum that describes token types for subsequent transmission to the parser automat
 typedef enum {
