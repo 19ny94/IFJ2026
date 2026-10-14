@@ -1,4 +1,4 @@
-/*
+/**
  * @file scanner.h
  * @brief Token data type for scanner automat
  * @detail Declaring the types that will be needed when running the scanner through the scanner
