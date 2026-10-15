@@ -24,9 +24,9 @@ void Pop_stack(ADTStack* s) {
     }
 }
 
-int First_token_occur(ADTStack * s){
-    for(int i = s->stackTop; i >= 0; i--){
-        if(s->dataArrayStack[i].symbol == S_TERMINAL){
+int First_token_occur(ADTStack* s) {
+    for (int i = s->stackTop; i >= 0; i--) {
+        if (s->dataArrayStack[i].symbol == S_TERMINAL) {
             return i;
         }
     }

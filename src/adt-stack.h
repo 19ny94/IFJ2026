@@ -13,7 +13,7 @@
 
 typedef struct {
     SData dataArrayStack[STACK_MAX]; // array for stack
-    int stackTop;                          // index of stack's top
+    int stackTop;                    // index of stack's top
 } ADTStack;
 
 /** @brief Initialization stack top index */
@@ -23,7 +23,7 @@ void Push_stack(ADTStack* s, SData data);
 /** @brief Move stack's top index */
 void Pop_stack(ADTStack* s);
 /** @brief Return first terminal occurence*/
-int First_token_occur(ADTStack * s);
+int First_token_occur(ADTStack* s);
 /** @brief Return stack's top data */
 SData getTop_stack(ADTStack* s);
 /** @brief Top limit stack control */
