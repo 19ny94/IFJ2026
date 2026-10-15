@@ -12,19 +12,21 @@
 #include <stdbool.h>
 
 typedef struct {
-    SData dataArray_stack[STACK_MAX]; // array for stack
-    int top;                          // index of stack's top
+    SData dataArrayStack[STACK_MAX]; // array for stack
+    int stackTop;                    // index of stack's top
 } ADTStack;
 
-/* @brief Initialization stack top index */
+/** @brief Initialization stack top index */
 void Init_stack(ADTStack* s);
-/* @brief Put data on stack's top */
+/** @brief Put data on stack's top */
 void Push_stack(ADTStack* s, SData data);
-/* @brief Move stack's top index */
+/** @brief Move stack's top index */
 void Pop_stack(ADTStack* s);
-/* @brief Return stack's top data */
+/** @brief Return first terminal occurence*/
+int First_token_occur(ADTStack* s);
+/** @brief Return stack's top data */
 SData getTop_stack(ADTStack* s);
-/* @brief Top limit stack control */
+/** @brief Top limit stack control */
 bool isFull_stack(ADTStack* s);
-/* @brief Bottom limit stack control*/
+/** @brief Bottom limit stack control*/
 bool isEmpty_stack(ADTStack* s);
