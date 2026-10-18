@@ -9,15 +9,16 @@
  */
 
 #include "scanner.h" /* scanner header provides token types*/
+#include <stdbool.h>
 
 /* On the stack top there can be 3 different things
    - terminal    - a, represent token
-   - nonterminal - E, reduction result
-   - marker      - <,>, =, start  of the handle */
-typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER } SymType;
+   - nonterminal - E, reduction result */
+typedef enum { S_TERMINAL, S_NONTERMINAL } SymType;
 
 /* One stack cell can hold three different kinds of symbols */
 typedef struct {
     SymType symbol;
     TokenTypes token;
+    bool shift_marker;
 } SData;
