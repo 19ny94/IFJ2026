@@ -7,6 +7,9 @@
  * @date 2026-10-09
  */
 
+#ifndef ADT_STACK_H
+#define ADT_STACK_H
+
 #define STACK_MAX 100 // Stack max elements counter
 #include "stack-data.h"
 #include <stdbool.h>
@@ -30,3 +33,11 @@ SData getTop_stack(ADTStack* s);
 bool isFull_stack(ADTStack* s);
 /** @brief Bottom limit stack control*/
 bool isEmpty_stack(ADTStack* s);
+/** @brief Change terminal parametr, tells that terminal was shifted*/
+void set_terminal_as_shifted(ADTStack *s);
+/** @brief Find first token in stack*/
+SData First_stack_token(ADTStack *s);
+/** @brief Make token as a stack element*/
+SData token_to_stack(Token token);
+
+#endif

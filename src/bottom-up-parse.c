@@ -6,11 +6,13 @@
  * @date 2026-10-15
  */
 #include "bottom-up-parse.h"
+#include "adt-stack.h"
+#include "stack-data.h"
 #include "scanner.h"
 
 #define NUMB_OF_TERM 8
 
-Terminal token_to_term(TokenTypes token) {
+Terminal token_to_terminal(TokenTypes token) {
     switch (token) {
     case TOKEN_ID:
     case TOKEN_INT:
@@ -78,3 +80,46 @@ static const PreTbMarkers precedence_table[NUMB_OF_TERM][NUMB_OF_TERM] = {
     /*ID    */ {M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_X, M_REDUCE, M_X, M_REDUCE},
     /*$     */ {M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_X, M_SHIFT, M_X},
 };
+
+/*TODO*/
+void botton_up_analyse(ADTStack *s, Token token){
+
+    Token next_sym; /*= get_token();*/
+    PreTbMarkers marker;    
+
+    marker = precedence_table[token_to_terminal(First_stack_token(s).symbol)][token_to_terminal(next_sym.type)];
+
+    switch(marker){
+        case(M_SHIFT): marker_shift(s, next_sym); get_token();
+        case(M_EQ): marker_equal(s, next_sym); get_token();
+        case(M_REDUCE): /*TODO*/;
+        case(M_X): /*TODO ERROR*/;
+    }
+
+}
+
+
+/* Change last terminal, for example, a on a<
+    Push next symbol*/
+void marker_shift(ADTStack *s, Token token){
+    set_terminal_as_shifted(s);
+    Push_stack(s, token_to_stack(token));
+}
+/*TODO*/
+void marker_equal(ADTStack *s, Token token){
+    Push_stack(s, token_to_stack(token));
+}
+
+/*TODO*/
+void marker_reduce(ADTStack *s){
+
+    SData token = First_stack_token(s);
+
+    if(token.shift_marker == true /* && rule a->token */){
+        /*TODO*/
+    }
+    else{
+        /*TODO*/
+    }
+
+}

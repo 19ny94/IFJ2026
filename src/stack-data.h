@@ -8,6 +8,9 @@
  * @date 2026-10-14
  */
 
+#ifndef STACK_DATA_H
+#define STACK_DATA_H
+
 #include "scanner.h" /* scanner header provides token types*/
 #include <stdbool.h>
 
@@ -22,3 +25,5 @@ typedef struct {
     TokenTypes token;
     bool shift_marker;
 } SData;
+
+#endif

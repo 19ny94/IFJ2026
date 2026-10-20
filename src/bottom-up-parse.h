@@ -6,6 +6,9 @@
  * @date 2026-10-15
  */
 
+#ifndef BOTTOM_UP_PARSE_H
+#define BOTTOM_UP_PARSE_H
+
 #include "stack-data.h"
 
 /** @brief Terminal symbols used in the precedence table */
@@ -36,4 +39,6 @@ typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
  * separate representation for every token type.
  * For bottom-up parsing only operator precedence matters.
  */
-Terminal token_to_term(TokenTypes token);
+Terminal token_to_terminal(TokenTypes token);
+
+#endif
