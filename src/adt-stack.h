@@ -40,4 +40,6 @@ SData First_stack_token(ADTStack *s);
 /** @brief Make token as a stack element*/
 SData token_to_stack(Token token);
 
+void Insert_stack(ADTStack* s, SData data, int pos);
+
 #endif

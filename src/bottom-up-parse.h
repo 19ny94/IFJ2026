@@ -9,6 +9,7 @@
 #ifndef BOTTOM_UP_PARSE_H
 #define BOTTOM_UP_PARSE_H
 
+#include "adt-stack.h"
 #include "stack-data.h"
 
 /** @brief Terminal symbols used in the precedence table */
@@ -25,20 +26,23 @@ typedef enum {
 } Terminal;
 
 /**
- * @brief Enum defining relations for the precedence table.
- * @note Some combinations are impossible in valid syntax (for example, if we have 'i'
- * on top of the stack and receive another 'i' as the next token).
- * For these cases, M_X is defined as an error or unwanted behavior.
- */
-typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
-
-/**
  * @brief Token to terminal convert function
  * @note For bottom-up analysis, constants and variables are treated as identifiers.
- * As described in the precedence table notes, it is not necessary to have a
- * separate representation for every token type.
- * For bottom-up parsing only operator precedence matters.
+ * It's complicated to create table for all operations(16x16 i guess), but it precedence table
+ * I dont care about if i have plus or minus, in table they have the same markers, 
  */
-Terminal token_to_terminal(TokenTypes token);
+Terminal token_to_table_elem(TokenTypes token);
+
+/** @brief Precedence SA expression */
+void botton_up_analyse(ADTStack *s, Token token);
+
+/** @brief Shift marker action(routine)*/
+void marker_shift(ADTStack *s, Token token);
+
+/** @brief Equal marker action(routine)*/
+void marker_equal(ADTStack *s, Token token);
+
+/** @brief Reduce marker action(routine)*/
+void marker_reduce(ADTStack *s);
 
 #endif

@@ -12,7 +12,35 @@
 
 #define NUMB_OF_TERM 8
 
-Terminal token_to_terminal(TokenTypes token) {
+/** Define operators of rules of precedence SA 
+ * Rules is gonna be next:
+ * 1) E := i | assignment indificator
+ * 2) E := E + E 
+ * 4) E := -E
+ * 5) E := +E
+*/
+typedef enum{
+    PSA_EXP, //E
+    PSA_ADD, //+
+    PSA_UNARY_PLUS, //Unary_minus
+    PSA_UNARY_MINUS, //Unary_plus
+    PSA_ID // i
+} Precedence_grammar;
+
+typedef struct {
+    Precedence_grammar gram_arr[3];
+    int len;
+} precedence_rule;
+
+static const precedence_rule precedence_rule_table[] = {
+    {{PSA_EXP}, 1},                     // E := E
+    {{PSA_EXP, PSA_ADD, PSA_EXP}, 3}    // E := E + E
+    /* TODO: finish*/
+};
+
+/** Just for get shirft or reduce there no need
+    to implement table for 16 operatio*/
+Terminal token_to_table_elem(TokenTypes token) {
     switch (token) {
     case TOKEN_ID:
     case TOKEN_INT:
@@ -84,14 +112,15 @@ static const PreTbMarkers precedence_table[NUMB_OF_TERM][NUMB_OF_TERM] = {
 /*TODO*/
 void botton_up_analyse(ADTStack *s, Token token){
 
-    Token next_sym; /*= get_token();*/
+    Token next_sym;
     PreTbMarkers marker;    
 
-    marker = precedence_table[token_to_terminal(First_stack_token(s).symbol)][token_to_terminal(next_sym.type)];
+    marker = precedence_table[token_to_table_elem(First_stack_token(s).type.token)]
+                             [token_to_table_elem(next_sym.type)];
 
     switch(marker){
-        case(M_SHIFT): marker_shift(s, next_sym); get_token();
-        case(M_EQ): marker_equal(s, next_sym); get_token();
+        case(M_SHIFT): marker_shift(s, next_sym); //get_token();
+        case(M_EQ): marker_equal(s, next_sym); //get_token();
         case(M_REDUCE): /*TODO*/;
         case(M_X): /*TODO ERROR*/;
     }
@@ -102,24 +131,22 @@ void botton_up_analyse(ADTStack *s, Token token){
 /* Change last terminal, for example, a on a<
     Push next symbol*/
 void marker_shift(ADTStack *s, Token token){
-    set_terminal_as_shifted(s);
+    
+    /* Insert shift marker after first terminal*/
+    SData shift_marker;
+    shift_marker.symbol = S_MARKER;
+    shift_marker.type.marker = M_SHIFT;
+    Insert_stack(s, shift_marker, First_token_occur(s) + 1);
+
+    /* Push new token on stack*/
     Push_stack(s, token_to_stack(token));
 }
-/*TODO*/
+
 void marker_equal(ADTStack *s, Token token){
     Push_stack(s, token_to_stack(token));
 }
 
 /*TODO*/
 void marker_reduce(ADTStack *s){
-
     SData token = First_stack_token(s);
-
-    if(token.shift_marker == true /* && rule a->token */){
-        /*TODO*/
-    }
-    else{
-        /*TODO*/
-    }
-
 }
