@@ -16,19 +16,16 @@ Terminal token_to_term(TokenTypes token) {
     case TOKEN_INT:
     case TOKEN_FLOAT:
         return TERM_ID;
-    case TOKEN_UNARY_PLUS:
-    case TOKEN_UNARY_MINUS:
-        return TERM_UNARY;
     case TOKEN_MUL:
-    case TOKEN_DIV:
+    case TOKEN_SLASH:
         return TERM_MULDIV;
-    case TOKEN_ADD:
-    case TOKEN_SUB:
+    case TOKEN_PLUS:
+    case TOKEN_MINUS:
         return TERM_ADDSUB;
-    case TOKEN_L:
-    case TOKEN_LE:
-    case TOKEN_G:
-    case TOKEN_GE:
+    case TOKEN_LESS:
+    case TOKEN_LESS_EQUAL:
+    case TOKEN_GREATER:
+    case TOKEN_GREATER_EQUAL:
     case TOKEN_EQ:
     case TOKEN_NEQ:
         return TERM_LOGCOMP;

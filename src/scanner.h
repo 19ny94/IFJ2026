@@ -1,16 +1,16 @@
-/**
+/*
  * @file scanner.h
  * @brief Token data type for scanner automat
  * @detail Declaring the types that will be needed when running the scanner through the scanner
  * automat
- *
+ *c
  * @author Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
  * @date 2026-10-12
  */
 
- /* Define header guard*/
- #ifndef SCANNER_HEADER
- #define SCANNER_HEADER
+#ifndef SCANNER_HEADER
+#define SCANNER_HEADER
+const int MAX_BUFFER_SIZE = 4098;
 
 typedef enum {
     TOKEN_ID,
@@ -22,21 +22,19 @@ typedef enum {
     TOKEN_EOF,
 
     /* TOKENS FOR OPERATIONS*/
-    /* Unary tokens produced ONLY by parser*/
-    TOKEN_UNARY_PLUS,  // Unary(+)
-    TOKEN_UNARY_MINUS, // Unary(-)
-    TOKEN_MUL,         // *
-    TOKEN_DIV,         // / OR TOKEN_SLASH
-    TOKEN_ADD,         // +
-    TOKEN_SUB,         // -
-    TOKEN_L,           // <
-    TOKEN_LE,          // <=
-    TOKEN_G,           // >
-    TOKEN_GE,          // >=
-    TOKEN_EQ,          // ==
-    TOKEN_NEQ,         // !=
-    TOKEN_LPAREN,      // (
-    TOKEN_RPAREN,      //  )
+    TOKEN_MUL,    // *
+    TOKEN_SLASH,  // / OR TOKEN_SLASH
+    TOKEN_PLUS,   // +
+    TOKEN_MINUS,  // -
+    TOKEN_LESS,      // <
+    TOKEN_LESS_EQUAL,     // <=
+    TOKEN_GREATER,      // >
+    TOKEN_GREATER_EQUAL,     // >=
+    TOKEN_ASSIGN, // =
+    TOKEN_EQ,     // ==
+    TOKEN_NEQ,    // !=
+    TOKEN_LPAREN, // (
+    TOKEN_RPAREN, //  )
 } TokenTypes;
 // An enum that describes token types for subsequent transmission to the parser automat
 typedef enum {
@@ -48,11 +46,15 @@ typedef enum {
     STATE_EXPONENT_DIGIT,
     STATE_EXPONENT_SIGN,
     STATE_STRING,
+    STATE_COMMENT_LINE,
+    STATE_COMMENT_BLOCK,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
     TokenTypes type;
     char* buffer;
+    int line;
+    int column;
 } Token;
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
