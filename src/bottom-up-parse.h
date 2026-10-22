@@ -14,7 +14,7 @@
 
 /** @brief Terminal symbols used in the precedence table */
 typedef enum {
-    TERM_UNARY,   // Unary(+), Unary(-)
+    TERM_UNARY,   // Unary(-)
     TERM_MULDIV,  // *, /
     TERM_ADDSUB,  // +, -
     TERM_LOGCOMP, // <, <=, >, =>, ==, !=
@@ -26,23 +26,49 @@ typedef enum {
 } Terminal;
 
 /**
- * @brief Token to terminal convert function
- * @note For bottom-up analysis, constants and variables are treated as identifiers.
- * It's complicated to create table for all operations(16x16 i guess), but it precedence table
- * I dont care about if i have plus or minus, in table they have the same markers, 
+ * @brief Checks whether the top of the parser stack allows a unary minus.
+ * @param s Stack representing the already processed part of the expression.
+ * @return true if a unary minus can appear next; false if a left operand is
+ *         already present.
  */
-Terminal token_to_table_elem(TokenTypes token);
+bool stack_expects_unary(ADTStack* s);
 
-/** @brief Precedence SA expression */
-void botton_up_analyse(ADTStack *s, Token token);
+/**
+ * @brief Maps a scanner token to its precedence-table terminal category.
+ * @details Groups tokens with the same precedence, such as + and -.
+ * @param token Token type produced by the scanner.
+ * @return The corresponding terminal category used in the precedence table.
+ */
+Terminal token_to_precedence_terminal(TokenTypes token);
 
-/** @brief Shift marker action(routine)*/
-void marker_shift(ADTStack *s, Token token);
+/**
+ * @brief Performs one step of precedence analysis for an input token.
+ * @details Compares the topmost terminal on the stack with the input token,
+ * then applies the corresponding shift, equal, reduce, or error action.
+ * @param s Stack used by the precedence parser; it may be modified.
+ * @param token Current input token.
+ */
+void botton_up_analyse(ADTStack* s, Token token);
+void botton_up_analyse(ADTStack* s, Token token);
 
-/** @brief Equal marker action(routine)*/
-void marker_equal(ADTStack *s, Token token);
+/**
+ * @brief Shift marker action(routine)
+ * @param s - Stack structure
+ * @param token - Input token from scanner
+ */
+void marker_shift(ADTStack* s, Token token);
 
-/** @brief Reduce marker action(routine)*/
-void marker_reduce(ADTStack *s);
+/**
+ * @brief Equal marker action(routine)
+ * @param s - Stack structure
+ * @param token - Input token from scanner
+ */
+void marker_equal(ADTStack* s, Token token);
+
+/**
+ * @brief Reduce marker action(routine)
+ * @param s - Stack structure
+ */
+void marker_reduce(ADTStack* s);
 
 #endif

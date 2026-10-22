@@ -45,9 +45,7 @@ int First_token_occur(ADTStack* s) {
     return -1;
 }
 
-SData First_stack_token(ADTStack *s){
-    return s->dataArrayStack[First_token_occur(s)];
-}
+SData First_stack_token(ADTStack* s) { return s->dataArrayStack[First_token_occur(s)]; }
 
 SData getTop_stack(ADTStack* s) { return (s->dataArrayStack[s->stackTop - 1]); }
 
@@ -55,9 +53,8 @@ bool isFull_stack(ADTStack* s) { return (s->stackTop >= STACK_MAX); }
 
 bool isEmpty_stack(ADTStack* s) { return (s->stackTop == 0); }
 
-
 /* Marker function */
-void set_terminal_as_shifted(ADTStack *s){
+void set_terminal_as_shifted(ADTStack* s) {
     int pos = First_token_occur(s);
 
     if (pos >= 0 && !isFull_stack(s)) {
@@ -69,7 +66,7 @@ void set_terminal_as_shifted(ADTStack *s){
 }
 
 /* Stack Elem from token*/
-SData token_to_stack(Token token){
+SData token_to_stack(Token token) {
 
     SData stack_data;
     stack_data.symbol = S_TERMINAL;

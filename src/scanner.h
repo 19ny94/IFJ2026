@@ -8,9 +8,9 @@
  * @date 2026-10-12
  */
 
- /* Define header guard*/
- #ifndef SCANNER_HEADER
- #define SCANNER_HEADER
+/* Define header guard*/
+#ifndef SCANNER_HEADER
+#define SCANNER_HEADER
 
 typedef enum {
     TOKEN_ID,
