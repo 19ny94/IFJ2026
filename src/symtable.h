@@ -7,16 +7,16 @@
  * @date 2026-10-17
  */
 
- typedef struct{
+typedef struct {
 
     AVLnode* left;
     AVLnode* right;
     int height
- } AVLnode;
+} AVLnode;
 
- AVLnode* create()
- void preOrder(AVLnode *root)
- void postOrder(AVLnode *root)
- AVLnode* SearchTree()
- AVLnode* RotateRight(AVLnode *root)
- AVLnode* RotateLeft(AVLnode *root)
+AVLnode* create();
+void preOrder(AVLnode* root);
+void postOrder(AVLnode* root);
+AVLnode* SearchTree();
+AVLnode* RotateRight(AVLnode* root);
+AVLnode* RotateLeft(AVLnode* root);
