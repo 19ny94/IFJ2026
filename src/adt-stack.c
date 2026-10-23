@@ -74,3 +74,15 @@ SData token_to_stack(Token token) {
 
     return stack_data;
 }
+
+int find_first_marker(ADTStack *s){
+    
+    for(int i = s->stackTop - 1; i >= 0; i--){
+        if( s->dataArrayStack[i].symbol == S_MARKER &&
+            s->dataArrayStack[i].type.marker == M_SHIFT){
+            return i;
+        }
+    }
+
+    return -1;
+}

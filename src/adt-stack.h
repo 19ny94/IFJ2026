@@ -77,4 +77,7 @@ SData token_to_stack(Token token);
  */
 void Insert_stack(ADTStack* s, SData data, int pos);
 
+
+int find_first_marker(ADTStack *s);
+
 #endif
