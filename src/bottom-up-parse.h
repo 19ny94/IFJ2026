@@ -26,28 +26,6 @@ typedef enum {
 } Terminal;
 
 /**
- * @brief Checks whether a stack item matches a symbol in a precedence rule.
- *
- * @details A precedence rule describes the expected handle using abstract
- * grammar symbols such as an expression (`PSA_EXP`), an operand (`PSA_ID`),
- * or an operator category (`PSA_ADD`, `PSA_MUL`, `PSA_LOGCOMP`).
- * This function compares one stack item with one such grammar symbol.
- *
- * `PSA_EXP` matches a stack item marked as `S_NONTERMINAL`. The other grammar
- * symbols match terminal stack items (`S_TERMINAL`) whose token type belongs
- * to the corresponding category. For example, `PSA_ADD` matches either
- * `TOKEN_ADD` or `TOKEN_SUB`.
- *
- * Markers and other non-terminal items do not match terminal grammar symbols.
- *
- * @param item Stack item to check.
- * @param expected Grammar symbol expected at this position in the rule.
- * @return `true` if the stack item matches the expected grammar symbol;
- *         `false` otherwise.
- */
-static bool matches_rule_symbol(SData item, Precedence_grammar expected);
-
-/**
  * @brief Checks whether the top of the parser stack allows a unary minus.
  * @param s Stack representing the already processed part of the expression.
  * @return true if a unary minus can appear next; false if a left operand is
@@ -70,8 +48,7 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  * @param s Stack used by the precedence parser; it may be modified.
  * @param token Current input token.
  */
-void botton_up_analyse(ADTStack* s, Token token);
-void botton_up_analyse(ADTStack* s, Token token);
+bool botton_up_analyse(ADTStack* s, Token token);
 
 /**
  * @brief Shift marker action(routine)
