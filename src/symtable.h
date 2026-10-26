@@ -37,17 +37,16 @@ typedef struct {
 } Symtable;
 
 //SYMTABLE FUNCTIONS
-void Symtable_Init(Symtable *table);
-void Symtable_Free(Symtable *table);
-void Symtable_EnterBlock(Symtable *table); // Pushes a new AVL tree root onto the stack
-void Symtable_LeaveBlock(Symtable *table); // Pops and frees the top AVL tree
-bool Symtable_Insert(Symtable *table, char *name, what_type_t type); // Inserts into the current scope's tree
-AVLnode* Symtable_Lookup(Symtable *table, char *key); // Searches stack from top to bottom (shadowing)
-
+void Symtable_Init(Symtable* table);
+void Symtable_Free(Symtable* table);
+void Symtable_EnterBlock(Symtable* table); // Pushes a new AVL tree root onto the stack
+void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
+bool Symtable_Insert(Symtable* table, char* name, what_type_t type); // Inserts into the current scope's tree
+AVLnode* Symtable_Lookup(Symtable* table, char* key); // Searches stack from top to bottom (shadowing)
 
 //AVL FUNCTIONS
-AVLnode* SearchTree(AVLnode *root, char *key); 
-AVLnode* AVL_Insert(AVLnode *root, char *name, what_type_t type, bool *success); 
-AVLnode* RotateRight(AVLnode *root);  // Rotation for the AVL
-AVLnode* RotateLeft(AVLnode *root);
-void FreeTree(AVLnode *root); // Destruction of the tree
+AVLnode* SearchTree(AVLnode* root, char* key); 
+AVLnode* AVL_Insert(AVLnode* root, char* name, what_type_t type, bool* success); 
+AVLnode* RotateRight(AVLnode* root);  // Rotation for the AVL
+AVLnode* RotateLeft(AVLnode* root);
+void FreeTree(AVLnode* root); // Destruction of the tree

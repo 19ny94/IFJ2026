@@ -8,17 +8,32 @@
  * @date 2026-10-14
  */
 
+#ifndef STACK_DATA_H
+#define STACK_DATA_H
+
 #include "scanner.h" /* scanner header provides token types*/
-#include <stdbool.h>
+
+/** Precedence relations stored as markers in the parser stack. */
+typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
+
+struct avlnode;
 
 /* On the stack top there can be 3 different things
    - terminal    - a, represent token
    - nonterminal - E, reduction result */
-typedef enum { S_TERMINAL, S_NONTERMINAL } SymType;
+typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE } SymType;
 
 /* One stack cell can hold three different kinds of symbols */
 typedef struct {
+    /* In this case, symbol can be token(TOKEN_ID..) or marker(<, >...)*/
     SymType symbol;
-    TokenTypes token;
-    bool shift_marker;
+
+    /** Token type for terminals or precedence relation for markers as well the root of the scope. */
+    union {
+        TokenTypes token;
+        PreTbMarkers marker;
+        struct avlnode* scope_root;
+    } type;
 } SData;
+
+#endif
