@@ -8,10 +8,9 @@
  */
 
 typedef struct {
-
     AVLnode* left;
     AVLnode* right;
-    int height
+    int height;
 } AVLnode;
 
 AVLnode* create();

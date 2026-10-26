@@ -48,8 +48,7 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  * @param s Stack used by the precedence parser; it may be modified.
  * @param token Current input token.
  */
-void botton_up_analyse(ADTStack* s, Token token);
-void botton_up_analyse(ADTStack* s, Token token);
+bool botton_up_analyse(ADTStack* s, Token token);
 
 /**
  * @brief Shift marker action(routine)
@@ -69,6 +68,6 @@ void marker_equal(ADTStack* s, Token token);
  * @brief Reduce marker action(routine)
  * @param s - Stack structure
  */
-void marker_reduce(ADTStack* s);
+bool marker_reduce(ADTStack* s);
 
 #endif

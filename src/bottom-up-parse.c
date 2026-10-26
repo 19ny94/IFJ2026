@@ -10,7 +10,12 @@
 #include "scanner.h"
 #include "stack-data.h"
 
-#define NUMB_OF_TERM 8
+#define NUM_OF_TERM 8
+#define NUM_OF_RULE 6
+
+/***********************************************
+ *                  RULES
+ ***********************************************/
 
 /**
  * @brief Symbols used in the right-hand sides of precedence grammar rules.
@@ -18,9 +23,12 @@
 typedef enum {
     PSA_EXP,         // E
     PSA_ADD,         //+
-    PSA_UNARY_PLUS,  // Unary_minus
     PSA_UNARY_MINUS, // Unary_plus
-    PSA_ID           // i
+    PSA_MUL,
+    PSA_ID, // i
+    PSA_LP,
+    PSA_PP,
+    PSA_LOGCOMP
 } Precedence_grammar;
 
 /**
@@ -36,11 +44,89 @@ typedef struct {
  * Each entry represents a production of the form E -> RHS.
  */
 static const precedence_rule precedence_rule_table[] = {
-    {{PSA_EXP}, 1},                  // E := E
-    {{PSA_EXP, PSA_ADD, PSA_EXP}, 3} // E := E + E
-    /* TODO: finish*/
+    {{PSA_ID}, 1},                        // E := i
+    {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
+    {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
+    {{PSA_LP, PSA_EXP, PSA_PP}, 3},       // E := (E)
+    {{PSA_UNARY_MINUS, PSA_EXP}, 2},      // E := -E
+    {{PSA_EXP, PSA_LOGCOMP, PSA_EXP}, 3}, // E := E comparison E
 };
 
+/**
+ * @brief Checks whether a stack item matches a symbol in a precedence rule.
+ *
+ * @details A precedence rule describes the expected handle using abstract
+ * grammar symbols such as an expression (`PSA_EXP`), an operand (`PSA_ID`),
+ * or an operator category (`PSA_ADD`, `PSA_MUL`, `PSA_LOGCOMP`).
+ * This function compares one stack item with one such grammar symbol.
+ *
+ * `PSA_EXP` matches a stack item marked as `S_NONTERMINAL`. The other grammar
+ * symbols match terminal stack items (`S_TERMINAL`) whose token type belongs
+ * to the corresponding category. For example, `PSA_ADD` matches either
+ * `TOKEN_ADD` or `TOKEN_SUB`.
+ *
+ * Markers and other non-terminal items do not match terminal grammar symbols.
+ *
+ * @param item Stack item to check.
+ * @param expected Grammar symbol expected at this position in the rule.
+ * @return `true` if the stack item matches the expected grammar symbol;
+ *         `false` otherwise.
+ */
+static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
+    /* As i assume - E that a non-terminal that always defines left part of rule*/
+    if (expected == PSA_EXP) {
+        return item.symbol == S_NONTERMINAL;
+    }
+
+    /* We don't have rule like E := E - it gives no sence, so gets only terminals(alias token)*/
+    if (item.symbol != S_TERMINAL) {
+        return false;
+    }
+
+    switch (expected) {
+
+    case PSA_ID:
+        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT ||
+               item.type.token == TOKEN_FLOAT;
+
+    case PSA_ADD:
+        return item.type.token == TOKEN_ADD || item.type.token == TOKEN_SUB;
+
+    case PSA_MUL:
+        return item.type.token == TOKEN_MUL || item.type.token == TOKEN_DIV;
+
+    case PSA_UNARY_MINUS:
+        return item.type.token == TOKEN_UNARY_MINUS;
+
+    case PSA_LP:
+        return item.type.token == TOKEN_LPAREN;
+
+    case PSA_PP:
+        return item.type.token == TOKEN_RPAREN;
+
+    case PSA_LOGCOMP:
+        return item.type.token == TOKEN_L || item.type.token == TOKEN_LE ||
+               item.type.token == TOKEN_G || item.type.token == TOKEN_GE ||
+               item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
+
+    case PSA_EXP:
+        return false;
+    }
+
+    return false;
+}
+
+/***********************************************
+ *          PRECEDENCE TABLE
+ ***********************************************/
+
+/** @details the function indicates, that next operator must be unary minus
+ * In general, there are two main rules:
+ *    1) As in regular math, we can use unary operator on a start of line, or bracketed expressions:
+ *          for example: -1 + 2; 2 + (-1 + 3)
+ *    2) In Scala expressions as "a + -b" is correct
+ *
+ */
 bool stack_expects_unary(ADTStack* s) {
     /* If stack is empty - that start of expression and we expected unary minus*/
     if (isEmpty_stack(s)) {
@@ -70,6 +156,14 @@ bool stack_expects_unary(ADTStack* s) {
     case TOKEN_RPAREN:
         return false;
 
+    /* From LeO's feedback: expressions as a "a + - - b" not correct
+     * First unary minus must be identified correcrly, so if already have one unary you don't expect
+     * another one
+     */
+    case TOKEN_UNARY_MINUS:
+        return false;
+        // ERROR
+
     /* For all other cases i assume that unary can be */
     default:
         return true;
@@ -77,9 +171,13 @@ bool stack_expects_unary(ADTStack* s) {
 }
 
 /** Just for get shirft or reduce there no need
-    to implement table for 16 operatio*/
+    to implement table for 16 operations*/
 Terminal token_to_precedence_terminal(TokenTypes token) {
     switch (token) {
+
+    case TOKEN_UNARY_MINUS:
+        return TERM_UNARY;
+
     case TOKEN_ID:
     case TOKEN_INT:
     case TOKEN_FLOAT:
@@ -138,7 +236,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
  * Since bottom-up expression parsing is encapsulated here, there is no need
  * to expose the table globally.
  */
-static const PreTbMarkers precedence_table[NUMB_OF_TERM][NUMB_OF_TERM] = {
+static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
     /*             Unary     MULDIV    ADDSUB    LOGCOMP   LPAREN   RPAREN    i        $       */
     /*Unary */ {M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
     /*MULDIV*/ {M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
@@ -150,26 +248,41 @@ static const PreTbMarkers precedence_table[NUMB_OF_TERM][NUMB_OF_TERM] = {
     /*$     */ {M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_X, M_SHIFT, M_X},
 };
 
-void botton_up_analyse(ADTStack* s, Token token) {
+/***********************************************
+ *          PRECEDENCE SA
+ ***********************************************/
+
+bool botton_up_analyse(ADTStack* s, Token token) {
 
     Token current = token;
 
+    /* If we expect an unary operator - clarify that - is unary*/
     if (current.type == TOKEN_SUB && stack_expects_unary(s)) {
         current.type = TOKEN_UNARY_MINUS;
     }
 
+    /* Convert token to terminal, of course, in SA terminal just, as Meduna says, alias token
+     * as i decribed before - token can be used for AST, for expample, but in precedence table
+     * operators with the similar priority have similar table celles, associativity can be expressed
+     * in group
+     */
     Terminal input_terminal = token_to_precedence_terminal(current.type);
 
-    PreTbMarkers marker = precedence_table[token_to_precedence_terminal(First_stack_token(s).type.token)]
-                                          [input_terminal];
+    /* Get marker from precedence table*/
+    PreTbMarkers marker =
+        precedence_table[token_to_precedence_terminal(First_stack_token(s).type.token)]
+                        [input_terminal];
 
+    /* based on the received marker, it will decide what to do next */
     switch (marker) {
     case (M_SHIFT):
         marker_shift(s, current);
     case (M_EQ):
         marker_equal(s, current);
-    case (M_REDUCE): /*TODO*/;
-    case (M_X): /*TODO ERROR*/;
+    case (M_REDUCE):
+        return (marker_reduce(s));
+    case (M_X):
+        return false; // ERROR
     }
 }
 
@@ -181,16 +294,85 @@ void marker_shift(ADTStack* s, Token token) {
     SData shift_marker;
     shift_marker.symbol = S_MARKER;
     shift_marker.type.marker = M_SHIFT;
-    Insert_stack(s, shift_marker, First_token_occur(s) + 1);
+    Insert_precedence_marker(s, shift_marker, First_token_occur(s) + 1);
 
     /* Push new token on stack*/
-    Push_stack(s, token_to_stack(token));
+    Push_stack(s, token_as_stack_elem(token));
 }
 
 void marker_equal(ADTStack* s, Token token) {
     /* Just push new token on a stack*/
-    Push_stack(s, token_to_stack(token));
+    Push_stack(s, token_as_stack_elem(token));
 }
 
-/*TODO*/
-void marker_reduce(ADTStack* s) { SData token = First_stack_token(s); }
+// TODO ERROR ROUTINE IN THIS FUNCITION
+bool marker_reduce(ADTStack* s) {
+
+    /* Find the nearest shift marker from the stack top; it marks the
+     * left boundary of the handle to be reduced.
+     * In that case i start handle from first shift_marker occurancy
+     * handle_start = shift_position + 1, cause shift isn't part of rules
+     * I do increment here to avoid + 1 as a magic contant*/
+    int marker_position = find_first_shift(s);
+    if (marker_position < 0) {
+        return false;
+    }
+    int handle_start = marker_position + 1;
+
+    /* Just for comfortable handle and compare length of part in < > and length of rule
+     * That must be as:
+     *
+     *      STACK = [ ... , ... , ..., ..., ..., ..., ...]
+     *                              ^                   ^
+     *                              |                   |
+     *                         handle_start       Stack_top_idx
+     *
+     * and i can find length of handle part
+     */
+    int handle_len = s->stackTop - handle_start;
+
+    /* That cycle do "brut" matching rule and handle part
+     * That possible to do "sizeof(precedence_rule_table) / sizeof(precedence_rule_table[0])"
+     * instead of using magic number NUM_OF_RULE but i think that hard to read
+     */
+    for (int num_of_rule = 0; num_of_rule < NUM_OF_RULE; num_of_rule++) {
+        const precedence_rule* rule = &precedence_rule_table[num_of_rule];
+
+        /* There aren't reasons to check rules that shorter than handle part*/
+        if (rule->len != handle_len) {
+            continue;
+        }
+
+        /* variable "matches" declared in cycle, cause we check each rule for a match individually,
+         * stopping at the first match(two or more matches can't happen)*/
+        bool matches = true;
+
+        /* If at least one handle symbol doesn't fit to any rule - handle part doesn't belong to our
+         * grammars*/
+        for (int i = 0; i < rule->len; i++) {
+            if (!matches_rule_symbol(s->dataArrayStack[handle_start + i], rule->gram_arr[i])) {
+                matches = false;
+                break;
+            }
+        }
+
+        /* If we find the correct rule for handle part - as was on lectures
+         * Erase all stack cells from shift marker to top and push E
+         */
+        if (matches) {
+
+            /* Create new elem of stack to applicate rule - expression, a.k.a E*/
+            SData exp;
+            exp.symbol = S_NONTERMINAL;
+
+            /* I always forget that stack is a array*/
+            s->stackTop = --handle_start;
+
+            Push_stack(s, exp);
+
+            return true;
+        }
+    }
+
+    return false;
+}
