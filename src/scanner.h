@@ -1,16 +1,17 @@
-/*
+/**
  * @file scanner.h
  * @brief Token data type for scanner automat
- * @detail Declaring the types that will be needed when running the scanner through the scanner
+ *
+ * @details Declaring the types that will be needed when running the scanner through the scanner
  * automat
- *c
+ *
  * @author Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
  * @date 2026-10-12
  */
 
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
-const int MAX_BUFFER_SIZE = 4098;
+const int MIN_BUFFER_SIZE = 32;
 
 typedef enum {
     TOKEN_ID,
@@ -20,21 +21,22 @@ typedef enum {
     TOKEN_STRING,
     TOKEN_EOL,
     TOKEN_EOF,
+    TOKEN_DOT,
 
     /* TOKENS FOR OPERATIONS*/
-    TOKEN_MUL,    // *
-    TOKEN_SLASH,  // / OR TOKEN_SLASH
-    TOKEN_PLUS,   // +
-    TOKEN_MINUS,  // -
-    TOKEN_LESS,      // <
-    TOKEN_LESS_EQUAL,     // <=
-    TOKEN_GREATER,      // >
-    TOKEN_GREATER_EQUAL,     // >=
-    TOKEN_ASSIGN, // =
-    TOKEN_EQ,     // ==
-    TOKEN_NEQ,    // !=
-    TOKEN_LPAREN, // (
-    TOKEN_RPAREN, //  )
+    TOKEN_MUL,           // *
+    TOKEN_SLASH,         // / OR TOKEN_SLASH
+    TOKEN_PLUS,          // +
+    TOKEN_MINUS,         // -
+    TOKEN_LESS,          // <
+    TOKEN_LESS_EQUAL,    // <=
+    TOKEN_GREATER,       // >
+    TOKEN_GREATER_EQUAL, // >=
+    TOKEN_ASSIGN,        // =
+    TOKEN_EQ,            // ==
+    TOKEN_NEQ,           // !=
+    TOKEN_LPAREN,        // (
+    TOKEN_RPAREN,        //  )
 } TokenTypes;
 // An enum that describes token types for subsequent transmission to the parser automat
 typedef enum {
