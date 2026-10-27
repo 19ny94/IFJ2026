@@ -22,14 +22,6 @@ typedef enum {
 } Terminal;
 
 /**
- * @brief Enum defining relations for the precedence table.
- * @note Some combinations are impossible in valid syntax (for example, if we have 'i'
- * on top of the stack and receive another 'i' as the next token).
- * For these cases, M_X is defined as an error or unwanted behavior.
- */
-typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
-
-/**
  * @brief Token to terminal convert function
  * @note For bottom-up analysis, constants and variables are treated as identifiers.
  * As described in the precedence table notes, it is not necessary to have a

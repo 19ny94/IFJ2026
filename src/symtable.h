@@ -7,8 +7,12 @@
  * @date 2026-10-17
  */
 
+#ifndef SYMTABLE_H
+#define SYMTABLE_H
+
 #include <stdbool.h>
 #include "adt-stack.h" // for Scope Stack
+
 
  typedef enum {Function_T, Variable_T} what_type_t;
 
@@ -50,3 +54,5 @@ AVLnode* AVL_Insert(AVLnode* root, char* name, what_type_t type, bool* success);
 AVLnode* RotateRight(AVLnode* root);  // Rotation for the AVL
 AVLnode* RotateLeft(AVLnode* root);
 void FreeTree(AVLnode* root); // Destruction of the tree
+
+#endif
