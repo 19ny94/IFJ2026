@@ -31,7 +31,7 @@ typedef struct {
     union {
         TokenTypes token;
         PreTbMarkers marker;
-        struct avlnode* scope_root;
+        AVLnode* scope_root;
     } type;
 } SData;
 
