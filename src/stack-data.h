@@ -12,11 +12,10 @@
 #define STACK_DATA_H
 
 #include "scanner.h" /* scanner header provides token types*/
+#include "symtable.h" // AVLnode
 
 /** Precedence relations stored as markers in the parser stack. */
 typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
-
-struct avlnode;
 
 /* On the stack top there can be 3 different things
    - terminal    - a, represent token
