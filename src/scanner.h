@@ -30,6 +30,7 @@ typedef enum {
     TOKEN_SLASH,         // /
     TOKEN_PLUS,          // +
     TOKEN_MINUS,         // -
+    TOKEN_UNARY_MINUS,  // unary-
     TOKEN_LESS,          // <
     TOKEN_LESS_EQUAL,    // <=
     TOKEN_GREATER,       // >

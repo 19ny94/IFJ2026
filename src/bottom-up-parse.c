@@ -63,7 +63,7 @@ static const precedence_rule precedence_rule_table[] = {
  * `PSA_EXP` matches a stack item marked as `S_NONTERMINAL`. The other grammar
  * symbols match terminal stack items (`S_TERMINAL`) whose token type belongs
  * to the corresponding category. For example, `PSA_ADD` matches either
- * `TOKEN_ADD` or `TOKEN_SUB`.
+ * `TOKEN_PLUS` or `TOKEN_MINUS`.
  *
  * Markers and other non-terminal items do not match terminal grammar symbols.
  *
@@ -90,10 +90,10 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
                item.type.token == TOKEN_FLOAT;
 
     case PSA_ADD:
-        return item.type.token == TOKEN_ADD || item.type.token == TOKEN_SUB;
+        return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
 
     case PSA_MUL:
-        return item.type.token == TOKEN_MUL || item.type.token == TOKEN_DIV;
+        return item.type.token == TOKEN_MUL || item.type.token == TOKEN_SLASH;
 
     case PSA_UNARY_MINUS:
         return item.type.token == TOKEN_UNARY_MINUS;
@@ -105,8 +105,8 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
         return item.type.token == TOKEN_RPAREN;
 
     case PSA_LOGCOMP:
-        return item.type.token == TOKEN_L || item.type.token == TOKEN_LE ||
-               item.type.token == TOKEN_G || item.type.token == TOKEN_GE ||
+        return item.type.token == TOKEN_LESS|| item.type.token == TOKEN_LESS ||
+               item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL ||
                item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
 
     case PSA_EXP:
@@ -187,14 +187,14 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     case TOKEN_SLASH:
         return TERM_MULDIV;
 
-    case TOKEN_ADD:
-    case TOKEN_SUB:
+    case TOKEN_PLUS:
+    case TOKEN_MINUS:
         return TERM_ADDSUB;
 
-    case TOKEN_L:
-    case TOKEN_LE:
-    case TOKEN_G:
-    case TOKEN_GE:
+    case TOKEN_LESS:
+    case TOKEN_LESS_EQUAL:
+    case TOKEN_GREATER:
+    case TOKEN_GREATER_EQUAL:
     case TOKEN_EQ:
     case TOKEN_NEQ:
         return TERM_LOGCOMP;
@@ -257,7 +257,7 @@ bool botton_up_analyse(ADTStack* s, Token token) {
     Token current = token;
 
     /* If we expect an unary operator - clarify that - is unary*/
-    if (current.type == TOKEN_SUB && stack_expects_unary(s)) {
+    if (current.type == TOKEN_MINUS && stack_expects_unary(s)) {
         current.type = TOKEN_UNARY_MINUS;
     }
 
