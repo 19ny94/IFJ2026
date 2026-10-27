@@ -8,24 +8,53 @@
  */
 
 #include "adt-stack.h"
+#include "stack-data.h"
 
 void Init_stack(ADTStack* s) { s->stackTop = 0; }
 
+void stack_enter(ADTStack* s) {
+    /* Create a bottom symbol
+     * In precedence SA we need pseudotoken "$" on stack bottom
+     * So, if we put "TOKEN_EOF" to fun token_to_precedence_terminal, we exactly
+     * get a TERM_DL
+     */
+    SData bottom;
+    bottom.symbol = S_TERMINAL;
+    bottom.type.token = TOKEN_EOF;
+
+    Push_stack(s, bottom);
+}
+
 void Push_stack(ADTStack* s, SData data) {
-    if (!isFull_stack) {
+    if (!isFull_stack(s)) {
         s->dataArrayStack[s->stackTop] = data;
         s->stackTop++;
     }
 }
 
+void Insert_precedence_marker(ADTStack* s, SData data, int pos) {
+    if (isFull_stack(s) || pos < 0 || pos > s->stackTop) {
+        return;
+        // ERROR
+    }
+
+    /* Shift all elemets of stack*/
+    for (int i = s->stackTop; i > pos; i--) {
+        s->dataArrayStack[i] = s->dataArrayStack[i - 1];
+    }
+    /* Insert on specific position */
+    s->dataArrayStack[pos] = data;
+    s->stackTop++;
+}
+
 void Pop_stack(ADTStack* s) {
-    if (!isEmpty_stack) {
+    if (!isEmpty_stack(s)) {
         s->stackTop--;
     }
 }
 
 int First_token_occur(ADTStack* s) {
-    for (int i = s->stackTop; i >= 0; i--) {
+    for (int i = s->stackTop - 1; i >= 0; i--) {
         if (s->dataArrayStack[i].symbol == S_TERMINAL) {
             return i;
         }
@@ -33,8 +62,47 @@ int First_token_occur(ADTStack* s) {
     return -1;
 }
 
+SData First_stack_token(ADTStack* s) { return s->dataArrayStack[First_token_occur(s)]; }
+
 SData getTop_stack(ADTStack* s) { return (s->dataArrayStack[s->stackTop - 1]); }
 
-bool isFull_stack(ADTStack* s) { return (s->stackTop == STACK_MAX); }
+bool isFull_stack(ADTStack* s) { return (s->stackTop >= STACK_MAX); }
 
-bool isEmpty_stack(ADTStack* s) { return (s->stackTop > 0); }
+bool isEmpty_stack(ADTStack* s) { return (s->stackTop == 0); }
+
+/* Marker function */
+void set_terminal_as_shifted(ADTStack* s) {
+    int pos = First_token_occur(s);
+
+    if (pos >= 0 && !isFull_stack(s)) {
+        SData shift_marker;
+        shift_marker.symbol = S_MARKER;
+        shift_marker.type.marker = M_SHIFT;
+        Insert_precedence_marker(s, shift_marker, pos + 1);
+    }
+}
+
+/* Stack Elem from token*/
+SData token_as_stack_elem(Token token) {
+
+    /* Create stack data structure */
+    SData stack_data;
+
+    /* Stack data struture get token attributes*/
+    stack_data.symbol = S_TERMINAL;
+    stack_data.type.token = token.type;
+
+    return stack_data;
+}
+
+int find_first_shift(ADTStack* s) {
+
+    for (int i = s->stackTop - 1; i >= 0; i--) {
+        if (s->dataArrayStack[i].symbol == S_MARKER &&
+            s->dataArrayStack[i].type.marker == M_SHIFT) {
+            return i;
+        }
+    }
+
+    return -1;
+}

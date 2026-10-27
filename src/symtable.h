@@ -8,7 +8,6 @@
  */
 
 typedef struct {
-
     AVLnode* left;
     AVLnode* right;
     int height;
