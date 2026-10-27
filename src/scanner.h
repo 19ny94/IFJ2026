@@ -20,6 +20,7 @@ typedef enum {
     TOKEN_STRING,
     TOKEN_EOL,
     TOKEN_EOF,
+    TOKEN_DOT, // "."
 
     /* TOKENS FOR OPERATIONS*/
     /* Unary tokens produced ONLY by parser*/
