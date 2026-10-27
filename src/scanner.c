@@ -11,6 +11,7 @@
  */
 #include "scanner.h"
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,6 +20,47 @@ typedef struct {
     size_t length;
     size_t capacity;
 } DynamicBuffer;
+
+void scanner_init(Scanner* scanner, FILE* file){
+    scanner->file = file;
+    scanner->line = 1;
+    scanner->column = 1;
+}
+/**
+ * @brief char reading function
+ */
+static int next_char(Scanner *scanner){
+    int ch = fgetc(scanner->file); //reading next char in file
+    if (ch == EOF) return ch; // if eof we just return eof without increasing column or line
+    switch (ch) {
+        case '\t': //if we see tabulation
+            scanner->column += 4; //normally 4 spaces
+            break;
+
+        case '\n': //if we see newline
+            scanner->line++; //next line
+            scanner->column = 1; //first symbol of line
+            break;
+
+        case '\r':
+            scanner->column = 1; //return to the first symbol
+            break;
+
+        default:
+            scanner->column += 1; //every other example
+            break;
+    }
+    return ch; //and returning char
+}
+/**
+ * @brief rollback function
+ */
+static void prev_char(Scanner* scanner, int ch){
+    ungetc(ch, scanner->file); //rolling back
+    if(scanner->column > 1){
+        scanner->column--; //decreasing column value
+    }
+}
 /**
  * @brief dynamic buffer initialization function
  */
@@ -70,4 +112,3 @@ static void string_free(DynamicBuffer* buffer) {
     string_clear(buffer);
     free(buffer->data);
 }
-int main(int argc, char* argv[]) { return 0; }

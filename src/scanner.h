@@ -1,3 +1,4 @@
+#include <stdio.h>
 /**
  * @file scanner.h
  * @brief Token data type for scanner automat
@@ -22,10 +23,11 @@ typedef enum {
     TOKEN_EOL,
     TOKEN_EOF,
     TOKEN_DOT,
+    TOKEN_ESCAPE_STRING,
 
     /* TOKENS FOR OPERATIONS*/
     TOKEN_MUL,           // *
-    TOKEN_SLASH,         // / OR TOKEN_SLASH
+    TOKEN_SLASH,         // /
     TOKEN_PLUS,          // +
     TOKEN_MINUS,         // -
     TOKEN_LESS,          // <
@@ -60,5 +62,14 @@ typedef struct {
 } Token;
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
+typedef struct {
+    FILE *file;
+    int line;
+    int column;
+} Scanner;
 
+/**
+ * @brief scanner initialization function
+ */
+void scanner_init(Scanner* scanner, FILE* file);
 #endif
