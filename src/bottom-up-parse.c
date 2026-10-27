@@ -184,7 +184,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
         return TERM_ID;
 
     case TOKEN_MUL:
-    case TOKEN_DIV:
+    case TOKEN_SLASH:
         return TERM_MULDIV;
 
     case TOKEN_ADD:
