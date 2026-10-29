@@ -12,7 +12,8 @@
 
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
-const int MIN_BUFFER_SIZE = 32;
+
+#define MIN_BUFFER_SIZE 32
 
 typedef enum {
     TOKEN_ID,
@@ -22,7 +23,6 @@ typedef enum {
     TOKEN_STRING,
     TOKEN_EOL,
     TOKEN_EOF,
-    TOKEN_DOT,
     TOKEN_ESCAPE_STRING,
 
     /* TOKENS FOR OPERATIONS*/
@@ -30,7 +30,7 @@ typedef enum {
     TOKEN_SLASH,         // /
     TOKEN_PLUS,          // +
     TOKEN_MINUS,         // -
-    TOKEN_UNARY_MINUS,  // unary-
+    TOKEN_UNARY_MINUS,   // unary-
     TOKEN_LESS,          // <
     TOKEN_LESS_EQUAL,    // <=
     TOKEN_GREATER,       // >
@@ -45,15 +45,31 @@ typedef enum {
 typedef enum {
     STATE_START,
     STATE_ID,
+    STATE_UNDERLINE,
     STATE_INT,
     STATE_FLOAT,
     STATE_EXPONENT_START,
     STATE_EXPONENT_DIGIT,
     STATE_EXPONENT_SIGN,
     STATE_STRING,
+    STATE_LESS,
+    STATE_GREATER,
+    STATE_SLASH,
+    STATE_EQ,
+    STATE_NOT_EQ,
     STATE_COMMENT_LINE,
     STATE_COMMENT_BLOCK,
 } States;
+typedef struct {
+    char* data;
+    size_t length;
+    size_t capacity;
+} DynamicBuffer;
+typedef enum {
+    EOL_FORBIDDEN,
+    EOL_OPTIONAL,
+    EOL_REQUIRED,
+} EOLRule;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
     TokenTypes type;
@@ -64,7 +80,8 @@ typedef struct {
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
 typedef struct {
-    FILE *file;
+    FILE* file;
+    DynamicBuffer* data;
     int line;
     int column;
 } Scanner;
@@ -73,4 +90,6 @@ typedef struct {
  * @brief scanner initialization function
  */
 void scanner_init(Scanner* scanner, FILE* file);
+
+void get_next_token(Token* token, Scanner* scanner_context, EOLRule eol_rule);
 #endif

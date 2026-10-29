@@ -105,7 +105,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
         return item.type.token == TOKEN_RPAREN;
 
     case PSA_LOGCOMP:
-        return item.type.token == TOKEN_LESS|| item.type.token == TOKEN_LESS ||
+        return item.type.token == TOKEN_LESS || item.type.token == TOKEN_LESS ||
                item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL ||
                item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
 

@@ -15,50 +15,40 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-    char* data;
-    size_t length;
-    size_t capacity;
-} DynamicBuffer;
-
-void scanner_init(Scanner* scanner, FILE* file){
-    scanner->file = file;
-    scanner->line = 1;
-    scanner->column = 1;
-}
 /**
  * @brief char reading function
  */
-static int next_char(Scanner *scanner){
-    int ch = fgetc(scanner->file); //reading next char in file
-    if (ch == EOF) return ch; // if eof we just return eof without increasing column or line
+static int next_char(Scanner* scanner) {
+    int ch = fgetc(scanner->file); // reading next char in file
+    if (ch == EOF)
+        return ch; // if eof we just return eof without increasing column or line
     switch (ch) {
-        case '\t': //if we see tabulation
-            scanner->column += 4; //normally 4 spaces
-            break;
+    case '\t':                // if we see tabulation
+        scanner->column += 4; // normally 4 spaces
+        break;
 
-        case '\n': //if we see newline
-            scanner->line++; //next line
-            scanner->column = 1; //first symbol of line
-            break;
+    case '\n':               // if we see newline
+        scanner->line++;     // next line
+        scanner->column = 1; // first symbol of line
+        break;
 
-        case '\r':
-            scanner->column = 1; //return to the first symbol
-            break;
+    case '\r':
+        scanner->column = 1; // return to the first symbol
+        break;
 
-        default:
-            scanner->column += 1; //every other example
-            break;
+    default:
+        scanner->column += 1; // every other example
+        break;
     }
-    return ch; //and returning char
+    return ch; // and returning char
 }
 /**
  * @brief rollback function
  */
-static void prev_char(Scanner* scanner, int ch){
-    ungetc(ch, scanner->file); //rolling back
-    if(scanner->column > 1){
-        scanner->column--; //decreasing column value
+static void prev_char(Scanner* scanner, int ch) {
+    ungetc(ch, scanner->file); // rolling back
+    if (scanner->column > 1) {
+        scanner->column--; // decreasing column value
     }
 }
 /**
@@ -107,8 +97,90 @@ static void string_clear(DynamicBuffer* buffer) {
 /**
  * @brief free up memory
  */
-static void string_free(DynamicBuffer* buffer) {
+void string_free(DynamicBuffer* buffer) {
     buffer->capacity = 0;
     string_clear(buffer);
     free(buffer->data);
+}
+void scanner_init(Scanner* scanner, FILE* file) {
+    scanner->file = file;
+    scanner->line = 1;
+    scanner->column = 1;
+    string_init(scanner->data);
+}
+void get_next_token(Token* token, Scanner* scanner_context, EOLRule eol_rule) {
+    string_clear(scanner_context->data);
+
+    States current_state = STATE_START;
+    char ch;
+    while (1) {
+        ch = next_char(scanner_context);
+        switch (current_state) {
+        case STATE_START:
+            token->line = scanner_context->line;
+            token->column = scanner_context->column;
+            if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
+                continue;
+            }
+            if (ch == EOF) {
+                token->type = TOKEN_EOF;
+                return;
+            }
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_') {
+                current_state = STATE_ID;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch == '_') {
+                current_state = STATE_UNDERLINE;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch >= '0' && ch <= '9') {
+                current_state = STATE_INT;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch == '+') {
+                token->type = TOKEN_PLUS;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            if (ch == '-') {
+                token->type = TOKEN_MINUS;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            if (ch == '+') {
+                token->type = TOKEN_MUL;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            if (ch == '/') {
+                current_state = STATE_SLASH;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch == '=') {
+                current_state = STATE_EQ;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch == '!') {
+                current_state = STATE_NOT_EQ;
+                string_append(scanner_context->data, ch);
+            }
+        case STATE_ID:
+        case STATE_UNDERLINE:
+        case STATE_INT:
+        case STATE_FLOAT:
+        case STATE_EXPONENT_START:
+        case STATE_EXPONENT_DIGIT:
+        case STATE_EXPONENT_SIGN:
+        case STATE_LESS:
+        case STATE_GREATER:
+        case STATE_EQ:
+        case STATE_NOT_EQ:
+        case STATE_SLASH:
+        case STATE_STRING:
+        case STATE_COMMENT_LINE:
+        case STATE_COMMENT_BLOCK:
+            break;
+        }
+    }
 }
