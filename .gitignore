@@ -56,3 +56,6 @@ dkms.conf
 
 #VScode files
 .vscode
+
+#Docs
+docs

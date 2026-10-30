@@ -10,6 +10,7 @@
  * @date 2026-10-26
  */
 #include "scanner.h"
+#include "error.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +22,7 @@ typedef struct {
     size_t capacity;
 } DynamicBuffer;
 
-void scanner_init(Scanner* scanner, FILE* file){
+void scanner_init(Scanner* scanner, FILE* file) {
     scanner->file = file;
     scanner->line = 1;
     scanner->column = 1;
@@ -29,36 +30,37 @@ void scanner_init(Scanner* scanner, FILE* file){
 /**
  * @brief char reading function
  */
-static int next_char(Scanner *scanner){
-    int ch = fgetc(scanner->file); //reading next char in file
-    if (ch == EOF) return ch; // if eof we just return eof without increasing column or line
+static int next_char(Scanner* scanner) {
+    int ch = fgetc(scanner->file); // reading next char in file
+    if (ch == EOF)
+        return ch; // if eof we just return eof without increasing column or line
     switch (ch) {
-        case '\t': //if we see tabulation
-            scanner->column += 4; //normally 4 spaces
-            break;
+    case '\t':                // if we see tabulation
+        scanner->column += 4; // normally 4 spaces
+        break;
 
-        case '\n': //if we see newline
-            scanner->line++; //next line
-            scanner->column = 1; //first symbol of line
-            break;
+    case '\n':               // if we see newline
+        scanner->line++;     // next line
+        scanner->column = 1; // first symbol of line
+        break;
 
-        case '\r':
-            scanner->column = 1; //return to the first symbol
-            break;
+    case '\r':
+        scanner->column = 1; // return to the first symbol
+        break;
 
-        default:
-            scanner->column += 1; //every other example
-            break;
+    default:
+        scanner->column += 1; // every other example
+        break;
     }
-    return ch; //and returning char
+    return ch; // and returning char
 }
 /**
  * @brief rollback function
  */
-static void prev_char(Scanner* scanner, int ch){
-    ungetc(ch, scanner->file); //rolling back
-    if(scanner->column > 1){
-        scanner->column--; //decreasing column value
+static void prev_char(Scanner* scanner, int ch) {
+    ungetc(ch, scanner->file); // rolling back
+    if (scanner->column > 1) {
+        scanner->column--; // decreasing column value
     }
 }
 /**
@@ -67,6 +69,7 @@ static void prev_char(Scanner* scanner, int ch){
 static bool string_init(DynamicBuffer* buffer) {
     buffer->data = malloc(MIN_BUFFER_SIZE);
     if (buffer->data == NULL) { // if malloc fails
+        error_report(ERR_INTERNAL, NO_POS, NO_POS);
         return false;
     }
     buffer->length = 0;
@@ -87,6 +90,7 @@ static bool string_append(DynamicBuffer* buffer, char symbol) {
                        buffer->capacity *
                            2); // we're doubling its size, since that's the best way to increase
         if (copy == NULL) {
+            error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false;
         }
         buffer->data = copy;

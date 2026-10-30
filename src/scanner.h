@@ -30,7 +30,7 @@ typedef enum {
     TOKEN_SLASH,         // /
     TOKEN_PLUS,          // +
     TOKEN_MINUS,         // -
-    TOKEN_UNARY_MINUS,  // unary-
+    TOKEN_UNARY_MINUS,   // unary-
     TOKEN_LESS,          // <
     TOKEN_LESS_EQUAL,    // <=
     TOKEN_GREATER,       // >
@@ -64,7 +64,7 @@ typedef struct {
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
 typedef struct {
-    FILE *file;
+    FILE* file;
     int line;
     int column;
 } Scanner;
