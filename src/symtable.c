@@ -10,15 +10,214 @@
  #include "symtable.h"
  #include <stdlib.h>
 
- //
+//AVL Functions
+
+// Getting the height
+int AVL_Height(AVLnode* root){
+   if (root == NULL){return 0;}
+   return root->height;
+}
+
+// Balance factor
+int AVL_Balance(AVLnode* root){
+   if (root == NULL) {return -1;}
+   return AVL_Height(root->right)-AVL_Height(root->left);
+}
+
+//Creating a node is similar to BST except with the inclusion of height
+ AVLnode* AVL_CreateNode (char* key, SymbolData d){
+    AVLnode* new = (AVLnode *) malloc(sizeof(AVLnode));
+    // zkontrolovat úspěšnost operace malloc
+    if (!new) {return NULL;}
+
+    new->key = key;
+    new->data = d;
+    new->height = 1;
+    new->left = NULL;
+    new->right = NULL;
+    return new;
+}
+
+AVLnode* AVL_RotateRight(AVLnode* y){
+    AVLnode* x = y->left;
+    y->left = x->right;
+    x->right = y;
+    y->height = 1+max(AVL_Height(y->left), AVL_Height(y->right));
+    x->height = 1+max(AVL_Height(x->left), AVL_Height(x->right));
+    return x;
+}
+
+AVLnode* AVL_RotateLeft(AVLnode* y){
+    AVLnode* x = y->right;
+    y->right = x->left;
+    x->left = y;
+    y->height = 1+max(AVL_Height(y->left), AVL_Height(y->right));
+    x->height = 1+max(AVL_Height(x->left), AVL_Height(x->right));
+    return x;
+}
+
+// Search - just like bst
+AVLnode* AVL_SearchTree(AVLnode* root, char* key){
+    if (root == NULL){return NULL;}
+    int result = strcmp(key, root->key);
+    if (result == 0){ //Root is what we're seeking
+        return root;
+    } 
+    if (result < 0){ // Search left
+        return (AVL_SearchTree(root->left,key));
+    }
+    // Search right
+    else{
+        return (AVL_SearchTree(root->right,key));
+    }
+}
+
+// Insert adds AVL factor to it
+AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success){
+    if (root == NULL){ // vytvoření nového uzlu
+        return AVL_CreateNode(key, d);
+    }
+    int result = strcmp(key, root->key);
+    if (result == 0){
+        *success = false; // Duplicate found!!
+        return root;
+    }
+    if (result < 0){ // Going left
+        root->left = AVL_Insert(root->left, key, d, success);
+    }
+    else{
+        if (result > 0){ // Going right
+            root->right = AVL_Insert(root->right, key, d, success);
+        }
+    }
+    root->height = 1 + max(AVL_Height(root->left), AVL_Height(root->right)); //Change the height
+
+    int balance = AVL_Balance(root);
+    // Rotations
+    if (balance < -1 && AVL_Balance(root->left)<=0) //LL situation - both root and left child are heavy on the left. We need to do a right rotation
+    {
+        return AVL_RotateRight(root);
+    }
+        if (balance > 1 && AVL_Balance(root->right)>=0) //RR situation - root and right child are heavy on the right. We need to do a left rotation
+    {
+        return AVL_RotateLeft(root);
+    }
+
+    if (balance < -1 && AVL_Balance(root->left)>0){ //LR situation - root left heavy and left child right heavy. We need to do a left rotation where left child of root becomes left child of its right child, and then a regular right rotation to root.
+        root->left = AVL_RotateLeft(root->left);
+        return AVL_RotateRight(root);
+    }
+
+        if (balance > 1 && AVL_Balance(root->right)<0) //RL situation - root left heavy and right child left heavy. Mirroring a LR situation.
+    {
+        root->right = AVL_RotateRight(root->right);
+        return AVL_RotateLeft(root);
+    }
+    
+    return root;
+}
+
+AVLnode* AVL_Max(AVLnode* root){
+    if (root == NULL){
+        return root;
+    }
+
+    return AVL_Max(root->right);
+}
+
+AVLnode* AVL_Delete (AVLnode *root, char* key){
+    if (root = NULL){return NULL;} // empty subtree
+    int result = strcmp(key, root->key);
+    if (result < 0){// Key is in left subtree
+        root->left = AVL_Delete(root->left, key);
+        return root;
+    }
+    if (result > 0){ // Key is in right subtree
+        root->right = AVL_Delete(root->right, key);
+        return root;}
+   
+    // Found node with that key
+
+    // Doesn't have any sons (or daughters)
+    if ((root->left == NULL) && (root->right == NULL)){  
+        free(root);
+        return NULL;
+    }
+    
+    // Only has one child
+    if (root->left == NULL){ // Doesn't have left son
+        AVLnode *onlyChild = root->right;
+        free(root);
+        return onlyChild;
+    }
+    else if(root->right == NULL){ // Doesn't have right son
+        AVLnode *onlyChild = root->left;
+        free(root);
+        return onlyChild;
+    }
+
+    // Has both sons
+    if ((root->left != NULL) && (root->right != NULL)){
+        AVLnode* max = AVL_Max(root->left); // Finding maximum
+        root->key = max->key; 
+        root->data = max->data;
+        root->left = AVL_Delete(root->left, max->key);
+        return root;
+    }
+
+    root->height = 1 + max(AVL_Height(root->left), AVL_Height(root->right)); //Change the height
+
+    int balance = AVL_Balance(root);
+    
+    if (balance < -1 && AVL_Balance(root->left)<=0) //LL situation - both root and left child are heavy on the left. We need to do a right rotation
+    {
+        return AVL_RotateRight(root);
+    }
+        if (balance > 1 && AVL_Balance(root->right)>=0) //RR situation - root and right child are heavy on the right. We need to do a left rotation
+    {
+        return AVL_RotateLeft(root);
+    }
+
+    if (balance < -1 && AVL_Balance(root->left)>0){ //LR situation - root left heavy and left child right heavy. We need to do a left rotation where left child of root becomes left child of its right child, and then a regular right rotation to root.
+        root->left = AVL_RotateLeft(root->left);
+        return AVL_RotateRight(root);
+    }
+
+        if (balance > 1 && AVL_Balance(root->right)<0) //RL situation - root left heavy and right child left heavy. Mirroring a LR situation.
+    {
+        root->right = AVL_RotateRight(root->right);
+        return AVL_RotateLeft(root);
+    } 
+}
+
+void AVL_FreeTree(AVLnode* root){
+    AVL_FreeTree(root->left);
+    AVL_FreeTree(root->right);
+    free(root);
+}
+
+//SYMTABLE FUNCTIONS
+// Initializes a symtable
  void Symtable_Init(Symtable* table){
     if (table == NULL) return;
     
     Init_stack(&table->scope_stack);
  }
 
+// Free it up
+ void Symtable_Free(Symtable* table) {
+    if (table == NULL) return;
 
-//We are entering a new, local scope
+    while (!isEmpty_stack(&(table->scope_stack))) {
+        Symtable_LeaveBlock(table);
+    }
+
+    AVL_FreeTree(table->global_tree);
+    table->global_tree = NULL;
+}
+
+
+// We are entering a new, local scope
  void Symtable_EnterBlock(Symtable* table) {
     if (table == NULL) return;
 
@@ -29,14 +228,84 @@
     Push_stack(&(table->scope_stack), new_scope_data);
 }
 
-//We are exiting the local scope
-void Symtable_LeaveBlock(Symtable* table) {
+// We are exiting the local scope
+ void Symtable_LeaveBlock(Symtable* table) {
     if (table == NULL) return;
     // 1. Get the AVL tree root of the current scope from the top of the stack
     SData top_data = getTop_stack(&(table->scope_stack));
     
     // Free all nodes in this scope's AVL tree to prevent memory leaks
-    FreeTree(top_data.type.scope_root);
+    AVL_FreeTree(top_data.type.scope_root);
 
     Pop_stack(&(table->scope_stack));
+}
+
+AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key){
+    if (table == NULL || isEmpty_stack(&(table->scope_stack))){return NULL;}
+    
+    SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
+    
+    if (top_data->symbol != S_SCOPE) return NULL;
+
+    // Search only the current block's AVL tree
+    return AVL_SearchTree(top_data->type.scope_root, key);
+}
+
+AVLnode* Symtable_Search(Symtable* table, char* key){
+    if (table == NULL || key == NULL) return NULL;
+    for (int i = table->scope_stack.stackTop - 1; i >= 0; i--) {
+        SData* cell = &(table->scope_stack.dataArrayStack[i]);
+
+        // Making sure the cell is a scope
+        if (cell->symbol == S_SCOPE && cell->type.scope_root != NULL) {
+            AVLnode* found = AVL_SearchTree(cell->type.scope_root, key);
+            if (found != NULL) {
+                return found; // It iz found!!!!
+            }
+        }
+    }
+    return AVL_SearchTree(table->global_tree, key); //If local variables doesn't work, it searches for local functions
+}
+
+bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
+    if (table == NULL || key == NULL) {
+        return false;
+    }
+
+    bool success = true;
+
+    // If it's a function, it goes into the global tree
+    if (d.type == Function_T) {
+        // Check for Error 4
+        if (AVL_SearchTree(table->global_tree, key) != NULL) {
+            return false; // Function already exists
+        }
+
+        table->global_tree = AVL_Insert(table->global_tree, key, d, &success);
+        return success;
+    }
+    
+    // If it's a variable, it goes into local scope stack
+    else if (d.type == Variable_T) {
+        // Ensure we are currently inside a block/scope
+        if (isEmpty_stack(&(table->scope_stack))) {
+            return false; // Error: Trying to declare a variable outside any scope
+        }
+
+        // If the variable is already defined, error 4
+        if (Symtable_Search_CurrentScope(table, key) != NULL) {
+            return false; 
+        }
+
+        SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
+        
+        if (top_data->symbol != S_SCOPE) {
+            return false; 
+        }
+
+        top_data->type.scope_root = AVL_Insert(top_data->type.scope_root, key, d, &success);
+        return success;
+    }
+
+    return false;
 }
