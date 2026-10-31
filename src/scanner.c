@@ -131,7 +131,7 @@ void get_next_token(Token* token, Scanner* scanner_context, EOLRule eol_rule) {
                 string_append(scanner_context->data, ch);
             }
             if (ch == '_') {
-                current_state = STATE_UNDERLINE;
+                current_state = STATE_UNDERLINE_ID;
                 string_append(scanner_context->data, ch);
             }
             if (ch >= '0' && ch <= '9') {
@@ -165,21 +165,257 @@ void get_next_token(Token* token, Scanner* scanner_context, EOLRule eol_rule) {
                 current_state = STATE_NOT_EQ;
                 string_append(scanner_context->data, ch);
             }
+            if (ch == '(') {
+                token->type = TOKEN_LPAREN;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            if (ch == ')') {
+                token->type = TOKEN_RPAREN;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            if (ch == '"') {
+                current_state = STATE_STRING_QUOTE_1;
+                string_append(scanner_context->data, ch);
+            }
         case STATE_ID:
-        case STATE_UNDERLINE:
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || (ch >= '0' && ch <= '9')) {
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_ID;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+        case STATE_UNDERLINE_ID:
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || (ch >= '0' && ch <= '9')) {
+                string_append(scanner_context->data, ch);
+                current_state = STATE_ID;
+            }
+            else{
+                //todo: error
+            }
         case STATE_INT:
+            if ((ch >= '0' && ch <= '9') || ch == '_') {
+                string_append(scanner_context->data, ch);
+            }
+            else if (ch == '.') { 
+                current_state = STATE_FLOAT;
+                string_append(scanner_context->data, ch);
+            }
+            else if (ch == 'E' || ch == 'e') { 
+                current_state = STATE_EXPONENT_START;
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_ID;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+        case STATE_UNDERLINE_INT:
+            if (ch >= '0' && ch <= '9') {
+                string_append(scanner_context->data, ch);
+                current_state = STATE_INT;
+            }
+            else{
+                //todo: error
+            }
         case STATE_FLOAT:
+            if (ch >= '0' && ch <= '9') {
+                string_append(scanner_context->data, ch);
+            }
+            else if (ch == 'd' || ch == 'D') {
+                token->type = TOKEN_FLOAT;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else if (ch == 'E' || ch == 'e') { 
+                current_state = STATE_EXPONENT_START;
+                string_append(scanner_context->data, ch);
+            }
+        case STATE_UNDERLINE_FLOAT:
+            if (ch >= '0' && ch <= '9') {
+                string_append(scanner_context->data, ch);
+                current_state = STATE_FLOAT;
+            }
+            else{
+                //todo: error
+                return;
+            }
         case STATE_EXPONENT_START:
+            if (ch == '+' || ch == '-') {
+                current_state = STATE_EXPONENT_SIGN;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch >= '0' && ch <= '9') {
+                current_state = STATE_EXPONENT_DIGIT;
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                //todo: error
+                return;
+            }
         case STATE_EXPONENT_DIGIT:
+            if (ch >= '0' && ch <= '9') {
+                current_state = STATE_EXPONENT_DIGIT;
+                string_append(scanner_context->data, ch);
+            }
+            else if (ch == 'd' || ch == 'D') {
+                token->type = TOKEN_FLOAT;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else {
+                //todo: error
+                return;
+            }
         case STATE_EXPONENT_SIGN:
+            if (ch >= '0' && ch <= '9') {
+                current_state = STATE_EXPONENT_DIGIT;
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                //todo: error
+                return;
+            }
         case STATE_LESS:
+            if (ch == '=') {
+                token->type = TOKEN_LESS_EQUAL;
+                string_append(scanner_context->data, ch);
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_LESS;
+                token->buffer=scanner_context->data->data;
+                return;
+            }
         case STATE_GREATER:
+            if (ch == '=') {
+                token->type = TOKEN_LESS_EQUAL;
+                string_append(scanner_context->data, ch);
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_LESS;
+                token->buffer=scanner_context->data->data;
+                return;
+            }
         case STATE_EQ:
+            if (ch == '=') {
+                token->type = TOKEN_EQ;
+                string_append(scanner_context->data, ch);
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_ASSIGN;
+                token->buffer=scanner_context->data->data;
+                return;
+            }
         case STATE_NOT_EQ:
+            if (ch == '=') {
+                token->type = TOKEN_NEQ;
+                string_append(scanner_context->data, ch);
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+            else {
+                //todo: error
+                return;
+            }
         case STATE_SLASH:
+            if (ch == '*') {
+                current_state = STATE_COMMENT_BLOCK_STAR;
+                string_append(scanner_context->data, ch);
+            }
+            if (ch == '/') {
+                current_state = STATE_COMMENT_LINE;
+                string_append(scanner_context->data, ch);
+            }
+            else{
+                prev_char(scanner_context, ch);
+                token->type=TOKEN_SLASH;
+                token->buffer=scanner_context->data->data;
+                return;
+            }
+        case STATE_STRING_QUOTE_1: //"
+            if (ch == '"') {
+                current_state = STATE_STRING_QUOTE_2;
+            }
+            else {
+                current_state = STATE_STRING;
+                string_append(scanner_context->data, ch);
+            }
         case STATE_STRING:
-        case STATE_COMMENT_LINE:
+            if (ch == '"') {
+                token->type = TOKEN_STRING;
+                token->buffer = scanner_context->data->data;;
+                return;
+            }
+        case STATE_STRING_QUOTE_2: // ""
+            if (ch == '"') {
+                current_state = STATE_STRING_MULTI;
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                prev_char(scanner_context, ch);
+                token->type = TOKEN_STRING;
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+        case STATE_STRING_MULTI: //"""
+            if (ch == '"') {
+                current_state = STATE_STRING_MULTI_END;
+                string_append(scanner_context->data, ch);
+            }
+            else {
+                string_append(scanner_context->data, ch);
+            }
+        case STATE_STRING_MULTI_END: //""" ... "
+            if (ch == '"') {
+                current_state = STATE_STRING_MULTI_END_2;
+            }
+            else {
+                //todo: error
+                return;
+            }
+        case STATE_STRING_MULTI_END_2: //""" ... ""
+            if (ch == '"') {
+                token->buffer = scanner_context->data->data;
+                token->type = TOKEN_STRING;
+            }
+            else {
+                //todo: error
+                return;
+            }
+        case STATE_COMMENT_LINE: 
+            if (ch == '/') {
+                token->type = TOKEN_EOL;
+                string_clear(scanner_context->data);
+                string_append(scanner_context->data, ch);
+                token->buffer = scanner_context->data->data;
+                return;
+            }
+        case STATE_COMMENT_BLOCK_STAR:
+            if (ch == '*') {
+                current_state = STATE_COMMENT_BLOCK;
+            }
         case STATE_COMMENT_BLOCK:
+            if (ch == '/') {
+                string_clear(scanner_context->data);
+            }
+            else {
+                current_state = STATE_COMMENT_BLOCK_STAR;
+            }
+        default:
             break;
         }
     }
