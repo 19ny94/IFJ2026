@@ -13,23 +13,38 @@
 
 #include "scanner.h" /* scanner header provides token types*/
 
+/* About avlnode: including the avltree header here causes a cycle dependency.
+ * As a result, include guards close, and we lose the structure definition.
+ * Therefore, we only forward-declare the structure here;
+ * the compiler will learn its contents later.
+ */
+
+/* Forward declaration, full definition is in symtable.h.
+   Pointer to incomplete type is enough here and avoids include cycle. */
+struct avlnode;
+
 /** Precedence relations stored as markers in the parser stack. */
 typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
 
 /* On the stack top there can be 3 different things
    - terminal    - a, represent token
    - nonterminal - E, reduction result */
-typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER } SymType;
+typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE } SymType;
 
 /* One stack cell can hold three different kinds of symbols */
 typedef struct {
     /* In this case, symbol can be token(TOKEN_ID..) or marker(<, >...)*/
     SymType symbol;
 
-    /** Token type for terminals or precedence relation for markers. */
+    /** Token type for terminals or precedence relation for markers as well the root of the scope. */
     union {
         TokenTypes token;
         PreTbMarkers marker;
+
+        /* We have only declared that this structure exists. 
+         * We will define its contents later. 
+         */
+        struct avlnode* scope_root;
     } type;
 } SData;
 
