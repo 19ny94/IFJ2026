@@ -36,13 +36,14 @@ typedef struct {
     /* In this case, symbol can be token(TOKEN_ID..) or marker(<, >...)*/
     SymType symbol;
 
-    /** Token type for terminals or precedence relation for markers as well the root of the scope. */
+    /** Token type for terminals or precedence relation for markers as well the root of the scope.
+     */
     union {
         TokenTypes token;
         PreTbMarkers marker;
 
-        /* We have only declared that this structure exists. 
-         * We will define its contents later. 
+        /* We have only declared that this structure exists.
+         * We will define its contents later.
          */
         struct avlnode* scope_root;
     } type;

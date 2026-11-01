@@ -10,6 +10,7 @@
  * @date 2026-10-26
  */
 #include "scanner.h"
+#include "error.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,6 +58,7 @@ static void prev_char(Scanner* scanner, int ch) {
 static bool string_init(DynamicBuffer* buffer) {
     buffer->data = malloc(MIN_BUFFER_SIZE);
     if (buffer->data == NULL) { // if malloc fails
+        error_report(ERR_INTERNAL, NO_POS, NO_POS);
         return false;
     }
     buffer->length = 0;
@@ -77,6 +79,7 @@ static bool string_append(DynamicBuffer* buffer, char symbol) {
                        buffer->capacity *
                            2); // we're doubling its size, since that's the best way to increase
         if (copy == NULL) {
+            error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false;
         }
         buffer->data = copy;

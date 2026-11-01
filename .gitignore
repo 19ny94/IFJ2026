@@ -57,6 +57,5 @@ dkms.conf
 #VScode files
 .vscode
 
-src/tmp-test-scanner.c
-src/tmp-test-scanner.h
-parser.c
+#Docs
+docs
