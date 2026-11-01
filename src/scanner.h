@@ -12,20 +12,16 @@
 
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
+#define KEYWORD_NUM 14
 const int MIN_BUFFER_SIZE = 32;
 
 typedef enum {
     TOKEN_ID,
-    TOKEN_INT,
-    TOKEN_FLOAT,
-    TOKEN_KEY_WORD,
-    TOKEN_STRING,
     TOKEN_EOL,
     TOKEN_EOF,
-    TOKEN_DOT,
     TOKEN_ESCAPE_STRING,
 
-    /* TOKENS FOR OPERATIONS*/
+    /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
     TOKEN_SLASH,         // /
     TOKEN_PLUS,          // +
@@ -40,6 +36,23 @@ typedef enum {
     TOKEN_NEQ,           // !=
     TOKEN_LPAREN,        // (
     TOKEN_RPAREN,        //  )
+    //
+
+    /* TOKENS FOR KEYWORD */
+    TOKEN_DEF,
+    TOKEN_DO,
+    TOKEN_DOUBLE,
+    TOKEN_ELSE,
+    TOKEN_IF,
+    TOKEN_IMPORT,
+    TOKEN_INT,
+    TOKEN_RETURN,
+    TOKEN_STRING,
+    TOKEN_THEN,
+    TOKEN_UNIT,
+    TOKEN_VAL,
+    TOKEN_VAR,
+    TOKEN_WHILE,
 } TokenTypes;
 // An enum that describes token types for subsequent transmission to the parser automat
 typedef enum {
@@ -69,8 +82,46 @@ typedef struct {
     int column;
 } Scanner;
 
+
+/**
+ * @brief Pair of token and string that represent keyword*/
+typedef struct {
+    const char* keyword;
+    TokenTypes token;
+} Keyword;
+
+
+const Keyword keyword_def[]={
+    {"def",TOKEN_DEF},
+    {"do",TOKEN_DO},
+    {"Double",TOKEN_DOUBLE},
+    {"else",TOKEN_ELSE},
+    {"if",TOKEN_IF},
+    {"import",TOKEN_IMPORT},
+    {"Int",TOKEN_INT},
+    {"return",TOKEN_RETURN},
+    {"String",TOKEN_STRING},
+    {"then",TOKEN_THEN},
+    {"Unit",TOKEN_UNIT},
+    {"val",TOKEN_VAL},
+    {"var",TOKEN_VAR},
+    {"while",TOKEN_WHILE},
+};
+
 /**
  * @brief scanner initialization function
  */
 void scanner_init(Scanner* scanner, FILE* file);
+
+/**
+ * @brief Decides whether the token is a keyword or an identifier
+ * @details Compares token's buffer with every word in keyword table.
+ *          If a match is found, token type is changed to the matching keyword type,
+ *          otherwise token type is set to TOKEN_ID.
+ *
+ * @param Token *token - token read in identifier state, buffer must be null-terminated
+ * @return true  - if token is a keyword
+ *         false - if token is an identifier
+ */
+bool is_keyword(Token *token);
 #endif
