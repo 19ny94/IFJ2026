@@ -7,8 +7,8 @@
  * @date 2026-10-17
  */
 
- #include "symtable.h"
- #include <stdlib.h>
+#include "symtable.h"
+#include <stdlib.h>
 
 //AVL Functions
 
@@ -223,7 +223,7 @@ void AVL_FreeTree(AVLnode* root){
 
     SData new_scope_data;
     new_scope_data.symbol = S_SCOPE;
-    new_scope_data.type.scope_root = NULL; 
+    new_scope_data.type.scope_root = NULL;
 
     Push_stack(&(table->scope_stack), new_scope_data);
 }
@@ -233,7 +233,7 @@ void AVL_FreeTree(AVLnode* root){
     if (table == NULL) return;
     // 1. Get the AVL tree root of the current scope from the top of the stack
     SData top_data = getTop_stack(&(table->scope_stack));
-    
+
     // Free all nodes in this scope's AVL tree to prevent memory leaks
     AVL_FreeTree(top_data.type.scope_root);
 
@@ -241,7 +241,7 @@ void AVL_FreeTree(AVLnode* root){
 }
 
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key){
-    if (table == NULL || isEmpty_stack(&(table->scope_stack))){return NULL;}
+    if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
     
     SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
     

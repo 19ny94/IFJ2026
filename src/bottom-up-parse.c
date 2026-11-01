@@ -7,6 +7,7 @@
  */
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
+#include "error.h"
 #include "scanner.h"
 #include "stack-data.h"
 
@@ -105,7 +106,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
         return item.type.token == TOKEN_RPAREN;
 
     case PSA_LOGCOMP:
-        return item.type.token == TOKEN_LESS|| item.type.token == TOKEN_LESS ||
+        return item.type.token == TOKEN_LESS || item.type.token == TOKEN_LESS ||
                item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL ||
                item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
 
@@ -161,8 +162,8 @@ bool stack_expects_unary(ADTStack* s) {
      * another one
      */
     case TOKEN_UNARY_MINUS:
+        error_report(ERR_SYNTAX, NO_POS, NO_POS);
         return false;
-        // ERROR
 
     /* For all other cases i assume that unary can be */
     default:
@@ -277,13 +278,17 @@ bool botton_up_analyse(ADTStack* s, Token token) {
     switch (marker) {
     case (M_SHIFT):
         marker_shift(s, current);
+        break;
     case (M_EQ):
         marker_equal(s, current);
+        break;
     case (M_REDUCE):
         return (marker_reduce(s));
     case (M_X):
-        return false; // ERROR
+        error_report(ERR_SYNTAX, token.line, token.column);
+        return false;
     }
+    return false;
 }
 
 /* Change last terminal, for example, a on a<
@@ -305,7 +310,6 @@ void marker_equal(ADTStack* s, Token token) {
     Push_stack(s, token_as_stack_elem(token));
 }
 
-// TODO ERROR ROUTINE IN THIS FUNCITION
 bool marker_reduce(ADTStack* s) {
 
     /* Find the nearest shift marker from the stack top; it marks the
@@ -315,6 +319,7 @@ bool marker_reduce(ADTStack* s) {
      * I do increment here to avoid + 1 as a magic contant*/
     int marker_position = find_first_shift(s);
     if (marker_position < 0) {
+        error_report(ERR_SYNTAX, NO_POS, NO_POS);
         return false;
     }
     int handle_start = marker_position + 1;
@@ -371,6 +376,8 @@ bool marker_reduce(ADTStack* s) {
             Push_stack(s, exp);
 
             return true;
+        } else {
+            error_report(ERR_SYNTAX, NO_POS, NO_POS);
         }
     }
 
