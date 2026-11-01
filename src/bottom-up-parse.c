@@ -4,7 +4,8 @@
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-15
- */
+ */ 
+#include <stdbool.h>
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
 #include "error.h"
@@ -13,6 +14,9 @@
 
 #define NUM_OF_TERM 8
 #define NUM_OF_RULE 6
+
+//tmp 
+Token get_next_token(void);
 
 /***********************************************
  *                  RULES
@@ -24,12 +28,12 @@
 typedef enum {
     PSA_EXP,         // E
     PSA_ADD,         //+
-    PSA_UNARY_MINUS, // Unary_plus
-    PSA_MUL,
-    PSA_ID, // i
-    PSA_LP,
-    PSA_PP,
-    PSA_LOGCOMP
+    PSA_UNARY_MINUS, // Unary_minus
+    PSA_MUL,         // *
+    PSA_ID,          // i
+    PSA_LP,          // (
+    PSA_PP,          // )
+    PSA_LOGCOMP,     // <, <=, >=,>,
 } Precedence_grammar;
 
 /**
@@ -88,7 +92,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
 
     case PSA_ID:
         return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT ||
-               item.type.token == TOKEN_FLOAT;
+               item.type.token == TOKEN_DOUBLE;
 
     case PSA_ADD:
         return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
@@ -153,7 +157,7 @@ bool stack_expects_unary(ADTStack* s) {
     switch (top.type.token) {
     case TOKEN_ID:
     case TOKEN_INT:
-    case TOKEN_FLOAT:
+    case TOKEN_DOUBLE:
     case TOKEN_RPAREN:
         return false;
 
@@ -181,7 +185,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
 
     case TOKEN_ID:
     case TOKEN_INT:
-    case TOKEN_FLOAT:
+    case TOKEN_DOUBLE:
         return TERM_ID;
 
     case TOKEN_MUL:
@@ -253,42 +257,62 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *          PRECEDENCE SA
  ***********************************************/
 
-bool botton_up_analyse(ADTStack* s, Token token) {
+/* TODO: FINISH*/
+ERROR_CODE expression_parse(Token *token){
 
-    Token current = token;
+    /* Creat stack, doesn't use in SA except expressions*/
+    ADTStack *s;
+    Init_stack(s);
+    /* Put $ on stack bottom*/
+    stack_enter(s);
+    /* depth parametr for optional new_lines*/
+    int depth = 0;
 
-    /* If we expect an unary operator - clarify that - is unary*/
-    if (current.type == TOKEN_MINUS && stack_expects_unary(s)) {
-        current.type = TOKEN_UNARY_MINUS;
+
+    while(true){
+
+        /* Get terminal from tokens*/
+        Terminal top = token_to_precedence_terminal(First_stack_token(s).type.token);
+        Terminal input = token_to_precedence_terminal(token->type);
+
+        if(top == TERM_DL && top == input){
+            return ERR_OK;
+        }
+
+        /* If we expect an unary operator - clarify that - is unary*/
+        if (token->type == TOKEN_MINUS && stack_expects_unary(s)) {
+            token->type = TOKEN_UNARY_MINUS;
+        }
+
+        /* We ignore new_line if we inside parentheses */ 
+        if(token->type == TOKEN_EOL && depth > 0){
+            *token = get_next_token();
+        }
+
+        /* Get marker from precedence table*/
+        PreTbMarkers marker =
+            precedence_table[token_to_precedence_terminal(First_stack_token(s).type.token)]
+                        [token_to_precedence_terminal(token->type)];
+
+        /* based on the received marker, it will decide what to do next */
+        switch (marker) {
+            case (M_SHIFT):
+                if(token->type == TOKEN_LPAREN){
+                    depth++;
+                }
+                marker_shift(s, *token);
+                *token = get_next_token();
+                break;
+            case (M_EQ):
+                depth--;
+                marker_equal(s, *token);
+                break;
+            case (M_REDUCE):
+                return (marker_reduce(s));
+            case (M_X):
+                return error_report(ERR_SYNTAX, token->line, token->column);
+        }
     }
-
-    /* Convert token to terminal, of course, in SA terminal just, as Meduna says, alias token
-     * as i decribed before - token can be used for AST, for expample, but in precedence table
-     * operators with the similar priority have similar table celles, associativity can be expressed
-     * in group
-     */
-    Terminal input_terminal = token_to_precedence_terminal(current.type);
-
-    /* Get marker from precedence table*/
-    PreTbMarkers marker =
-        precedence_table[token_to_precedence_terminal(First_stack_token(s).type.token)]
-                        [input_terminal];
-
-    /* based on the received marker, it will decide what to do next */
-    switch (marker) {
-    case (M_SHIFT):
-        marker_shift(s, current);
-        break;
-    case (M_EQ):
-        marker_equal(s, current);
-        break;
-    case (M_REDUCE):
-        return (marker_reduce(s));
-    case (M_X):
-        error_report(ERR_SYNTAX, token.line, token.column);
-        return false;
-    }
-    return false;
 }
 
 /* Change last terminal, for example, a on a<
