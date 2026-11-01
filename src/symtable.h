@@ -10,37 +10,36 @@
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 
-#include <stdbool.h>
 #include "adt-stack.h" // for Scope Stack
+#include <stdbool.h>
 
+typedef enum { Function_T, Variable_T } what_type_t;
 
- typedef enum {Function_T, Variable_T} what_type_t;
-
- typedef struct avlnode {
+typedef struct avlnode {
     char* name; // key for the tree
 
-    what_type_t type; //decides whether it's function or variable
-    union{
-      struct{
-         bool is_constant; //is it val or var
-         // TODO: implement data types
-      } var;
-      struct{
-         int param_count;
-         // TODO: implement parameter types
-      } func;
+    what_type_t type; // decides whether it's function or variable
+    union {
+        struct {
+            bool is_constant; // is it val or var
+            // TODO: implement data types
+        } var;
+        struct {
+            int param_count;
+            // TODO: implement parameter types
+        } func;
     } data;
     struct avlnode* left;
     struct avlnode* right;
     int height;
- } AVLnode;
+} AVLnode;
 
-//Handling Scopes and Shadowing through a Scope Stack
+// Handling Scopes and Shadowing through a Scope Stack
 typedef struct {
-   ADTStack scope_stack;
+    ADTStack scope_stack;
 } Symtable;
 
-//SYMTABLE FUNCTIONS
+// SYMTABLE FUNCTIONS
 
 /**
  * @brief Initializes the symbol table.
@@ -61,7 +60,8 @@ void Symtable_Free(Symtable* table);
 void Symtable_EnterBlock(Symtable* table); // Pushes a new AVL tree root onto the stack
 
 /**
- * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope stack.
+ * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope
+ * stack.
  * @param table Pointer to the Symtable structure.
  */
 void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
@@ -72,39 +72,41 @@ void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
  * @param name Name/key of the symbol to insert.
  * @param type Type of the symbol (function or variable).
  */
-bool Symtable_Insert(Symtable* table, char* name, what_type_t type); // Inserts into the current scope's tree
+bool Symtable_Insert(Symtable* table, char* name,
+                     what_type_t type); // Inserts into the current scope's tree
 
 /**
  * @brief Searches for a symbol in the symbol table from top to bottom, handling shadowing.
  * @param table Pointer to the Symtable structure.
  * @param key Name/key of the symbol to search for.
  */
-AVLnode* Symtable_Lookup(Symtable* table, char* key); // Searches stack from top to bottom (shadowing)
+AVLnode* Symtable_Lookup(Symtable* table,
+                         char* key); // Searches stack from top to bottom (shadowing)
 
-
-//AVL FUNCTIONS
+// AVL FUNCTIONS
 
 /**
  * @brief Searches for a node with a specific key in an AVL tree.
  * @param root Pointer to the root of the AVL tree.
  * @param key Key to search for.
  */
-AVLnode* SearchTree(AVLnode* root, char* key); 
+AVLnode* SearchTree(AVLnode* root, char* key);
 
 /**
  * @brief Inserts a new node into an AVL tree, maintaining balance.
  * @param root Pointer to the root of the AVL tree.
  * @param name Name/key of the node to insert.
  * @param type Type of the node.
- * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to deal with duplicate keys)
+ * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to
+ * deal with duplicate keys)
  */
-AVLnode* AVL_Insert(AVLnode* root, char* name, what_type_t type, bool* success); 
+AVLnode* AVL_Insert(AVLnode* root, char* name, what_type_t type, bool* success);
 
 /**
  * @brief Performs a right rotation on an AVL tree node to restore balance.
  * @param root Pointer to the root of the subtree to rotate.
  */
-AVLnode* RotateRight(AVLnode* root);  // Rotation for the AVL
+AVLnode* RotateRight(AVLnode* root); // Rotation for the AVL
 
 /**
  * @brief Performs a left rotation on an AVL tree node to restore balance.

@@ -8,6 +8,7 @@
  */
 
 #include "adt-stack.h"
+#include "error.h"
 #include "stack-data.h"
 
 void Init_stack(ADTStack* s) { s->stackTop = 0; }
@@ -29,13 +30,14 @@ void Push_stack(ADTStack* s, SData data) {
     if (!isFull_stack(s)) {
         s->dataArrayStack[s->stackTop] = data;
         s->stackTop++;
+    } else {
+        error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 }
 
 void Insert_precedence_marker(ADTStack* s, SData data, int pos) {
     if (isFull_stack(s) || pos < 0 || pos > s->stackTop) {
-        return;
-        // ERROR
+        error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
     /* Shift all elemets of stack*/
