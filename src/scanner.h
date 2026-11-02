@@ -13,7 +13,7 @@
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
 #define KEYWORD_NUM 14
-#include<stdbool.h>
+#include <stdbool.h>
 
 const int MIN_BUFFER_SIZE = 32;
 
@@ -84,7 +84,6 @@ typedef struct {
     int column;
 } Scanner;
 
-
 /**
  * @brief Pair of token and string that represent keyword*/
 typedef struct {
@@ -92,22 +91,12 @@ typedef struct {
     TokenTypes token;
 } Keyword;
 
-
-const Keyword keyword_def[]={
-    {"def",TOKEN_DEF},
-    {"do",TOKEN_DO},
-    {"Double",TOKEN_DOUBLE},
-    {"else",TOKEN_ELSE},
-    {"if",TOKEN_IF},
-    {"import",TOKEN_IMPORT},
-    {"Int",TOKEN_INT},
-    {"return",TOKEN_RETURN},
-    {"String",TOKEN_STRING},
-    {"then",TOKEN_THEN},
-    {"Unit",TOKEN_UNIT},
-    {"val",TOKEN_VAL},
-    {"var",TOKEN_VAR},
-    {"while",TOKEN_WHILE},
+const Keyword keyword_def[] = {
+    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE},
+    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
+    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
+    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
 };
 
 /**
@@ -125,5 +114,5 @@ void scanner_init(Scanner* scanner, FILE* file);
  * @return true  - if token is a keyword
  *         false - if token is an identifier
  */
-bool is_keyword(Token *token);
+bool is_keyword(Token* token);
 #endif

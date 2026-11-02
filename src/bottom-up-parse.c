@@ -4,18 +4,18 @@
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-15
- */ 
-#include <stdbool.h>
+ */
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
 #include "error.h"
 #include "scanner.h"
 #include "stack-data.h"
+#include <stdbool.h>
 
-#define NUM_OF_TERM 8
-#define NUM_OF_RULE 6
+#define NUM_OF_TERM 9
+#define NUM_OF_RULE 7
 
-//tmp 
+// tmp
 Token get_next_token(void);
 
 /***********************************************
@@ -33,7 +33,8 @@ typedef enum {
     PSA_ID,          // i
     PSA_LP,          // (
     PSA_PP,          // )
-    PSA_LOGCOMP,     // <, <=, >=,>,
+    PSA_REL,         // <, <=, >=,>,
+    PSA_EQ,          // ==, !=
 } Precedence_grammar;
 
 /**
@@ -44,18 +45,21 @@ typedef struct {
     int len;
 } precedence_rule;
 
+// clang-format off
 /**
  * @brief Right-hand sides of grammar rules that reduce to E.
  * Each entry represents a production of the form E -> RHS.
  */
 static const precedence_rule precedence_rule_table[] = {
-    {{PSA_ID}, 1},                        // E := i
+    {{PSA_ID},                    1},     // E := i
     {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
     {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
-    {{PSA_LP, PSA_EXP, PSA_PP}, 3},       // E := (E)
-    {{PSA_UNARY_MINUS, PSA_EXP}, 2},      // E := -E
-    {{PSA_EXP, PSA_LOGCOMP, PSA_EXP}, 3}, // E := E comparison E
+    {{PSA_LP,  PSA_EXP, PSA_PP}, 3},      // E := (E)
+    {{PSA_UNARY_MINUS,  PSA_EXP}, 2},     // E := -E
+    {{PSA_EXP, PSA_REL, PSA_EXP}, 3},     // E := E compare E
+    {{PSA_EXP, PSA_EQ, PSA_EXP}, 3},      // E := E equals E
 };
+// clang-format on
 
 /**
  * @brief Checks whether a stack item matches a symbol in a precedence rule.
@@ -100,7 +104,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
 
     switch (expected) {
 
-    /* In this and other cases, princip of work: 
+    /* In this and other cases, princip of work:
      * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
         return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT ||
@@ -121,10 +125,12 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
     case PSA_PP:
         return item.type.token == TOKEN_RPAREN;
 
-    case PSA_LOGCOMP:
+    case PSA_REL:
         return item.type.token == TOKEN_LESS || item.type.token == TOKEN_LESS_EQUAL ||
-               item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL ||
-               item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
+               item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL;
+
+    case PSA_EQ:
+        return item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
 
     /* Other cases is unexpected*/
     default:
@@ -212,9 +218,11 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     case TOKEN_LESS_EQUAL:
     case TOKEN_GREATER:
     case TOKEN_GREATER_EQUAL:
+        return TERM_REL;
+
     case TOKEN_EQ:
     case TOKEN_NEQ:
-        return TERM_LOGCOMP;
+        return TERM_EQ;
 
     case TOKEN_LPAREN:
         return TERM_LPAREN;
@@ -231,6 +239,8 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     }
 }
 
+// clang-format off
+
 /**
  * @note Design evolution of the precedence table:
  * Initially, the table was designed as a 16x16 matrix to handle every operation individually.
@@ -243,77 +253,42 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
  * to preserve syntactic properties such as left-associativity.
  *
  * Precedence table:
- *        Unary    MULDIV    ADDSUB    LOGCOMP    (    )    i    $
- * Unary    <         >        >          >       <    >    <    >
- * MULDIV   <         >        >          >       <    >    <    >
- * ADDSUB   <         <        >          >       <    >    <    >
- * LOGCOMP  <         <        <          X       <    >    <    >
- * (        <         <        <          <       <    =    <    X
- * )        >         >        >          >       X    >    X    >
- * i        >         >        >          >       X    >    X    >
- * $        <         <        <          <       <    X    <    X
+ *              Unary_minus {*, /} {+, -} {<,<=...} {==, !=} i   (   )   $
+ *  Unary_minus     <         >       >      >         >     <   <   >   >
+ *  {*. /}          <         >       >      >         >     <   <   >   >
+ *  {+, -}          <         <       >      >         >     <   <   >   >
+ *  {<, <=..}       <         <       <      X         >     <   <   >   >
+ *  {==, !=}        >         <       <      <         X     <   <   >   >
+ *  i               >         >       >      >         >     X   X   >   >
+ *  (               <         <       <      <         <     <   <   =   X
+ *  )               X         >       >      >         >     X   X   >   >
+ *  $               <         <       <      <         <     <   <   X   X
+ *
  * The precedence table is declared as `static const` because
  * it is intended for internal use exclusively within this translation unit.
  * Since bottom-up expression parsing is encapsulated here, there is no need
  * to expose the table globally.
  */
 static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
-    /*             Unary     MULDIV    ADDSUB    LOGCOMP   LPAREN   RPAREN    i        $       */
-    /*Unary */ {M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
-    /*MULDIV*/ {M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
-    /*ADDSUB*/ {M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
-    /*LOGCOM*/ {M_SHIFT, M_SHIFT, M_SHIFT, M_X, M_SHIFT, M_REDUCE, M_SHIFT, M_REDUCE},
-    /*LPAREN*/ {M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_EQ, M_SHIFT, M_X},
-    /*RPAREN*/ {M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_X, M_REDUCE, M_X, M_REDUCE},
-    /*ID    */ {M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_X, M_REDUCE, M_X, M_REDUCE},
-    /*$     */ {M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_SHIFT, M_X, M_SHIFT, M_X},
+    /*            Unary    {*, /}    {+, -}   {<, <=...} {==, !=}  i        (        )         $        */
+    /*   Unary */{M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
+    /*  {*, /} */{M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
+    /*  {+, -} */{M_SHIFT, M_SHIFT,  M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
+    /*{<,<=...}*/{M_SHIFT, M_SHIFT,  M_SHIFT,  M_X,      M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
+    /* {==, !=}*/{M_SHIFT, M_SHIFT,  M_SHIFT,  M_SHIFT,  M_X     , M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
+    /*    i    */{M_REDUCE,M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_X,     M_X,     M_REDUCE, M_REDUCE},
+    /*    (    */{M_SHIFT, M_SHIFT,  M_SHIFT,  M_SHIFT,  M_SHIFT,  M_SHIFT, M_SHIFT, M_EQ,     M_X     },
+    /*    )    */{M_X,     M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_X,     M_X,     M_REDUCE, M_REDUCE},
+    /*    $    */{M_SHIFT, M_SHIFT,  M_SHIFT,  M_SHIFT,  M_SHIFT,  M_SHIFT, M_SHIFT, M_X,      M_X     }
 };
 
+// clang-format on
+
 /***********************************************
- *          PRECEDENCE SA
- ***********************************************/
+ *              PRECEDENCE SA                   *
+ ************************************************/
 
- 
-// ERROR_CODE expression_parse(Token* token) {
-//     ADTStack s;
-//     Init_stack(&s);
-//     stack_enter(&s); // $ on bottom
-//     int depth = 0;
-// 
-//     while (true) {
-//         /* New line inside brackets is just skipped */
-//         if (token->type == TOKEN_EOL && depth > 0) {
-//             *token = get_next_token();
-//             continue;
-//         }
-// 
-//         Terminal input = expr_terminal(&s, token, depth); // TERM_DL if token ends expression
-//         Terminal top = token_to_precedence_terminal(First_stack_token(&s).type.token);
-// 
-//         /* $ on stack and $ on input -> done, stack must be exactly "$ E" */
-//         if (top == TERM_DL && input == TERM_DL) {
-//             return (s.stackTop == 2 && getTop_stack(L)
-//                        ? ERR_OK
-//                        : error_report(ERR_SYNTAX, to
-//         }
-// 
-//         switch (precedence_table[top][input]) {
-//         case M_SHIFT:
-//             if (input == TERM_LPAREN) depth++;
-//             marker_shift(&s, *token);
-//             *token = get_next_token();   // token co
-//             break;
-//         case M_EQ:                       // only ( E
-//             depth--;
-//             marker_equal(&s, *token);
-//             *token = get_next_token();   // token co
-//             break;
-//         case M_REDUCE:
-//             if (!marker_reduce(&s)) {    // token NOt iteration
-//                 return error_report(ERR_SYNTAX, toke
-//             }
-
-ERROR_CODE expression_parse(Token *token){
+ERROR_CODE expression_parse(Token* token) {
 
     /* Creat stack, doesn't use in SA except expressions*/
     ADTStack s;
@@ -323,10 +298,10 @@ ERROR_CODE expression_parse(Token *token){
     /* depth parametr for optional new_lines*/
     int depth = 0;
 
-    while(true){
+    while (true) {
 
-        /* We ignore new_line if we inside parentheses */ 
-        if(token->type == TOKEN_EOL && depth > 0){
+        /* We ignore new_line if we inside parentheses */
+        if (token->type == TOKEN_EOL && depth > 0) {
             *token = get_next_token();
             /* Cause we inside - can continue */
             continue;
@@ -343,20 +318,20 @@ ERROR_CODE expression_parse(Token *token){
         Terminal input = token_to_precedence_terminal(token->type);
 
         /* Loop termination condition */
-        if(stack_top == TERM_DL && input == TERM_DL){
+        if (stack_top == TERM_DL && input == TERM_DL) {
             /* but this condition can also hold true for a missing expression, for example:
              *
              *  if  then
              *     ^
              *     |
              *  That must be expression here, but it doesn't
-             *  So we have $ on stack, and get $ as a input terminal, cause "then" represent $_terminal.
-             *  So we can surely say that we met the condition only in case, when we have E on stack.
-             *  That means, that we aplicated N number of rules
+             *  So we have $ on stack, and get $ as a input terminal, cause "then" represent
+             * $_terminal. So we can surely say that we met the condition only in case, when we have
+             * E on stack. That means, that we aplicated N number of rules
              */
 
             /* Control that: STACK[E]*/
-            if(s.stackTop == 2 && getTop_stack(&s).symbol == S_NONTERMINAL){
+            if (s.stackTop == 2 && getTop_stack(&s).symbol == S_NONTERMINAL) {
                 /* There are no errors, ERR_OK is 0 in enum */
                 return ERR_OK;
             }
@@ -369,25 +344,25 @@ ERROR_CODE expression_parse(Token *token){
 
         /* based on the received marker, it will decide what to do next */
         switch (marker) {
-            case (M_SHIFT):
-                if(token->type == TOKEN_LPAREN){
-                    depth++;
-                }
-                marker_shift(&s, *token);
-                *token = get_next_token();
-                break;
-            case (M_EQ):
-                depth--;
-                marker_equal(&s, *token);
-                *token = get_next_token();
-                break;
-            case (M_REDUCE):
-                if(!marker_reduce(&s)){
-                    return error_report(ERR_SYNTAX, token->line, token->column);
-                }
-                break;
-            case (M_X):
+        case (M_SHIFT):
+            if (token->type == TOKEN_LPAREN) {
+                depth++;
+            }
+            marker_shift(&s, *token);
+            *token = get_next_token();
+            break;
+        case (M_EQ):
+            depth--;
+            marker_equal(&s, *token);
+            *token = get_next_token();
+            break;
+        case (M_REDUCE):
+            if (!marker_reduce(&s)) {
                 return error_report(ERR_SYNTAX, token->line, token->column);
+            }
+            break;
+        case (M_X):
+            return error_report(ERR_SYNTAX, token->line, token->column);
         }
     }
 }

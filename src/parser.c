@@ -1,7 +1,7 @@
 /**
  * @file parser.c
  * @brief Implementation of the syntax analyzer (Parser) for the IFJ26 language.
- * @details This module handles the syntax analysis using recursive descent 
+ * @details This module handles the syntax analysis using recursive descent
  *          for control structures and the mandatory program prologue.
  *
  * @author Daniil Bulgar <MER0WN>
@@ -24,7 +24,8 @@ static Token current_token;
  * @details Advances the syntax analyzer by one token in the input stream.
  */
 static void advance() {
-    // current_token = get_next_token(); // а это функция сканера, чтобы получать токены, её пока нет :(
+    // current_token = get_next_token(); // а это функция сканера, чтобы получать токены, её пока
+    // нет :(
 }
 
 /**
@@ -33,7 +34,7 @@ static void advance() {
  *          matches the given @p id, it advances to the next token.
  *
  * @param[in] id The expected identifier name (e.g., "ifj26").
- * 
+ *
  * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
  */
 static void expect_id(const char* id) {
@@ -47,12 +48,12 @@ static void expect_id(const char* id) {
 
 /**
  * @brief Checks if the type of the current token matches the expected type.
- * @details If the `current_token.type` matches @p type, it advances 
+ * @details If the `current_token.type` matches @p type, it advances
  *          to the next token using advance().
  *
  * @param[in] type The expected token type from TokenTypes (e.g., TOKEN_IMPORT, TOKEN_MUL).
  *                 Keywords have their own token types, so they are checked here too.
- * 
+ *
  * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
  */
 static void expect_token(TokenTypes type) {
@@ -79,7 +80,7 @@ void parse_prologue() {
 
 /**
  * @brief Entry point for the syntax analysis of the entire program.
- * @details Performs initial fetching of the first token, calls the prologue 
+ * @details Performs initial fetching of the first token, calls the prologue
  *          parser, and will handle subsequent top-level constructs (functions).
  *
  * @return int Returns 0 upon successful parsing of the entire program.
