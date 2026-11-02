@@ -27,6 +27,21 @@ void scanner_init(Scanner* scanner, FILE* file) {
     scanner->line = 1;
     scanner->column = 1;
 }
+
+bool is_keyword(Token* token) {
+    for (int i = 0; i < KEYWORD_NUM; i++) {
+        /* Compare with keyword list*/
+        if (strcmp(keyword_def[i].keyword, token->buffer) == 0) {
+            /* If matched -> change token type to corresponding keyword_type */
+            token->type = keyword_def[i].token;
+            return true;
+        }
+    }
+    /* If no matches - token is identificator*/
+    token->type = TOKEN_ID;
+    return false;
+}
+
 /**
  * @brief char reading function
  */

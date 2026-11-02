@@ -10,19 +10,21 @@
 #define BOTTOM_UP_PARSE_H
 
 #include "adt-stack.h"
+#include "error.h"
 #include "stack-data.h"
 
 /** @brief Terminal symbols used in the precedence table */
 typedef enum {
-    TERM_UNARY,   // Unary(-)
-    TERM_MULDIV,  // *, /
-    TERM_ADDSUB,  // +, -
-    TERM_LOGCOMP, // <, <=, >, =>, ==, !=
-    TERM_ID,      // i
-    TERM_LPAREN,  // (
-    TERM_RPAREN,  //  )
-    TERM_DL,      /* pseudotoken $, can be interpredt as a
-                   * init stack value or end of token flow */
+    TERM_UNARY,  // Unary(-)
+    TERM_MULDIV, // *, /
+    TERM_ADDSUB, // +, -
+    TERM_REL,    // <, <=, >, =>
+    TERM_EQ,     // ==, !=
+    TERM_ID,     // i
+    TERM_LPAREN, // (
+    TERM_RPAREN, //  )
+    TERM_DL,     /* pseudotoken $, can be interpredt as a
+                  * init stack value or end of token flow */
 } Terminal;
 
 /**
@@ -42,13 +44,24 @@ bool stack_expects_unary(ADTStack* s);
 Terminal token_to_precedence_terminal(TokenTypes token);
 
 /**
- * @brief Performs one step of precedence analysis for an input token.
- * @details Compares the topmost terminal on the stack with the input token,
- * then applies the corresponding shift, equal, reduce, or error action.
- * @param s Stack used by the precedence parser; it may be modified.
- * @param token Current input token.
+ * @brief Precedence syntax analysis of one expression.
+ * @details The parser passes control here when an expression is expected.
+ *          Function reads tokens by itself and applies shift, equal and reduce
+ *          actions from the precedence table, until the end of expression.
+ *
+ *          End of expression is any token that can't be a part of it
+ *          (e.g. "then", new line, EOF) - it is converted to the $ terminal.
+ *          This token is not consumed and is returned back to the parser.
+ *
+ *          New lines inside parentheses are optional and skipped,
+ *          new line outside parentheses ends the expression.
+ *
+ * @param token - in:  first token of the expression (already read by the parser)
+ *                out: first token after the expression
+ * @return ERR_OK     - if expression is correct
+ *         ERR_SYNTAX - if expression is missing or incorrect
  */
-bool botton_up_analyse(ADTStack* s, Token token);
+ERROR_CODE expression_parse(Token* token);
 
 /**
  * @brief Shift marker action(routine)

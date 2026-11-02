@@ -58,4 +58,8 @@ dkms.conf
 .vscode
 
 #Docs
+=======
+.DS_Store
+
+#just for now
 docs
