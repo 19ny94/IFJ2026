@@ -130,11 +130,10 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
     int result = strcmp(key, root->key);
     if (result < 0){// Key is in left subtree
         root->left = AVL_Delete(root->left, key);
-        return root;
     }
     if (result > 0){ // Key is in right subtree
         root->right = AVL_Delete(root->right, key);
-        return root;}
+    }
    
     // Found node with that key
 
@@ -148,12 +147,10 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
     if (root->left == NULL){ // Doesn't have left son
         AVLnode *onlyChild = root->right;
         free(root);
-        return onlyChild;
     }
     else if(root->right == NULL){ // Doesn't have right son
         AVLnode *onlyChild = root->left;
         free(root);
-        return onlyChild;
     }
 
     // Has both sons
@@ -162,7 +159,6 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
         root->key = max->key; 
         root->data = max->data;
         root->left = AVL_Delete(root->left, max->key);
-        return root;
     }
 
     root->height = 1 + max(AVL_Height(root->left), AVL_Height(root->right)); //Change the height
@@ -188,6 +184,8 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
         root->right = AVL_RotateRight(root->right);
         return AVL_RotateLeft(root);
     } 
+
+    return root;
 }
 
 void AVL_FreeTree(AVLnode* root){

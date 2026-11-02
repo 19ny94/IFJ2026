@@ -10,13 +10,12 @@
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 
-#include "adt-stack.h" // for Scope Stack
 #include <stdbool.h>
+#include "adt-stack.h" // for Scope Stack
 
-typedef enum { Function_T, Variable_T } what_type_t;
 
  typedef enum {Function_T, Variable_T} what_type_t;
- typedef enum {Int_t, Float_t, String_t, Bool_t, Nil_t, Array_t, Unit_t} data_t;
+ typedef enum {Int_t, Double_t, String_t, Unit_t, Bool_t} data_t;
  
  typedef struct SymbolD{
     what_type_t type; // Decides whether it's function or variable
@@ -40,15 +39,15 @@ typedef enum { Function_T, Variable_T } what_type_t;
     struct avlnode* left;
     struct avlnode* right;
     int height;
-} AVLnode;
+ } AVLnode;
 
-// Handling Scopes and Shadowing through a Scope Stack
+//Handling Scopes and Shadowing through a Scope Stack
 typedef struct {
    ADTStack scope_stack;
    AVLnode* global_tree;
 } Symtable;
 
-// SYMTABLE FUNCTIONS
+//SYMTABLE FUNCTIONS
 
 /**
  * @brief Initializes the symbol table.
@@ -69,8 +68,7 @@ void Symtable_Free(Symtable* table);
 void Symtable_EnterBlock(Symtable* table); // Pushes a new AVL tree root onto the stack
 
 /**
- * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope
- * stack.
+ * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope stack.
  * @param table Pointer to the Symtable structure.
  */
 void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
@@ -97,7 +95,7 @@ AVLnode* Symtable_Search(Symtable* table, char* key);
  */
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key);
 
-// AVL FUNCTIONS
+//AVL FUNCTIONS
 
 /**
  * @brief Creates a tree node and sets its values
@@ -158,4 +156,10 @@ AVLnode* AVL_RotateLeft(AVLnode* root);
  */
 void AVL_FreeTree(AVLnode* root); // Destruction of the tree
 
+/**
+ * @brief Returns bigger number of the two
+ * @param a first number
+ * @param b second number
+ */
+int max(int a, int b);
 #endif
