@@ -28,25 +28,6 @@ static void advance() {
 }
 
 /**
- * @brief Checks if the current token matches the expected keyword.
- * @details If the current token is a keyword and its value matches 
- *          the given @p keyword, it advances to the next token.
- *          Otherwise, prints an error message to stderr and terminates with error code 2.
- *
- * @param[in] keyword The expected keyword string (e.g., "import").
- * 
- * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
- */
-static void expect_keyword(const char* keyword) {
-    if (current_token.type == TOKEN_KEY_WORD && strcmp(current_token.buffer, keyword) == 0) {
-        advance();
-    } else {
-        fprintf(stderr, "Syntax Error (error 2): Expected keyword '%s'\n", keyword);
-        exit(2);
-    }
-}
-
-/**
  * @brief Checks if the current token matches the expected identifier.
  * @details If the current token is an identifier (`TOKEN_ID`) and its name
  *          matches the given @p id, it advances to the next token.
@@ -69,7 +50,8 @@ static void expect_id(const char* id) {
  * @details If the `current_token.type` matches @p type, it advances 
  *          to the next token using advance().
  *
- * @param[in] type The expected token type from TokenTypes (e.g., TOKEN_DOT, TOKEN_MUL).
+ * @param[in] type The expected token type from TokenTypes (e.g., TOKEN_IMPORT, TOKEN_MUL).
+ *                 Keywords have their own token types, so they are checked here too.
  * 
  * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
  */
@@ -89,9 +71,9 @@ static void expect_token(TokenTypes type) {
  *          Generates a syntax error if any deviation is found.
  */
 void parse_prologue() {
-    expect_keyword("import");
+    expect_token(TOKEN_IMPORT);
     expect_id("ifj26");
-    expect_token(TOKEN_DOT);
+    // TODO: expect_token(TOKEN_DOT); - TOKEN_DOT is missing in scanner.h for now
     expect_token(TOKEN_MUL);
 }
 

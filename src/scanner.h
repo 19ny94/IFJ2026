@@ -13,6 +13,8 @@
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
 #define KEYWORD_NUM 14
+#include<stdbool.h>
+
 const int MIN_BUFFER_SIZE = 32;
 
 typedef enum {

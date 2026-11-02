@@ -72,12 +72,22 @@ static const precedence_rule precedence_rule_table[] = {
  *
  * Markers and other non-terminal items do not match terminal grammar symbols.
  *
+ * Ilustration:
+ *
+ * Stack:       E       +       E
+ *
+ * Grammar:  PSA_EXP PSA_ADD PSA_EXP
+ *              |        |       |
+ *              V        V       V
+ * this_fun:  true      true    true
+ *
  * @param item Stack item to check.
- * @param expected Grammar symbol expected at this position in the rule.
+ * @param expected grammar symbol expected at this position in the rule.
  * @return `true` if the stack item matches the expected grammar symbol;
  *         `false` otherwise.
  */
 static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
+
     /* As i assume - E that a non-terminal that always defines left part of rule*/
     if (expected == PSA_EXP) {
         return item.symbol == S_NONTERMINAL;
@@ -90,6 +100,8 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
 
     switch (expected) {
 
+    /* In this and other cases, princip of work: 
+     * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
         return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT ||
                item.type.token == TOKEN_DOUBLE;
@@ -110,11 +122,12 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
         return item.type.token == TOKEN_RPAREN;
 
     case PSA_LOGCOMP:
-        return item.type.token == TOKEN_LESS || item.type.token == TOKEN_LESS ||
+        return item.type.token == TOKEN_LESS || item.type.token == TOKEN_LESS_EQUAL ||
                item.type.token == TOKEN_GREATER || item.type.token == TOKEN_GREATER_EQUAL ||
                item.type.token == TOKEN_EQ || item.type.token == TOKEN_NEQ;
 
-    case PSA_EXP:
+    /* Other cases is unexpected*/
+    default:
         return false;
     }
 
@@ -166,7 +179,6 @@ bool stack_expects_unary(ADTStack* s) {
      * another one
      */
     case TOKEN_UNARY_MINUS:
-        error_report(ERR_SYNTAX, NO_POS, NO_POS);
         return false;
 
     /* For all other cases i assume that unary can be */
@@ -210,6 +222,10 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     case TOKEN_RPAREN:
         return TERM_RPAREN;
 
+    /* Other tokens we don't need in precedence SA
+     * That usefull also for expression ending.
+     * For example, we must finish when handle expression and get keyword "then",
+     * All keywords, which we don't need is $-terminal for us*/
     default:
         return TERM_DL;
     }
@@ -257,42 +273,99 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *          PRECEDENCE SA
  ***********************************************/
 
-/* TODO: FINISH*/
+ 
+// ERROR_CODE expression_parse(Token* token) {
+//     ADTStack s;
+//     Init_stack(&s);
+//     stack_enter(&s); // $ on bottom
+//     int depth = 0;
+// 
+//     while (true) {
+//         /* New line inside brackets is just skipped */
+//         if (token->type == TOKEN_EOL && depth > 0) {
+//             *token = get_next_token();
+//             continue;
+//         }
+// 
+//         Terminal input = expr_terminal(&s, token, depth); // TERM_DL if token ends expression
+//         Terminal top = token_to_precedence_terminal(First_stack_token(&s).type.token);
+// 
+//         /* $ on stack and $ on input -> done, stack must be exactly "$ E" */
+//         if (top == TERM_DL && input == TERM_DL) {
+//             return (s.stackTop == 2 && getTop_stack(L)
+//                        ? ERR_OK
+//                        : error_report(ERR_SYNTAX, to
+//         }
+// 
+//         switch (precedence_table[top][input]) {
+//         case M_SHIFT:
+//             if (input == TERM_LPAREN) depth++;
+//             marker_shift(&s, *token);
+//             *token = get_next_token();   // token co
+//             break;
+//         case M_EQ:                       // only ( E
+//             depth--;
+//             marker_equal(&s, *token);
+//             *token = get_next_token();   // token co
+//             break;
+//         case M_REDUCE:
+//             if (!marker_reduce(&s)) {    // token NOt iteration
+//                 return error_report(ERR_SYNTAX, toke
+//             }
+
 ERROR_CODE expression_parse(Token *token){
 
     /* Creat stack, doesn't use in SA except expressions*/
-    ADTStack *s;
-    Init_stack(s);
+    ADTStack s;
+    Init_stack(&s);
     /* Put $ on stack bottom*/
-    stack_enter(s);
+    stack_enter(&s);
     /* depth parametr for optional new_lines*/
     int depth = 0;
 
-
     while(true){
-
-        /* Get terminal from tokens*/
-        Terminal top = token_to_precedence_terminal(First_stack_token(s).type.token);
-        Terminal input = token_to_precedence_terminal(token->type);
-
-        if(top == TERM_DL && top == input){
-            return ERR_OK;
-        }
-
-        /* If we expect an unary operator - clarify that - is unary*/
-        if (token->type == TOKEN_MINUS && stack_expects_unary(s)) {
-            token->type = TOKEN_UNARY_MINUS;
-        }
 
         /* We ignore new_line if we inside parentheses */ 
         if(token->type == TOKEN_EOL && depth > 0){
             *token = get_next_token();
+            /* Cause we inside - can continue */
+            continue;
         }
 
-        /* Get marker from precedence table*/
-        PreTbMarkers marker =
-            precedence_table[token_to_precedence_terminal(First_stack_token(s).type.token)]
-                        [token_to_precedence_terminal(token->type)];
+        /* If we expect an unary operator - clarify that - is unary */
+        if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
+            token->type = TOKEN_UNARY_MINUS;
+        }
+
+        /* Take first token from stack and turn it to terminal */
+        Terminal stack_top = token_to_precedence_terminal(First_stack_token(&s).type.token);
+        /* Take input token and turn it to terminal */
+        Terminal input = token_to_precedence_terminal(token->type);
+
+        /* Loop termination condition */
+        if(stack_top == TERM_DL && input == TERM_DL){
+            /* but this condition can also hold true for a missing expression, for example:
+             *
+             *  if  then
+             *     ^
+             *     |
+             *  That must be expression here, but it doesn't
+             *  So we have $ on stack, and get $ as a input terminal, cause "then" represent $_terminal.
+             *  So we can surely say that we met the condition only in case, when we have E on stack.
+             *  That means, that we aplicated N number of rules
+             */
+
+            /* Control that: STACK[E]*/
+            if(s.stackTop == 2 && getTop_stack(&s).symbol == S_NONTERMINAL){
+                /* There are no errors, ERR_OK is 0 in enum */
+                return ERR_OK;
+            }
+            /* As i said, in other cases $ on stack and $ as input token isn't correct */
+            return error_report(ERR_SYNTAX, token->line, token->column);
+        }
+
+        /* Get marker from precedence table */
+        PreTbMarkers marker = precedence_table[stack_top][input];
 
         /* based on the received marker, it will decide what to do next */
         switch (marker) {
@@ -300,15 +373,19 @@ ERROR_CODE expression_parse(Token *token){
                 if(token->type == TOKEN_LPAREN){
                     depth++;
                 }
-                marker_shift(s, *token);
+                marker_shift(&s, *token);
                 *token = get_next_token();
                 break;
             case (M_EQ):
                 depth--;
-                marker_equal(s, *token);
+                marker_equal(&s, *token);
+                *token = get_next_token();
                 break;
             case (M_REDUCE):
-                return (marker_reduce(s));
+                if(!marker_reduce(&s)){
+                    return error_report(ERR_SYNTAX, token->line, token->column);
+                }
+                break;
             case (M_X):
                 return error_report(ERR_SYNTAX, token->line, token->column);
         }
@@ -343,7 +420,6 @@ bool marker_reduce(ADTStack* s) {
      * I do increment here to avoid + 1 as a magic contant*/
     int marker_position = find_first_shift(s);
     if (marker_position < 0) {
-        error_report(ERR_SYNTAX, NO_POS, NO_POS);
         return false;
     }
     int handle_start = marker_position + 1;
@@ -400,8 +476,6 @@ bool marker_reduce(ADTStack* s) {
             Push_stack(s, exp);
 
             return true;
-        } else {
-            error_report(ERR_SYNTAX, NO_POS, NO_POS);
         }
     }
 
