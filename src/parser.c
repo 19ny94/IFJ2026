@@ -9,8 +9,8 @@
  */
 
 #include "parser.h"
-#include "scanner.h"
 #include "error.h"
+#include "scanner.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,8 +41,8 @@ static ERROR_CODE parse_funbody(void);
  */
 static ERROR_CODE advance() {
     // current_token = get_next_token(); // not implemented yet
-    // if (current_token == NULL) return error_report(ERROR_CODE, current_token.line, current_token.column);
-    // return ERR_OK;
+    // if (current_token == NULL) return error_report(ERROR_CODE, current_token.line,
+    // current_token.column); return ERR_OK;
 }
 
 /**
@@ -58,7 +58,7 @@ static ERROR_CODE expect_id(const char* id) {
     if (current_token.type == TOKEN_ID && strcmp(current_token.buffer, id) == 0) {
         return advance();
     } else {
-	return error_report(ERR_SYNTAX, current_token.line, current_token.column);
+        return error_report(ERR_SYNTAX, current_token.line, current_token.column);
     }
 }
 
@@ -76,7 +76,7 @@ static ERROR_CODE expect_token(TokenTypes type) {
     if (current_token.type == type) {
         return advance();
     } else {
-	return error_report(ERR_SYNTAX, current_token.line, current_token.column);
+        return error_report(ERR_SYNTAX, current_token.line, current_token.column);
     }
 }
 
@@ -121,7 +121,7 @@ static ERROR_CODE parse_main(void) {
         // Check if a main function has already been defined in the program
         if (main_declared) {
             // Error: Multiple @main entry points are not allowed
-            return error_report(ERR_REDEFINITION, current_token.line, current_token.column); 
+            return error_report(ERR_REDEFINITION, current_token.line, current_token.column);
             // or ERR_SEM, not sure yet
         }
 
@@ -185,10 +185,8 @@ static ERROR_CODE parse_funbody(void) {
  * @details Grammar: TYPE :: Unit | Int | Double | String
  */
 static ERROR_CODE parse_type(void) {
-    if (current_token.type == TOKEN_UNIT ||
-        current_token.type == TOKEN_INT ||
-        current_token.type == TOKEN_DOUBLE ||
-        current_token.type == TOKEN_STRING) {
+    if (current_token.type == TOKEN_UNIT || current_token.type == TOKEN_INT ||
+        current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING) {
         CHECK(advance());
         return ERR_OK;
     }

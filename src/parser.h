@@ -1,16 +1,16 @@
 #ifndef PARSER_H
 #define PARSER_H
 
-#include "scanner.h"
 #include "error.h"
+#include "scanner.h"
 
 // Macros for prettier return checks
-#define CHECK(expr) \
-    do { \
-        ERROR_CODE err = (expr); \
-        if (err != ERR_OK) { \
-            return err; \
-        } \
+#define CHECK(expr)                                                                                \
+    do {                                                                                           \
+        ERROR_CODE err = (expr);                                                                   \
+        if (err != ERR_OK) {                                                                       \
+            return err;                                                                            \
+        }                                                                                          \
     } while (0)
 
 /**
