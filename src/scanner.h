@@ -41,6 +41,10 @@ typedef enum {
     //
 
     /* TOKENS FOR KEYWORD */
+    TOKEN_DOT,
+    TOKEN_COLON,
+    TOKEN_COMMA,
+    TOKEN_MAIN, // temporarily until merge 
     TOKEN_DEF,
     TOKEN_DO,
     TOKEN_DOUBLE,
