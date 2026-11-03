@@ -162,4 +162,5 @@ void AVL_FreeTree(AVLnode* root); // Destruction of the tree
  * @param b second number
  */
 int max(int a, int b);
+
 #endif

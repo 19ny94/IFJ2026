@@ -9,12 +9,17 @@
 
 #include "symtable.h"
 #include <stdlib.h>
+#include <string.h>
+
+int max(int a, int b){
+    return (a > b) ? a : b;
+}
 
 //AVL Functions
 
 // Getting the height
 int AVL_Height(AVLnode* root){
-   if (root == NULL){return 0;}
+   if (root == NULL) return 0; 
    return root->height;
 }
 
@@ -118,7 +123,7 @@ AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success){
 }
 
 AVLnode* AVL_Max(AVLnode* root){
-    if (root == NULL){
+    if (root == NULL || root->right == NULL){
         return root;
     }
 
@@ -126,7 +131,7 @@ AVLnode* AVL_Max(AVLnode* root){
 }
 
 AVLnode* AVL_Delete (AVLnode *root, char* key){
-    if (root = NULL){return NULL;} // empty subtree
+    if (root == NULL) return NULL; // empty subtree
     int result = strcmp(key, root->key);
     if (result < 0){// Key is in left subtree
         root->left = AVL_Delete(root->left, key);
@@ -189,6 +194,8 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
 }
 
 void AVL_FreeTree(AVLnode* root){
+    if (root == NULL) return;
+
     AVL_FreeTree(root->left);
     AVL_FreeTree(root->right);
     free(root);
@@ -199,6 +206,7 @@ void AVL_FreeTree(AVLnode* root){
  void Symtable_Init(Symtable* table){
     if (table == NULL) return;
     
+    table->global_tree = NULL;
     Init_stack(&table->scope_stack);
  }
 
@@ -241,7 +249,7 @@ void AVL_FreeTree(AVLnode* root){
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key){
     if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
     
-    SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
+    SData* top_data = getTop_stack(table->scope_stack);
     
     if (top_data->symbol != S_SCOPE) return NULL;
 
