@@ -35,7 +35,12 @@ int AVL_Balance(AVLnode* root){
     // zkontrolovat úspěšnost operace malloc
     if (!new) {return NULL;}
 
-    new->key = key;
+    new->key = strdup(key);
+    if (!new->key) {
+        free(new);
+        return NULL;
+    }
+
     new->data = d;
     new->height = 1;
     new->left = NULL;
@@ -79,8 +84,12 @@ AVLnode* AVL_SearchTree(AVLnode* root, char* key){
 
 // Insert adds AVL factor to it
 AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success){
-    if (root == NULL){ // vytvoření nového uzlu
-        return AVL_CreateNode(key, d);
+    if (root == NULL){ 
+        AVLnode* new = AVL_CreateNode(key, d);
+        if (new == NULL) {
+            *success = false; // Malloc failed
+        }
+        return new;
     }
     int result = strcmp(key, root->key);
     if (result == 0){
@@ -95,6 +104,11 @@ AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success){
             root->right = AVL_Insert(root->right, key, d, success);
         }
     }
+
+    if (!(*success)) {
+        return root;
+    }
+
     root->height = 1 + max(AVL_Height(root->left), AVL_Height(root->right)); //Change the height
 
     int balance = AVL_Balance(root);
@@ -143,27 +157,34 @@ AVLnode* AVL_Delete (AVLnode *root, char* key){
     // Found node with that key
 
     // Doesn't have any sons (or daughters)
-    if ((root->left == NULL) && (root->right == NULL)){  
-        free(root);
-        return NULL;
-    }
+    if (result == 0) {
+        if ((root->left == NULL) && (root->right == NULL)){  
+            free(root->key);
+            free(root);
+            return NULL;
+        }
     
     // Only has one child
-    if (root->left == NULL){ // Doesn't have left son
-        AVLnode *onlyChild = root->right;
-        free(root);
-    }
-    else if(root->right == NULL){ // Doesn't have right son
-        AVLnode *onlyChild = root->left;
-        free(root);
-    }
+        if (root->left == NULL){ // Doesn't have left son
+            AVLnode *onlyChild = root->right;
+            free(root->key);
+            free(root);
+            return onlyChild;
+        }
+        else if(root->right == NULL){ // Doesn't have right son
+            AVLnode *onlyChild = root->left;
+            free(root->key);
+            free(root);
+            return onlyChild;
+        }
 
     // Has both sons
-    if ((root->left != NULL) && (root->right != NULL)){
-        AVLnode* max = AVL_Max(root->left); // Finding maximum
-        root->key = max->key; 
-        root->data = max->data;
-        root->left = AVL_Delete(root->left, max->key);
+        if ((root->left != NULL) && (root->right != NULL)){
+            AVLnode* max = AVL_Max(root->left); // Finding maximum
+            root->key = max->key; 
+            root->data = max->data;
+            root->left = AVL_Delete(root->left, max->key);
+        }
     }
 
     root->height = 1 + max(AVL_Height(root->left), AVL_Height(root->right)); //Change the height
@@ -198,6 +219,7 @@ void AVL_FreeTree(AVLnode* root){
 
     AVL_FreeTree(root->left);
     AVL_FreeTree(root->right);
+    free(root->key);
     free(root);
 }
 
@@ -236,7 +258,7 @@ void AVL_FreeTree(AVLnode* root){
 
 // We are exiting the local scope
  void Symtable_LeaveBlock(Symtable* table) {
-    if (table == NULL) return;
+    if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
     // 1. Get the AVL tree root of the current scope from the top of the stack
     SData top_data = getTop_stack(&(table->scope_stack));
 
@@ -249,7 +271,7 @@ void AVL_FreeTree(AVLnode* root){
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key){
     if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
     
-    SData* top_data = getTop_stack(table->scope_stack);
+    SData* top_data = &(table->scope_stack);
     
     if (top_data->symbol != S_SCOPE) return NULL;
 
@@ -280,27 +302,16 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
 
     bool success = true;
 
-    // If it's a function, it goes into the global tree
+    // Functions go into the global tree
     if (d.type == Function_T) {
-        // Check for Error 4
-        if (AVL_SearchTree(table->global_tree, key) != NULL) {
-            return false; // Function already exists
-        }
-
         table->global_tree = AVL_Insert(table->global_tree, key, d, &success);
-        return success;
+        return success; // Returns false if it was a duplicate or malloc failed
     }
     
-    // If it's a variable, it goes into local scope stack
+    // Variables go into the current local scope stack
     else if (d.type == Variable_T) {
-        // Ensure we are currently inside a block/scope
         if (isEmpty_stack(&(table->scope_stack))) {
-            return false; // Error: Trying to declare a variable outside any scope
-        }
-
-        // If the variable is already defined, error 4
-        if (Symtable_Search_CurrentScope(table, key) != NULL) {
-            return false; 
+            return false; // Error: Declaring a variable outside any scope
         }
 
         SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
@@ -310,7 +321,7 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
         }
 
         top_data->type.scope_root = AVL_Insert(top_data->type.scope_root, key, d, &success);
-        return success;
+        return success; // Returns false if duplicate or malloc failed
     }
 
     return false;

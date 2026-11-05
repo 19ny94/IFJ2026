@@ -29,7 +29,7 @@
          data_t param_list[8]; // An array of what types parameters have
          data_t return_type; // What data type does the function return
       } func;
-    } data;
+    } info;
  } SymbolData;
 
 
@@ -131,6 +131,14 @@ AVLnode* AVL_SearchTree(AVLnode* root, char* key);
  * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to deal with duplicate keys)
  */
 AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success); 
+
+/**
+ * @brief Deletes a node from an AVL tree, maintaining balance
+ * @param root Pointer to the root of the AVL tree.
+ * @param key Key of the node to delete.
+ */
+
+AVLnode* AVL_Delete (AVLnode *root, char* key);
 
 /**
  * @brief Finds and returns rightmost node - the maximum
