@@ -21,9 +21,13 @@ const int MIN_BUFFER_SIZE = 32;
 
 typedef enum {
     TOKEN_ID,
+    TOKEN_INT_NUMBER,
+    TOKEN_DOUBLE_NUMBER,
     TOKEN_EOL,
     TOKEN_EOF,
     TOKEN_ESCAPE_STRING,
+    TOKEN_DOT,
+    TOKEN_UNIT_VALUE,
 
     /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
@@ -43,10 +47,9 @@ typedef enum {
     //
 
     /* TOKENS FOR KEYWORD */
-    TOKEN_DOT,
     TOKEN_COLON,
     TOKEN_COMMA,
-    TOKEN_MAIN, // temporarily until merge
+    TOKEN_MAIN,
     TOKEN_DEF,
     TOKEN_DO,
     TOKEN_DOUBLE,
@@ -68,9 +71,10 @@ typedef enum {
     STATE_ID,
     STATE_UNDERLINE_ID,
     STATE_UNDERLINE_INT,
-    STATE_UNDERLINE_FLOAT,
+    STATE_DOT,
+    STATE_UNDERLINE_DOUBLE,
     STATE_INT,
-    STATE_FLOAT,
+    STATE_DOUBLE,
     STATE_EXPONENT_START,
     STATE_EXPONENT_DIGIT,
     STATE_EXPONENT_SIGN,
@@ -88,18 +92,14 @@ typedef enum {
     STATE_COMMENT_LINE,
     STATE_COMMENT_BLOCK_STAR,
     STATE_COMMENT_BLOCK,
+    STATE_LPAREN,
 } States;
+// An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
     char* data;
     size_t length;
     size_t capacity;
 } DynamicBuffer;
-typedef enum {
-    EOL_FORBIDDEN,
-    EOL_OPTIONAL,
-    EOL_REQUIRED,
-} EOLRule;
-// An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
     TokenTypes type;
     char* buffer;
@@ -123,7 +123,7 @@ typedef struct {
 } Keyword;
 
 const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE},
+    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
     {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
     {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
     {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
@@ -145,7 +145,20 @@ void scanner_init(Scanner* scanner, FILE* file);
  * @return true  - if token is a keyword
  *         false - if token is an identifier
  */
-bool is_keyword(Token* token);
+void is_keyword(Token* token);
 
-void get_next_token(Token* token, Scanner* scanner_context, EOLRule eol_rule);
+/**
+ * @brief Creates new token from file text
+ * @details By scanning the file character by character, we read characters that allow us to
+ * transition to the desired states, where we continue reading and processing other characters, or
+ * return a token with a specific type, row, and column indicating its location.
+ *
+ * @param Token* token - token read in identifier state, buffer must be null-terminated
+ * @param Scanner* scanner_context - the scanner's context, in which—throughout the entire
+ * compilation process—we store the line and column where we were when we read the last lexeme, and
+ * where we write lexemes as we read them, into a dynamic buffer
+ * @return function returns nothing, but we changing out Token inside the function or we can call
+ * the error_report function from error file
+ */
+void get_next_token(Token* token, Scanner* scanner_context);
 #endif
