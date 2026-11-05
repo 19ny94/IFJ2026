@@ -12,7 +12,7 @@
 
 #include <stdbool.h>
 #include "adt-stack.h" // for Scope Stack
-
+#define PARAM_MAX 2000
 
  typedef enum {Function_T, Variable_T} what_type_t;
  typedef enum {Int_t, Double_t, String_t, Unit_t, Bool_t} data_t;
@@ -26,7 +26,7 @@
       } var;
       struct{
          int param_count; // How many parameters does it have
-         data_t param_list[8]; // An array of what types parameters have
+         data_t param_list[PARAM_MAX]; // An array of what types parameters have
          data_t return_type; // What data type does the function return
       } func;
     } info;

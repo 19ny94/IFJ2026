@@ -10,6 +10,7 @@
 #include "symtable.h"
 #include <stdlib.h>
 #include <string.h>
+#include "error.h"
 
 int max(int a, int b){
     return (a > b) ? a : b;
@@ -33,11 +34,15 @@ int AVL_Balance(AVLnode* root){
  AVLnode* AVL_CreateNode (char* key, SymbolData d){
     AVLnode* new = (AVLnode *) malloc(sizeof(AVLnode));
     // zkontrolovat úspěšnost operace malloc
-    if (!new) {return NULL;}
+    if (!new) {
+        error_report(ERR_INTERNAL, NO_POS, NO_POS); //malloc fail
+        return NULL;
+    }
 
     new->key = strdup(key);
     if (!new->key) {
         free(new);
+        error_report(ERR_INTERNAL, NO_POS, NO_POS);
         return NULL;
     }
 
@@ -94,6 +99,7 @@ AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success){
     int result = strcmp(key, root->key);
     if (result == 0){
         *success = false; // Duplicate found!!
+        error_report(ERR_REDEFINITION, NO_POS, NO_POS);
         return root;
     }
     if (result < 0){ // Going left
@@ -225,7 +231,7 @@ void AVL_FreeTree(AVLnode* root){
 
 //SYMTABLE FUNCTIONS
 // Initializes a symtable
- void Symtable_Init(Symtable* table){
+ void Symtable_Init(Symtable* table){ // SYMTABLE CONSISTS OF A SCOPE STACK FOR LOCAL THINGS (variables only here) and AVL TREE FOR FUNCTIONS
     if (table == NULL) return;
     
     table->global_tree = NULL;
@@ -258,8 +264,8 @@ void AVL_FreeTree(AVLnode* root){
 
 // We are exiting the local scope
  void Symtable_LeaveBlock(Symtable* table) {
-    if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
-    // 1. Get the AVL tree root of the current scope from the top of the stack
+    if (table == NULL || isEmpty_stack(&(table->scope_stack))) return;
+    // Get the AVL tree root of the current scope from the top of the stack
     SData top_data = getTop_stack(&(table->scope_stack));
 
     // Free all nodes in this scope's AVL tree to prevent memory leaks
@@ -271,18 +277,18 @@ void AVL_FreeTree(AVLnode* root){
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key){
     if (table == NULL || isEmpty_stack(&(table->scope_stack))) return NULL;
     
-    SData* top_data = &(table->scope_stack);
+    SData top_data = getTop_stack(&(table->scope_stack));
     
-    if (top_data->symbol != S_SCOPE) return NULL;
+    if (top_data.symbol != S_SCOPE) return NULL;
 
-    // Search only the current block's AVL tree
-    return AVL_SearchTree(top_data->type.scope_root, key);
+    // Searches only the current block's AVL tree root
+    return AVL_SearchTree(top_data.type.scope_root, key);
 }
 
 AVLnode* Symtable_Search(Symtable* table, char* key){
     if (table == NULL || key == NULL) return NULL;
-    for (int i = table->scope_stack.stackTop - 1; i >= 0; i--) {
-        SData* cell = &(table->scope_stack.dataArrayStack[i]);
+    for (int i = table->scope_stack.stackTop - 1; i >= 0; i--) { // INITIALLY STARTS AT (..).stackTop-1 because stackTop is the empty peak of the stack
+        SData* cell = &(table->scope_stack.dataArrayStack[i]); // We go through from most nested scope to higher levels
 
         // Making sure the cell is a scope
         if (cell->symbol == S_SCOPE && cell->type.scope_root != NULL) {
@@ -311,12 +317,14 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
     // Variables go into the current local scope stack
     else if (d.type == Variable_T) {
         if (isEmpty_stack(&(table->scope_stack))) {
+            error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false; // Error: Declaring a variable outside any scope
         }
 
-        SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]);
+        SData* top_data = &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]); // We need such an ugly lil thing to directly to modify the symtable
         
         if (top_data->symbol != S_SCOPE) {
+            error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false; 
         }
 
