@@ -107,8 +107,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
     /* In this and other cases, princip of work:
      * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
-        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT ||
-               item.type.token == TOKEN_DOUBLE;
+        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT || item.type.token == TOKEN_DOUBLE;
 
     case PSA_ADD:
         return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
@@ -158,7 +157,7 @@ bool stack_expects_unary(ADTStack* s) {
     }
 
     /* Let's see what stack hide*/
-    SData top = getTop_stack(s);
+    SData top = Get_stack_top(s);
 
     /* If top is non-terminal - we expect binary operator */
     if (top.symbol == S_NONTERMINAL) {
@@ -288,13 +287,22 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *              PRECEDENCE SA                   *
  ************************************************/
 
+/* Use of AI:
+ *
+ * With the help of AI, I worked out how the loop should be implemented
+ * (I knew I wanted an infinite loop, but I needed to figure out how the parser should pass control
+ * to that part).
+ *
+ * Also AI suggest use depth for handle with new_lines inside parentheses
+ */
+
 ERROR_CODE expression_parse(Token* token) {
 
     /* Creat stack, doesn't use in SA except expressions*/
     ADTStack s;
     Init_stack(&s);
     /* Put $ on stack bottom*/
-    stack_enter(&s);
+    Stack_enter(&s);
     /* depth parametr for optional new_lines*/
     int depth = 0;
 
@@ -331,7 +339,7 @@ ERROR_CODE expression_parse(Token* token) {
              */
 
             /* Control that: STACK[E]*/
-            if (s.stackTop == 2 && getTop_stack(&s).symbol == S_NONTERMINAL) {
+            if (s.stackTop == 2 && Get_stack_top(&s).symbol == S_NONTERMINAL) {
                 /* There are no errors, ERR_OK is 0 in enum */
                 return ERR_OK;
             }
@@ -378,14 +386,17 @@ void marker_shift(ADTStack* s, Token token) {
     Insert_precedence_marker(s, shift_marker, First_token_occur(s) + 1);
 
     /* Push new token on stack*/
-    Push_stack(s, token_as_stack_elem(token));
+    Push_stack(s, Token_as_stack_elem(token));
 }
 
 void marker_equal(ADTStack* s, Token token) {
     /* Just push new token on a stack*/
-    Push_stack(s, token_as_stack_elem(token));
+    Push_stack(s, Token_as_stack_elem(token));
 }
 
+/* Use of AI:
+ * AI suggested how to "brute force" rules as a concept
+ */
 bool marker_reduce(ADTStack* s) {
 
     /* Find the nearest shift marker from the stack top; it marks the
@@ -393,7 +404,7 @@ bool marker_reduce(ADTStack* s) {
      * In that case i start handle from first shift_marker occurancy
      * handle_start = shift_position + 1, cause shift isn't part of rules
      * I do increment here to avoid + 1 as a magic contant*/
-    int marker_position = find_first_shift(s);
+    int marker_position = Find_first_shift(s);
     if (marker_position < 0) {
         return false;
     }

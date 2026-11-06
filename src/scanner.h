@@ -96,11 +96,10 @@ typedef struct {
 } Keyword;
 
 const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE},
-    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
-    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
-    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
+    {"def", TOKEN_DEF},       {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE}, {"else", TOKEN_ELSE},
+    {"if", TOKEN_IF},         {"import", TOKEN_IMPORT}, {"Int", TOKEN_INT},       {"return", TOKEN_RETURN},
+    {"String", TOKEN_STRING}, {"then", TOKEN_THEN},     {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
 };
 
 /**

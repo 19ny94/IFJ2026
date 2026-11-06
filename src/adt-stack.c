@@ -13,7 +13,7 @@
 
 void Init_stack(ADTStack* s) { s->stackTop = 0; }
 
-void stack_enter(ADTStack* s) {
+void Stack_enter(ADTStack* s) {
     /* Create a bottom symbol
      * In precedence SA we need pseudotoken "$" on stack bottom
      * So, if we put "TOKEN_EOF" to fun token_to_precedence_terminal, we exactly
@@ -49,12 +49,14 @@ void Insert_precedence_marker(ADTStack* s, SData data, int pos) {
     s->stackTop++;
 }
 
+/* Delete(shift) stack top*/
 void Pop_stack(ADTStack* s) {
     if (!isEmpty_stack(s)) {
         s->stackTop--;
     }
 }
 
+/* Find first token occurrence index*/
 int First_token_occur(ADTStack* s) {
     for (int i = s->stackTop - 1; i >= 0; i--) {
         if (s->dataArrayStack[i].symbol == S_TERMINAL) {
@@ -64,16 +66,20 @@ int First_token_occur(ADTStack* s) {
     return -1;
 }
 
+/* Return first token occurrence as stack cell*/
 SData First_stack_token(ADTStack* s) { return s->dataArrayStack[First_token_occur(s)]; }
 
-SData getTop_stack(ADTStack* s) { return (s->dataArrayStack[s->stackTop - 1]); }
+/* Return first token occurrence as stack cell*/
+SData Get_stack_top(ADTStack* s) { return (s->dataArrayStack[s->stackTop - 1]); }
 
+/* Return true if full*/
 bool isFull_stack(ADTStack* s) { return (s->stackTop >= STACK_MAX); }
 
+/* Return true if empty*/
 bool isEmpty_stack(ADTStack* s) { return (s->stackTop == 0); }
 
 /* Marker function */
-void set_terminal_as_shifted(ADTStack* s) {
+void Set_terminal_as_shifted(ADTStack* s) {
     int pos = First_token_occur(s);
 
     if (pos >= 0 && !isFull_stack(s)) {
@@ -85,7 +91,7 @@ void set_terminal_as_shifted(ADTStack* s) {
 }
 
 /* Stack Elem from token*/
-SData token_as_stack_elem(Token token) {
+SData Token_as_stack_elem(Token token) {
 
     /* Create stack data structure */
     SData stack_data;
@@ -97,11 +103,11 @@ SData token_as_stack_elem(Token token) {
     return stack_data;
 }
 
-int find_first_shift(ADTStack* s) {
+/* Find first shift marker */
+int Find_first_shift(ADTStack* s) {
 
     for (int i = s->stackTop - 1; i >= 0; i--) {
-        if (s->dataArrayStack[i].symbol == S_MARKER &&
-            s->dataArrayStack[i].type.marker == M_SHIFT) {
+        if (s->dataArrayStack[i].symbol == S_MARKER && s->dataArrayStack[i].type.marker == M_SHIFT) {
             return i;
         }
     }

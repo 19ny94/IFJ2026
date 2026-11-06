@@ -20,13 +20,12 @@ typedef enum {
     ERR_LEXICAL, /* bad lexeme, comment or indentation */
     ERR_SYNTAX,  /* bad syntax, missing prolog, broken block structure */
 
-    ERR_UNDEFINED,      /* undefined function/variable/type, missing @main */
-    ERR_REDEFINITION,   /* redefinition of function/variable/type */
-    ERR_CALL_ARGS,      /* wrong argument count/type, bad @main parameters */
-    ERR_TYPE,           /* type compatibility or type inference error */
-    ERR_READONLY_WRITE, /* write to immutable variable or function parameter */
-    ERR_SEMANTIC_OTHER =
-        10, /* other semantic errors (illegal return, non-exhaustive match, zero range step) */
+    ERR_UNDEFINED,           /* undefined function/variable/type, missing @main */
+    ERR_REDEFINITION,        /* redefinition of function/variable/type */
+    ERR_CALL_ARGS,           /* wrong argument count/type, bad @main parameters */
+    ERR_TYPE,                /* type compatibility or type inference error */
+    ERR_READONLY_WRITE,      /* write to immutable variable or function parameter */
+    ERR_SEMANTIC_OTHER = 10, /* other semantic errors (illegal return, non-exhaustive match, zero range step) */
 
     ERR_INTERNAL = 99, /* internal compiler error (e.g. allocation failure) */
 } ERROR_CODE;

@@ -185,8 +185,8 @@ static ERROR_CODE parse_funbody(void) {
  * @details Grammar: TYPE :: Unit | Int | Double | String
  */
 static ERROR_CODE parse_type(void) {
-    if (current_token.type == TOKEN_UNIT || current_token.type == TOKEN_INT ||
-        current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING) {
+    if (current_token.type == TOKEN_UNIT || current_token.type == TOKEN_INT || current_token.type == TOKEN_DOUBLE ||
+        current_token.type == TOKEN_STRING) {
         CHECK(advance());
         return ERR_OK;
     }

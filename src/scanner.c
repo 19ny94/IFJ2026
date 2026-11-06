@@ -96,14 +96,11 @@ static bool string_init(DynamicBuffer* buffer) {
  * @brief adding the symbol to the dynamic buffer
  */
 static bool string_append(DynamicBuffer* buffer, char symbol) {
-    if (buffer->length + 1 >=
-        buffer->capacity) { // if our buffer becoming bigger than capacity of it
-        char*
-            copy; // to avoid memory leak, because if we are doing realloc without it- in case of
-                  // failed realloc We lose our previous memory block and cannot clear it with free
+    if (buffer->length + 1 >= buffer->capacity) { // if our buffer becoming bigger than capacity of it
+        char* copy; // to avoid memory leak, because if we are doing realloc without it- in case of
+                    // failed realloc We lose our previous memory block and cannot clear it with free
         copy = realloc(buffer->data,
-                       buffer->capacity *
-                           2); // we're doubling its size, since that's the best way to increase
+                       buffer->capacity * 2); // we're doubling its size, since that's the best way to increase
         if (copy == NULL) {
             error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false;

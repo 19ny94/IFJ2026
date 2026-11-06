@@ -36,7 +36,8 @@ typedef struct {
     /* In this case, symbol can be token(TOKEN_ID..) or marker(<, >...)*/
     SymType symbol;
 
-    /** Token type for terminals or precedence relation for markers as well the root of the scope.
+    /* Token type for terminals or precedence relation for markers as well the root of the scope.
+     * Idea to implement this with using union was suggested by AI
      */
     union {
         TokenTypes token;
