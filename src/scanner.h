@@ -109,7 +109,7 @@ typedef struct {
 } Token;
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
-typedef struct Scanner{
+typedef struct Scanner {
     FILE* file;
     DynamicBuffer* buffer;
     int line;

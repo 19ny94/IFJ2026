@@ -110,7 +110,7 @@ static void string_clear(DynamicBuffer* buffer) {
     if (buffer == NULL) {
         return;
     }
-    
+
     if (buffer->data != NULL) {
         buffer->length = 0;
         buffer->data[0] = '\0'; // termining symbol at the start
@@ -128,7 +128,7 @@ void string_free(DynamicBuffer* buffer) {
     buffer->data = NULL;
     buffer->length = 0;
 }
-void scanner_free(Scanner* scanner){
+void scanner_free(Scanner* scanner) {
     if (scanner == NULL) {
         return;
     }
@@ -171,62 +171,49 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             }
             string_append(scanner_context->buffer, ch); // saving the symbol
             if ((ch >= 'a' && ch <= 'z') ||
-                (ch >= 'A' && ch <= 'Z')) { // allowed start symbols for id
-                current_state = STATE_ID;   // going to id state
-            }
-            else if (ch == '_') {                        // as a start symbol allowed only for id
+                (ch >= 'A' && ch <= 'Z')) {         // allowed start symbols for id
+                current_state = STATE_ID;           // going to id state
+            } else if (ch == '_') {                 // as a start symbol allowed only for id
                 current_state = STATE_UNDERLINE_ID; // going to id underline start state
-            }
-            else if (ch >= '0' && ch <= '9') {  // if any number
-                current_state = STATE_INT; // goint to int state
-            }
-            else if (ch == '+') {
+            } else if (ch >= '0' && ch <= '9') {    // if any number
+                current_state = STATE_INT;          // goint to int state
+            } else if (ch == '+') {
                 token->type = TOKEN_PLUS; // no need in any of states, we can already send this
                                           // token
                 token->buffer = scanner_context->buffer
                                     ->data; // copying data from dynamic buffer of scanner to token
-                return ERR_OK;                     // returning the plus
-            }
-            else if (ch == '-') {
+                return ERR_OK;              // returning the plus
+            } else if (ch == '-') {
                 token->type = TOKEN_MINUS;
                 token->buffer = scanner_context->buffer
                                     ->data; // copying data from dynamic buffer of scanner to token
-                return ERR_OK;                     // returning the minus
-            }
-            else if (ch == '*') {
+                return ERR_OK;              // returning the minus
+            } else if (ch == '*') {
                 token->type = TOKEN_MUL;
                 token->buffer = scanner_context->buffer
                                     ->data; // copying data from dynamic buffer of scanner to token
-                return ERR_OK;                     // returning the mul symbol
-            }
-            else if (ch == '/') {
+                return ERR_OK;              // returning the mul symbol
+            } else if (ch == '/') {
                 current_state = STATE_SLASH; // we have more options what we can do with it
-            }
-            else if (ch == '=') {
+            } else if (ch == '=') {
                 current_state = STATE_EQ;
-            }
-            else if (ch == '!') {
+            } else if (ch == '!') {
                 current_state = STATE_NOT_EQ;
-            }
-            else if (ch == '(') {
+            } else if (ch == '(') {
                 current_state = STATE_LPAREN;
-            }
-            else if (ch == ')') {
+            } else if (ch == ')') {
                 token->type = TOKEN_RPAREN;
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
-            }
-            else if (ch == '"') {
+            } else if (ch == '"') {
                 current_state = STATE_STRING_QUOTE_1;
-            }
-            else if (ch == '.') {
+            } else if (ch == '.') {
                 current_state = STATE_DOT;
-            }
-            else {
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+            } else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
+
         case STATE_ID: // we are at ID state
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
                 (ch >= '0' &&
@@ -239,22 +226,25 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 is_keyword(token); // here we checking if it is the keyword
                 return ERR_OK;
             }
+            break;
+
         case STATE_UNDERLINE_ID: // problem here is that we can't keep id like this: "__", we have
                                  // to have number or letter, thats why this state exists
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-                (ch >= '0' && ch <= '9')) {               // if its an allowed symbol
+                (ch >= '0' && ch <= '9')) {                 // if its an allowed symbol
                 string_append(scanner_context->buffer, ch); // adding to buffer
-                current_state = STATE_ID;                 // going to normal id state
+                current_state = STATE_ID;                   // going to normal id state
             }
             if (ch == '_') { // still no number or letter
                 string_append(scanner_context->buffer, ch);
             } else { // if it not belong to id state
-                error_report(ERR_LEXICAL, scanner_context->line,
-                             scanner_context->column); // lexical error
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line,
+                                    scanner_context->column); // lexical error
             }
-        case STATE_INT:                                   // we are at the state for int
-            if (ch >= '0' && ch <= '9') {                 // if its just normal number- continue
+            break;
+
+        case STATE_INT:                                     // we are at the state for int
+            if (ch >= '0' && ch <= '9') {                   // if its just normal number- continue
                 string_append(scanner_context->buffer, ch); // and adding number to buffer
             }
             if (ch == '_') {
@@ -272,13 +262,14 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data; // saving data to token
                 return ERR_OK;
             }
+            break;
+
         case STATE_UNDERLINE_INT:         // here we check if we don't have int like 1__000_0
             if (ch >= '0' && ch <= '9') { // if it number- we just return to int state
                 string_append(scanner_context->buffer, ch);
                 current_state = STATE_INT;
             } else { // if not- error
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
         case STATE_DOT:                   // we have two options here
             if (ch >= '0' && ch <= '9') { // its just a double value
@@ -290,6 +281,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_DOUBLE:                // state for double states
             if (ch >= '0' && ch <= '9') { // if it normal number- saving and continue reading
                 string_append(scanner_context->buffer, ch);
@@ -307,14 +300,17 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_UNDERLINE_DOUBLE: // security state for double, so we don't have 1.000_000___000
             if (ch >= '0' && ch <= '9') { // if its normal number - we are fine
                 string_append(scanner_context->buffer, ch);
                 current_state = STATE_DOUBLE;
             } else { // we are not fine and returning error
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_EXPONENT_START:        // we have few ways where we can go from exponent
             if (ch == '+' || ch == '-') { // we have an exponent with sign
                 current_state = STATE_EXPONENT_SIGN; // and going to special state
@@ -324,9 +320,10 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_EXPONENT_DIGIT;
                 string_append(scanner_context->buffer, ch);
             } else { // or error
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_EXPONENT_DIGIT:        // normal double, but with exponent
             if (ch >= '0' && ch <= '9') { // normal number
                 string_append(scanner_context->buffer, ch);
@@ -344,15 +341,18 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_EXPONENT_SIGN: // if we are here- we have only one options- read the number. Or
                                   // return a mistake
             if (ch >= '0' && ch <= '9') {
                 current_state = STATE_EXPONENT_DIGIT;
                 string_append(scanner_context->buffer, ch);
             } else {
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_LESS:
             if (ch == '=') { // it can also be less or equal
                 token->type = TOKEN_LESS_EQUAL;
@@ -365,6 +365,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_GREATER:
             if (ch == '=') { // it can also be greater or equal
                 token->type = TOKEN_GREATER_EQUAL;
@@ -377,6 +379,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_EQ:
             if (ch == '=') { // it also can be a logical operator
                 token->type = TOKEN_EQ;
@@ -389,6 +393,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_NOT_EQ:
             if (ch == '=') { // here we can have only assign.
                 token->type = TOKEN_NEQ;
@@ -396,9 +402,10 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             } else { // or a mistake
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_LPAREN:
             if (ch == ')') { // if we see rparen we have this '()' and this is Unit
                 token->type = TOKEN_UNIT_VALUE;
@@ -410,6 +417,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_SLASH:
             if (ch == '*') { // if it a start of block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;
@@ -424,14 +433,18 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_STRING_QUOTE_1: // we are here '"' and it can be a one line string or block
                                    // string
-            if (ch == '"') { // we see secong double quote
+            if (ch == '"') {       // we see secong double quote
                 current_state = STATE_STRING_QUOTE_2;
             } else { // adding it to buffer and going to string state
                 current_state = STATE_STRING;
                 string_append(scanner_context->buffer, ch);
             }
+            break;
+
         case STATE_STRING:
             if (ch == '"') { // string ended
                 token->type = TOKEN_STRING;
@@ -439,11 +452,12 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             }
             if (ch == '\n') { // error, its a one line string
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else { // adding it to buffer if it okay
                 string_append(scanner_context->buffer, ch);
             }
+            break;
+
         case STATE_STRING_QUOTE_2: // we are at '""' and it can be an empty string or we can open
                                    // multi line string
             if (ch == '"') {       // we opened multi line string
@@ -454,6 +468,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_STRING_MULTI: // we have opened a multi line string
             if (ch == '"') {     // we closing it
                 current_state = STATE_STRING_MULTI_END;
@@ -461,48 +477,57 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             } else { // adding symbol to buffer
                 string_append(scanner_context->buffer, ch);
             }
+            break;
+
         case STATE_STRING_MULTI_END: //""" ... " - we are here, so we can continue closing a string
-                                     //or get a mistake
+                                     // or get a mistake
             if (ch == '"') {
                 current_state = STATE_STRING_MULTI_END_2;
             } else { // getting a mistake
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_STRING_MULTI_END_2: //""" ... "" - we are here, so we can continue closing a
-                                       //string or get a mistake
+                                       // string or get a mistake
             if (ch == '"') {
                 token->buffer = scanner_context->buffer->data;
                 token->type = TOKEN_STRING;
             } else {
-                error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                return ERR_LEXICAL;
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
+            break;
+
         case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
             if (ch == '\n') {    // if its a new line
-                token->type = TOKEN_EOL;                  // end of line token
+                token->type = TOKEN_EOL;                    // end of line token
                 string_clear(scanner_context->buffer);      // clearing from comment
                 string_append(scanner_context->buffer, ch); // adding new line
                 token->buffer = scanner_context->buffer->data;
                 return ERR_OK;
             }
+            break;
+
         case STATE_COMMENT_BLOCK_STAR: // we have opened the block comment, we just waiting for
                                        // closing symbol
             if (ch == '*') {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
             }
+            break;
+
         case STATE_COMMENT_BLOCK: // and hope that is will be a second closing symbol
             if (ch == '/') {
-                string_clear(scanner_context->buffer); // yes, its second closing symbol, we clearing
-                                                     // our buffer from comment
-                current_state = STATE_START; // going to start state
+                string_clear(scanner_context->buffer); // yes, its second closing symbol, we
+                                                       // clearing our buffer from comment
+                current_state = STATE_START;           // going to start state
             } else {
                 current_state = STATE_COMMENT_BLOCK_STAR; // or going back to wait for the first
                                                           // closing symbol again
             }
-        default: //addictional safety
-            error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-            return ERR_LEXICAL;
+            break;
+
+        default: // addictional safety
+            return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
         }
     }
 }
