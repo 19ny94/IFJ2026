@@ -1,3 +1,4 @@
+#include "error.h"
 #include <stdio.h>
 /**
  * @file scanner.h
@@ -108,9 +109,9 @@ typedef struct {
 } Token;
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser
-typedef struct {
+typedef struct Scanner{
     FILE* file;
-    DynamicBuffer* data;
+    DynamicBuffer* buffer;
     int line;
     int column;
 } Scanner;
@@ -160,5 +161,5 @@ void is_keyword(Token* token);
  * @return function returns nothing, but we changing out Token inside the function or we can call
  * the error_report function from error file
  */
-void get_next_token(Token* token, Scanner* scanner_context);
+ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
 #endif
