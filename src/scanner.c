@@ -165,8 +165,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             token->column =
                 scanner_context->column; // saving the column number before reading the lexem,
                                          // because we have to show the mistake on the start of it
-            if (ch == ' ' || ch == '\t' || ch == '\r' ||
-                ch == '\n') { // we are processing them in "next_char" macros, so here we just skip
+            if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
                               // them
                 break;
             }
@@ -175,6 +174,10 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             }
             string_append(scanner_context->buffer, ch); // saving the symbol
+            if (ch == '\n') {
+                scanner_to_token(token, scanner_context, TOKEN_EOL);
+                return ERR_OK;
+            }
             if ((ch >= 'a' && ch <= 'z') ||
                 (ch >= 'A' && ch <= 'Z')) {         // allowed start symbols for id
                 current_state = STATE_ID;           // going to id state
@@ -204,7 +207,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == '!') {
                 current_state = STATE_NOT_EQ;
             } else if (ch == '(') {
-                current_state = STATE_LPAREN;
+                scanner_to_token(token, scanner_context, TOKEN_LPAREN);
+                return ERR_OK;
             } else if (ch == ')') {
                 scanner_to_token(token, scanner_context, TOKEN_RPAREN);
                 return ERR_OK;
@@ -393,17 +397,6 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             } else { // or a mistake
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-            }
-            break;
-
-        case STATE_LPAREN:
-            if (ch == ')') { // if we see rparen we have this '()' and this is Unit
-                scanner_to_token(token, scanner_context, TOKEN_UNIT_VALUE);
-                return ERR_OK;
-            } else { // or just a (
-                prev_char(scanner_context, ch);
-                scanner_to_token(token, scanner_context, TOKEN_LPAREN);
-                return ERR_OK;
             }
             break;
 

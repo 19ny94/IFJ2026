@@ -28,7 +28,6 @@ typedef enum {
     TOKEN_EOF,
     TOKEN_ESCAPE_STRING,
     TOKEN_DOT,
-    TOKEN_UNIT_VALUE,
 
     /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
@@ -93,7 +92,6 @@ typedef enum {
     STATE_COMMENT_LINE,
     STATE_COMMENT_BLOCK_STAR,
     STATE_COMMENT_BLOCK,
-    STATE_LPAREN,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
