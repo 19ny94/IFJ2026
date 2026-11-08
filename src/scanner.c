@@ -216,11 +216,48 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_STRING_QUOTE_1;
             } else if (ch == '.') {
                 current_state = STATE_DOT;
+            } else if(ch == '@') {
+                current_state = STATE_MAIN;
             } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-
+        case STATE_MAIN:
+            if(ch == 'm'){
+                current_state = STATE_MAIN_2;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_2:
+            if(ch == 'a'){
+                current_state = STATE_MAIN_3;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_3:
+            if(ch == 'i'){
+                current_state = STATE_MAIN_4;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_4:
+            if(ch == 'n'){
+                string_append(scanner_context->buffer, ch);
+                scanner_to_token(token, scanner_context, TOKEN_MAIN);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
         case STATE_ID: // we are at ID state
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
                 (ch >= '0' &&
