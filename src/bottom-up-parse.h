@@ -61,7 +61,7 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  * @return ERR_OK     - if expression is correct
  *         ERR_SYNTAX - if expression is missing or incorrect
  */
-ERROR_CODE expression_parse(Token* token);
+ERROR_CODE expression_parse(Token* token, Scanner* scanner);
 
 /**
  * @brief Shift marker action(routine)

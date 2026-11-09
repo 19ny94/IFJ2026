@@ -289,7 +289,7 @@ void Symtable_LeaveBlock(Symtable* table) {
     if (table == NULL || isEmpty_stack(&(table->scope_stack)))
         return;
     // Get the AVL tree root of the current scope from the top of the stack
-    SData top_data = getTop_stack(&(table->scope_stack));
+    SData top_data = Get_stack_top(&(table->scope_stack));
 
     // Free all nodes in this scope's AVL tree to prevent memory leaks
     AVL_FreeTree(top_data.type.scope_root);
@@ -301,7 +301,7 @@ AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key) {
     if (table == NULL || isEmpty_stack(&(table->scope_stack)))
         return NULL;
 
-    SData top_data = getTop_stack(&(table->scope_stack));
+    SData top_data = Get_stack_top(&(table->scope_stack));
 
     if (top_data.symbol != S_SCOPE)
         return NULL;

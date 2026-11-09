@@ -19,8 +19,6 @@
 /* For avoid cycle dependence of headers*/
 struct ADTStack;
 
-const int MIN_BUFFER_SIZE = 32;
-
 #define MIN_BUFFER_SIZE 32
 
 typedef enum {
@@ -31,11 +29,6 @@ typedef enum {
     TOKEN_EOF,
     TOKEN_ESCAPE_STRING,
     TOKEN_DOT,
-    TOKEN_UNIT_VALUE,
-
-    /* TOKENS FOR INDENTATION */
-    TOKEN_INDENT,
-    TOKEN_DEDENT,
 
     /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
@@ -52,6 +45,10 @@ typedef enum {
     TOKEN_NEQ,           // !=
     TOKEN_LPAREN,        // (
     TOKEN_RPAREN,        //  )
+
+    /* TOKENS FOR INDENTATION */
+    TOKEN_INDENT,
+    TOKEN_DEDENT,
 
     /* TOKENS FOR KEYWORD */
     TOKEN_COLON,
@@ -90,6 +87,10 @@ typedef enum {
     STATE_STRING_MULTI,
     STATE_STRING_MULTI_END,
     STATE_STRING_MULTI_END_2,
+    STATE_MAIN,
+    STATE_MAIN_2,
+    STATE_MAIN_3,
+    STATE_MAIN_4,
     STATE_STRING,
     STATE_LESS,
     STATE_GREATER,
@@ -118,14 +119,14 @@ typedef struct {
 typedef struct Scanner {
     FILE* file;
     DynamicBuffer* buffer;
+    int line;
+    int column;
     /* there wasn't any other symbol, except whitespaces*/
     bool start_of_line;
     /* Stack for indents/dedents*/
     struct ADTStack* indent_stack;
     /* For return several dedents we count them*/
     int dedents_num;
-    int line;
-    int column;
 } Scanner;
 
 /**
@@ -134,13 +135,6 @@ typedef struct {
     const char* keyword;
     TokenTypes token;
 } Keyword;
-
-const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},       {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE}, {"else", TOKEN_ELSE},
-    {"if", TOKEN_IF},         {"import", TOKEN_IMPORT}, {"Int", TOKEN_INT},       {"return", TOKEN_RETURN},
-    {"String", TOKEN_STRING}, {"then", TOKEN_THEN},     {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
-};
 
 /**
  * @brief scanner initialization function
@@ -173,4 +167,12 @@ void is_keyword(Token* token);
  * the error_report function from error file
  */
 ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
+
+
+/**
+ * @brief Scanner destructor(free all allocated by scanner memory)
+ * @param Scanner *scanner - scanner structure
+ *
+ * */
+void scanner_free(Scanner *scanner);
 #endif

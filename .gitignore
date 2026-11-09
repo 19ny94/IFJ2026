@@ -63,3 +63,9 @@ dkms.conf
 
 #just for now
 docs
+
+# Python cache
+__pycache__
+
+# Executable file
+ifj26

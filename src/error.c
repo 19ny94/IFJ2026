@@ -17,6 +17,7 @@
  */
 
 #include "error.h"
+#include "scanner.h"
 #include <stdio.h>
 
 const char* error_message(ERROR_CODE errnum) {

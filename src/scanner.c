@@ -17,6 +17,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
+    token->type = TOKEN;
+    token->buffer = scanner->buffer->data;
+}
+
+
 /**
  * @brief rollback function
  */
@@ -28,48 +34,71 @@ static void prev_char(Scanner* scanner, int ch) {
     scanner->column -= 1; // every other example
 }
 
-static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
-    token->type = TOKEN;
-    token->buffer = scanner->buffer->data;
+/* Functions for handle indentation, to make code much more readable*/
+
+/**
+ * @brief Return top value from indentation stack by Get_stack_top()
+ * @param Scanner *scanner - scanner structure
+ * @return value of indentation stack top
+ */
+static int top_indent(Scanner *scanner){
+    return Get_stack_top(scanner->indent_stack).type.indent;
 }
 
 /**
- * @britf function that
- * @param Token* token - output token(change it by pointer)
- * @param Scanner* scanner - scanner structure(include stack of indentations, dedent_num etc.)
- * @param int whitespaces - number of whitespaces to compare(was counting since start of line)
- *
- * @return return ERROR_CODE: ERR_INTERNAL(99) in allocation error case
- *                            ERR_OK if success
+ * @brief Create an element of stack and push it
+ * @details Stack in current implementation has a specific cell as an element
+ *          We create this cell and assign the properties to it
+ * @param Scanner *scanner - scanner structure
+ * @param int level - current indentation level
  */
-static ERROR_CODE indent_handle(Token* token, Scanner* scanner, int whitespaces) {
-    scanner->start_of_line = false;
+static void push_indent(Scanner *scanner, int level){
+    SData element;
+    element.symbol = S_INDENT;
+    element.type.indent = level;
+    Push_stack(scanner->indent_stack, element);
+}
 
-    /* if num of spaces is equal - there no indention*/
-    if (whitespaces == Get_stack_top(scanner->indent_stack).type.indent) {
-        return ERR_OK;
+/**
+ * @brief Make pop in loop while input level greater, than stack top
+ * @param Scanner *scanner - scanner structure
+ * @param int level - current indentation level
+ * @return ERR_OK - if success
+ *         ERR_LEXICAL - if error
+ */
+static ERROR_CODE pop_indent(Scanner *scanner, int level){
 
-    } else if (whitespaces > Get_stack_top(scanner->indent_stack).type.indent) {
-        /* Create stack-cell structure to push */
-        SData indent_num;
-        indent_num.symbol = S_INDENT;
-        indent_num.type.indent = whitespaces;
-        Push_stack(scanner->indent_stack, indent_num);
-        /* Put token type to token*/
-        scanner_to_token(token, scanner, TOKEN_INDENT);
-    } else if (whitespaces < Get_stack_top(scanner->indent_stack).type.indent) {
-        while ( whitespaces < Get_stack_top(scanner->indent_stack).type.indent){
-            scanner->dedents_num++;
-            Pop_stack(scanner->indent_stack);
-        }
-        /* Unexpected indentation
-         * When we do indentation by 2 spaces, we expected, that somewhere in future we do dedentation by 2 spaces
-         * It must be behaviour as a waterfall, even though it not really gentle
-         */
-        if(whitespaces != Get_stack_top(scanner->indent_stack).type.indent){ return ERR_LEXICAL;}
+    while(level < top_indent(scanner)){ 
+        scanner->dedents_num++;
+        Pop_stack(scanner->indent_stack);
+    }
+    if(level != top_indent(scanner)){
+        return error_report(ERR_LEXICAL, scanner->line, scanner->column);
     }
     return ERR_OK;
 }
+
+/**
+ * @brief Send TOKEN_DEDEN as a result of get_next_token()
+ * @param Token *token - token structure*
+ * @param Scanner *scanner - scanner structure
+ */
+static ERROR_CODE send_dedent(Token *token, Scanner *scanner){
+
+    if(scanner->dedents_num != 0){
+        scanner_to_token(token, scanner, TOKEN_DEDENT);
+        scanner->dedents_num--;
+    }
+    return ERR_OK;
+}
+
+Keyword keyword_def[] = {
+    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
+    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
+    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
+    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
+};
 
 void is_keyword(Token* token) {
     for (int i = 0; i < KEYWORD_NUM; i++) {
@@ -169,7 +198,6 @@ void string_free(DynamicBuffer* buffer) {
     buffer->data = NULL;
     buffer->length = 0;
 }
-
 void scanner_free(Scanner* scanner) {
     if (scanner == NULL) {
         return;
@@ -182,18 +210,22 @@ void scanner_free(Scanner* scanner) {
         string_free(scanner->buffer);
         scanner->buffer = NULL;
     }
-    free(scanner->indent_stack);
+    if (scanner->indent_stack != NULL){
+        free(scanner->indent_stack);
+    }
 }
 void scanner_init(Scanner* scanner, FILE* file) {
     scanner->file = file;
     scanner->line = 1;
     scanner->column = 1;
-    scanner->dedents_num = 0;
     scanner->start_of_line = true;
-    string_init(scanner->buffer);
-    /* stack for indent_handle*/
+    scanner->dedents_num = 0;
     scanner->indent_stack = malloc(sizeof(ADTStack));
     Init_stack(scanner->indent_stack);
+    /* Push start level on stack */
+    push_indent(scanner, 0);
+
+    string_init(scanner->buffer);
 }
 ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     string_clear(scanner_context->buffer); // clearing dynamic buffer before using
@@ -201,70 +233,101 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     States current_state = STATE_START; // from the start state
     char ch;
     int whitespaces = 0;
+
+    /* Send dedentation token */
+    if(scanner_context->dedents_num != 0){
+        send_dedent(token, scanner_context);
+        return ERR_OK;
+    }
+
     while (1) {
-
-        /* in function handle_indent we are not able to send sevetal DEDENTS
-        * Solution: in function we count number of dedents, and at the start of fms we send
-        * TOKEN_DEDENT dedents_num-times*/
-        if(scanner_context->dedents_num != 0){
-            scanner_to_token(token, scanner_context, TOKEN_DEDENT);
-            scanner_context->dedents_num--;
-            return ERR_OK;
-        }
-
         ch = next_char(scanner_context); // reading next symbol in the file
         switch (current_state) {
-        case STATE_START:                            // at the start state we are
-            token->line = scanner_context->line;     // saving the line number
-            token->column = scanner_context->column; // saving the column number before reading the lexem,
-                                                     // because we have to show the mistake on the start of it
-
-            if (ch == ' ' && scanner_context->start_of_line == true) {
+        case STATE_START:                        // at the start state we are
+            token->line = scanner_context->line; // saving the line number
+            token->column =
+                scanner_context->column; // saving the column number before reading the lexem,
+                //
+            if (ch == ' ' && scanner_context->start_of_line == true){
                 whitespaces++;
+               break;
+            }
+                                                        // because we have to show the mistake on the start of it
+            else if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
+                              // them
                 break;
             }
-            if (ch == ' ' || ch == '\t' ||
-                ch == '\r') { // we are processing them in "next_char" macros, so here we just skip them
-                break;
-            }
+
             if (ch == '\n') {
+                whitespaces = 0; 
                 scanner_context->start_of_line = true;
-                whitespaces = 0;
-                break;
+                scanner_to_token(token, scanner_context, TOKEN_EOL);
+                return ERR_OK;
             }
+
             if (ch == EOF) {
+                /* Here program ends, so level is 0
+                 * We needn't rollback to previous symbol, cause
+                 * int any cases scanner will send only EOF*/
+                pop_indent(scanner_context, 0);
+                /* While dedents left - send them all */
+                if(scanner_context->dedents_num != 0){
+                    send_dedent(token, scanner_context);
+                    return ERR_OK;
+                }
                 token->type = TOKEN_EOF; // returning EOF
                 return ERR_OK;
             }
-            if (scanner_context->start_of_line == true) {
-                /* TODO: function now compare type of previous token
-                 * as idea: change return value of indent_handle function*/
-                if (indent_handle(token, scanner_context, whitespaces) == ERR_OK &&
-                    (token->type == TOKEN_INDENT || token->type == TOKEN_DEDENT)) {
+
+            if (scanner_context->start_of_line == true){
+
+                /* Next symbol isn't whitespace */
+                scanner_context->start_of_line = false;
+
+                /* Current level(num of whitespaces) greater then previous(on a stack top)*/
+                if (whitespaces > top_indent(scanner_context)){
+                    /* We roll back to previous symbol */
+                    prev_char(scanner_context, ch);
+                    /* And push current level - that a new maximum */
+                    push_indent(scanner_context,whitespaces);
+                    /* Send INDENT token*/
+                    scanner_to_token(token, scanner_context, TOKEN_INDENT);
+                    return ERR_OK;
+
+                } else if (whitespaces < top_indent(scanner_context)){
+                    /* We roll back to previous symbol */
+                    prev_char(scanner_context, ch);
+                    /* Pop all level that greater, than current, increment num_of_dedent*/
+                    if(pop_indent(scanner_context, whitespaces) == ERR_LEXICAL){return ERR_LEXICAL;}
+                    /* Send DEDENT token*/
+                    scanner_to_token(token, scanner_context, TOKEN_DEDENT);
+                    /* Cause we want to send DEDENT TOKEN right now */
+                    scanner_context->dedents_num--;
                     return ERR_OK;
                 }
             }
-            string_append(scanner_context->buffer, ch);                 // saving the symbol
-            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) { // allowed start symbols for id
-                current_state = STATE_ID;                               // going to id state
-            } else if (ch == '_') {                                     // as a start symbol allowed only for id
-                current_state = STATE_UNDERLINE_ID;                     // going to id underline start state
-            } else if (ch >= '0' && ch <= '9') {                        // if any number
-                current_state = STATE_INT;                              // goint to int state
+            string_append(scanner_context->buffer, ch); // saving the symbol
+                        if ((ch >= 'a' && ch <= 'z') ||
+                (ch >= 'A' && ch <= 'Z')) {         // allowed start symbols for id
+                current_state = STATE_ID;           // going to id state
+            } else if (ch == '_') {                 // as a start symbol allowed only for id
+                current_state = STATE_UNDERLINE_ID; // going to id underline start state
+            } else if (ch >= '0' && ch <= '9') {    // if any number
+                current_state = STATE_INT;          // goint to int state
             } else if (ch == '+') {
                 /* no need in any of states, we can already send this token
-                 * copying data from dynamic buffer of scanner to token returning the plus
-                 */
+                 * copying data from dynamic buffer of scanner to token, returning the plus */
                 scanner_to_token(token, scanner_context, TOKEN_PLUS);
                 return ERR_OK;
             } else if (ch == '-') {
-                /* copying data from dynamic buffer of scanner to token ,returning the minus */
+                /* copying data from dynamic buffer of scanner to token
+                * returning the minus */
                 scanner_to_token(token, scanner_context, TOKEN_MINUS);
                 return ERR_OK;
             } else if (ch == '*') {
-            } else if (ch == '*') {
-                /* copying data from dynamic buffer of scanner to token, returning the mul symbol */
-                scanner_to_token(token, scanner_context, TOKEN_MINUS);
+                /* copying data from dynamic buffer of scanner to token
+                 * returning the mul symbol */
+                scanner_to_token(token, scanner_context, TOKEN_MUL);
                 return ERR_OK;
             } else if (ch == '/') {
                 current_state = STATE_SLASH; // we have more options what we can do with it
@@ -273,24 +336,61 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == '!') {
                 current_state = STATE_NOT_EQ;
             } else if (ch == '(') {
-                current_state = STATE_LPAREN;
+                scanner_to_token(token, scanner_context, TOKEN_LPAREN);
+                return ERR_OK;
             } else if (ch == ')') {
-                scanner_to_token(token, scanner_context, TOKEN_MINUS);
-                token->type = TOKEN_RPAREN;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_RPAREN);
                 return ERR_OK;
             } else if (ch == '"') {
                 current_state = STATE_STRING_QUOTE_1;
             } else if (ch == '.') {
                 current_state = STATE_DOT;
+            } else if(ch == '@') {
+                current_state = STATE_MAIN;
             } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-
+        case STATE_MAIN:
+            if(ch == 'm'){
+                current_state = STATE_MAIN_2;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_2:
+            if(ch == 'a'){
+                current_state = STATE_MAIN_3;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_3:
+            if(ch == 'i'){
+                current_state = STATE_MAIN_4;
+                string_append(scanner_context->buffer, ch);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
+        case STATE_MAIN_4:
+            if(ch == 'n'){
+                string_append(scanner_context->buffer, ch);
+                scanner_to_token(token, scanner_context, TOKEN_MAIN);
+            }
+            else {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
         case STATE_ID: // we are at ID state
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
-                (ch >= '0' && ch <= '9')) { // if it is something from allowed symbols- we keeping it
+                (ch >= '0' &&
+                 ch <= '9')) { // if it is something from allowed symbols- we keeping it
                 string_append(scanner_context->buffer, ch);
             } else { // if it something not about id- rolling back- checking if it is a keyword -
                      // defining a token and returning
@@ -331,8 +431,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 string_append(scanner_context->buffer, ch);
             } else {                            // something that don't belong to ing
                 prev_char(scanner_context, ch); // rolling back
-                token->type = TOKEN_INT_NUMBER;
-                token->buffer = scanner_context->buffer->data; // saving data to token
+                scanner_to_token(token, scanner_context, TOKEN_INT_NUMBER);
                 return ERR_OK;
             }
             break;
@@ -350,8 +449,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 string_append(scanner_context->buffer, ch);
             } else { // or just a dot token
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_DOT;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_DOT);
                 return ERR_OK;
             }
             break;
@@ -359,22 +457,21 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_DOUBLE:                // state for double states
             if (ch >= '0' && ch <= '9') { // if it normal number- saving and continue reading
                 string_append(scanner_context->buffer, ch);
-            } else if (ch == 'd' || ch == 'D') { // we can see this symbol only on the end of a double
-                token->type = TOKEN_DOUBLE_NUMBER;
-                token->buffer = scanner_context->buffer->data; // saving data
+            } else if (ch == 'd' ||
+                       ch == 'D') { // we can see this symbol only on the end of a double
+                scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             } else if (ch == 'E' || ch == 'e') { // going to exponencial state
                 current_state = STATE_EXPONENT_START;
                 string_append(scanner_context->buffer, ch);
             } else {
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_DOUBLE_NUMBER;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             }
             break;
 
-        case STATE_UNDERLINE_DOUBLE:      // security state for double, so we don't have 1.000_000___000
+        case STATE_UNDERLINE_DOUBLE: // security state for double, so we don't have 1.000_000___000
             if (ch >= '0' && ch <= '9') { // if its normal number - we are fine
                 string_append(scanner_context->buffer, ch);
                 current_state = STATE_DOUBLE;
@@ -383,8 +480,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_EXPONENT_START:                   // we have few ways where we can go from exponent
-            if (ch == '+' || ch == '-') {            // we have an exponent with sign
+        case STATE_EXPONENT_START:        // we have few ways where we can go from exponent
+            if (ch == '+' || ch == '-') { // we have an exponent with sign
                 current_state = STATE_EXPONENT_SIGN; // and going to special state
                 string_append(scanner_context->buffer, ch);
             }
@@ -404,13 +501,11 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_UNDERLINE_DOUBLE;
                 string_append(scanner_context->buffer, ch);
             } else if (ch == 'd' || ch == 'D') { // end of double
-                token->type = TOKEN_DOUBLE_NUMBER;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             } else { // something not from double
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_DOUBLE_NUMBER;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             }
             break;
@@ -427,67 +522,47 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_LESS:
             if (ch == '=') { // it can also be less or equal
-                token->type = TOKEN_LESS_EQUAL;
                 string_append(scanner_context->buffer, ch);
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_LESS_EQUAL);
                 return ERR_OK;
             } else { // or just less
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_LESS;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_LESS);
                 return ERR_OK;
             }
             break;
 
         case STATE_GREATER:
             if (ch == '=') { // it can also be greater or equal
-                token->type = TOKEN_GREATER_EQUAL;
                 string_append(scanner_context->buffer, ch);
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_GREATER_EQUAL);
                 return ERR_OK;
             } else { // or just greater
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_LESS;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_LESS);
                 return ERR_OK;
             }
             break;
 
         case STATE_EQ:
             if (ch == '=') { // it also can be a logical operator
-                token->type = TOKEN_EQ;
                 string_append(scanner_context->buffer, ch);
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_EQ);
                 return ERR_OK;
             } else { // or just assign
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_ASSIGN;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_ASSIGN);
                 return ERR_OK;
             }
             break;
 
         case STATE_NOT_EQ:
             if (ch == '=') { // here we can have only assign.
-                token->type = TOKEN_NEQ;
                 string_append(scanner_context->buffer, ch);
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_NEQ);
                 return ERR_OK;
             } else { // or a mistake
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-            }
-            break;
-
-        case STATE_LPAREN:
-            if (ch == ')') { // if we see rparen we have this '()' and this is Unit
-                token->type = TOKEN_UNIT_VALUE;
-                token->buffer = scanner_context->buffer->data;
-                return ERR_OK;
-            } else { // or just a (
-                prev_char(scanner_context, ch);
-                token->type = TOKEN_LPAREN;
-                token->buffer = scanner_context->buffer->data;
-                return ERR_OK;
             }
             break;
 
@@ -501,8 +576,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 string_append(scanner_context->buffer, ch);
             } else { // if its deviding
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_SLASH;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_SLASH);
                 return ERR_OK;
             }
             break;
@@ -519,8 +593,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_STRING:
             if (ch == '"') { // string ended
-                token->type = TOKEN_STRING;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_STRING);
                 return ERR_OK;
             }
             if (ch == '\n') { // error, its a one line string
@@ -536,8 +609,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_STRING_MULTI;
             } else { // no, its an empty string
                 prev_char(scanner_context, ch);
-                token->type = TOKEN_STRING;
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_STRING);
                 return ERR_OK;
             }
             break;
@@ -563,19 +635,17 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_STRING_MULTI_END_2: //""" ... "" - we are here, so we can continue closing a
                                        // string or get a mistake
             if (ch == '"') {
-                token->buffer = scanner_context->buffer->data;
-                token->type = TOKEN_STRING;
+                scanner_to_token(token, scanner_context, TOKEN_STRING);
             } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
 
-        case STATE_COMMENT_LINE:         // we don't care what inside comment, we just waiting for new line
-            if (ch == '\n') {            // if its a new line
-                token->type = TOKEN_EOL; // end of line token
+        case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
+            if (ch == '\n') {    // if its a new line
                 string_clear(scanner_context->buffer);      // clearing from comment
                 string_append(scanner_context->buffer, ch); // adding new line
-                token->buffer = scanner_context->buffer->data;
+                scanner_to_token(token, scanner_context, TOKEN_EOL);// end of line token
                 return ERR_OK;
             }
             break;
