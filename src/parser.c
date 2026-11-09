@@ -26,6 +26,8 @@ static Token current_token;
 static bool main_declared = false;
 
 /* Forward declarations for recursive descent functions */
+static ERROR_CODE parse_arg(void);
+static ERROR_CODE parse_arg_more(void);
 static ERROR_CODE parse_if(void);
 static ERROR_CODE parse_while(void);
 static ERROR_CODE parse_block(void);
@@ -41,6 +43,7 @@ static ERROR_CODE parse_param_more(void);
 static ERROR_CODE parse_type(void);
 static ERROR_CODE parse_opt_type(void);
 static ERROR_CODE parse_funbody(void);
+static ERROR_CODE parse_value(void);
 
 /**
  * @brief Requests the next token from the lexical analyzer (scanner).
@@ -50,6 +53,7 @@ static ERROR_CODE advance() {
     // current_token = get_next_token(); // not implemented yet
     // if (current_token == NULL) return error_report(ERROR_CODE, current_token.line,
     // current_token.column); return ERR_OK;
+    return ERR_OK;
 }
 
 /**
@@ -85,6 +89,41 @@ static ERROR_CODE expect_token(TokenTypes type) {
     } else {
         return error_report(ERR_SYNTAX, current_token.line, current_token.column);
     }
+}
+
+/**
+ * @brief Parses function call arguments.
+ * @details Grammar: ARG :: TERM ARG_MORE | e
+ */
+static ERROR_CODE parse_arg(void) {
+    if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT ||
+        current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING ||
+        current_token.type == TOKEN_ESCAPE_STRING) {
+        CHECK(advance());
+        CHECK(parse_arg_more());
+    }
+    // Else: epsilon
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses subsequent function arguments separated by commas.
+ * @details Grammar: ARG_MORE :: , ARG | e
+ */
+static ERROR_CODE parse_arg_more(void) {
+    if (current_token.type == TOKEN_COMMA) {
+        CHECK(advance());
+        if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT ||
+            current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING ||
+            current_token.type == TOKEN_ESCAPE_STRING) {
+            CHECK(advance());
+            CHECK(parse_arg_more());
+        } else {
+            return error_report(ERR_SYNTAX, current_token.line, current_token.column);
+        }
+    }
+    // Else: epsilon
+    return ERR_OK;
 }
 
 static ERROR_CODE parse_param_more(void) {
@@ -149,8 +188,7 @@ static ERROR_CODE parse_main(void) {
  */
 static ERROR_CODE parse_if(void) {
     CHECK(expect_token(TOKEN_IF));
-    // TODO: заменить заглушку на полноценный парсер выражений (condition)
-    CHECK(advance());
+    CHECK(parse_value());
     CHECK(expect_token(TOKEN_THEN));
     CHECK(parse_block());
     CHECK(expect_token(TOKEN_ELSE));
@@ -164,8 +202,7 @@ static ERROR_CODE parse_if(void) {
  */
 static ERROR_CODE parse_while(void) {
     CHECK(expect_token(TOKEN_WHILE));
-    // TODO: заменить заглушку на полноценный парсер выражений (condition)
-    CHECK(advance());
+    CHECK(parse_value());
     CHECK(expect_token(TOKEN_DO));
     CHECK(parse_block());
     return ERR_OK;
@@ -229,6 +266,41 @@ static ERROR_CODE parse_command(void) {
     return ERR_OK;
 }
 
+/**
+ * @brief Parses a value, literal, identifier, or parenthesized expression.
+ * @details Acts as a robust placeholder/base for expressions in assignments and conditions.
+ */
+static ERROR_CODE parse_value(void) {
+    // Если это открывающая скобка — разбираем выражение внутри скобок
+    if (current_token.type == TOKEN_LPAREN) {
+        CHECK(advance());
+        CHECK(parse_value());
+        CHECK(expect_token(TOKEN_RPAREN));
+    }
+    // Если это идентификатор (переменная или потенциальный вызов функции)
+    else if (current_token.type == TOKEN_ID) {
+        CHECK(advance());
+        // Если сразу идет открывающая скобка, значит это вызов функции в выражении
+        if (current_token.type == TOKEN_LPAREN) {
+            CHECK(advance());
+            CHECK(parse_arg());
+            CHECK(expect_token(TOKEN_RPAREN));
+        }
+    }
+    // Если это любой литерал (число, строка и т.д.) — просто проталкиваем дальше
+    else if (current_token.type == TOKEN_INT || current_token.type == TOKEN_DOUBLE ||
+             current_token.type == TOKEN_STRING || current_token.type == TOKEN_ESCAPE_STRING) {
+        CHECK(advance());
+    } else {
+        return error_report(ERR_SYNTAX, current_token.line, current_token.column);
+    }
+
+    // TODO: Здесь в будущем можно добавить проверку бинарных операторов (+, -, *, /, ==, <, > и
+    // т.д.)
+
+    return ERR_OK;
+}
+
 static ERROR_CODE parse_command_more(void) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
         CHECK(parse_command());
@@ -242,20 +314,21 @@ static ERROR_CODE parse_other(void) {
         CHECK(expect_token(TOKEN_ID));
         CHECK(parse_opt_type());
         CHECK(expect_token(TOKEN_ASSIGN));
-        // TODO: parse_value();
-        CHECK(advance()); // временная заглушка вместо VALUE
+        CHECK(parse_value());
     } else if (current_token.type == TOKEN_RETURN) {
         CHECK(advance());
-        // TODO: parse_ret_val();
+        // RET_VAL :: VALUE | e
+        if (current_token.type != TOKEN_SEMICOLON && current_token.type != TOKEN_EOL) {
+            CHECK(parse_value());
+        }
     } else if (current_token.type == TOKEN_ID) {
         CHECK(advance());
         if (current_token.type == TOKEN_ASSIGN) { // ASSIGN :: id = VALUE
             CHECK(advance());
-            // TODO: parse_value();
-            CHECK(advance()); // временная заглушка
+            CHECK(parse_value());
         } else if (current_token.type == TOKEN_LPAREN) { // FUNCALL
             CHECK(advance());
-            // TODO: parse_arg();
+            CHECK(parse_arg());
             CHECK(expect_token(TOKEN_RPAREN));
         }
     }
@@ -282,7 +355,7 @@ static ERROR_CODE parse_funbody(void) {
         CHECK(advance());
         CHECK(parse_block());
     } else {
-        // TODO: CHECK(parse_value_or_expression());
+        CHECK(parse_value());
         CHECK(expect_token(TOKEN_EOL));
     }
     return ERR_OK;
