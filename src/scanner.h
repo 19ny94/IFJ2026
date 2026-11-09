@@ -33,20 +33,20 @@ typedef enum {
     TOKEN_DEDENT,
 
     /* TOKENS FOR OPERATIONS */
-    TOKEN_MUL,             // *
-    TOKEN_SLASH,           // /
-    TOKEN_PLUS,            // +
-    TOKEN_MINUS,           // -
-    TOKEN_UNARY_MINUS,     // unary-
-    TOKEN_LESS,            // <
-    TOKEN_LESS_EQUAL,      // <=
-    TOKEN_GREATER,         // >
-    TOKEN_GREATER_EQUAL,   // >=
-    TOKEN_ASSIGN,          // =
-    TOKEN_EQ,              // ==
-    TOKEN_NEQ,             // !=
-    TOKEN_LPAREN,          // (
-    TOKEN_RPAREN,          //  )
+    TOKEN_MUL,           // *
+    TOKEN_SLASH,         // /
+    TOKEN_PLUS,          // +
+    TOKEN_MINUS,         // -
+    TOKEN_UNARY_MINUS,   // unary-
+    TOKEN_LESS,          // <
+    TOKEN_LESS_EQUAL,    // <=
+    TOKEN_GREATER,       // >
+    TOKEN_GREATER_EQUAL, // >=
+    TOKEN_ASSIGN,        // =
+    TOKEN_EQ,            // ==
+    TOKEN_NEQ,           // !=
+    TOKEN_LPAREN,        // (
+    TOKEN_RPAREN,        //  )
 
     /* TOKENS FOR KEYWORD */
     TOKEN_MAIN,
@@ -157,11 +157,10 @@ void is_keyword(Token* token);
  */
 ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
 
-
 /**
  * @brief Scanner destructor(free all allocated by scanner memory)
  * @param Scanner *scanner - scanner structure
  *
  * */
-void scanner_free(Scanner *scanner);
+void scanner_free(Scanner* scanner);
 #endif

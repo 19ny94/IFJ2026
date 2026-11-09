@@ -21,6 +21,11 @@
 static Token current_token;
 
 /**
+ * @brief Pointer to the scanner instance.
+ */
+static Scanner* current_scanner = NULL;
+
+/**
  * @brief Flag to track if the @main annotation has already been encountered.
  */
 static bool main_declared = false;
@@ -49,11 +54,14 @@ static ERROR_CODE parse_value(void);
  * @brief Requests the next token from the lexical analyzer (scanner).
  * @details Advances the syntax analyzer by one token in the input stream.
  */
-static ERROR_CODE advance() {
-    // current_token = get_next_token(); // not implemented yet
-    // if (current_token == NULL) return error_report(ERROR_CODE, current_token.line,
-    // current_token.column); return ERR_OK;
-    return ERR_OK;
+static ERROR_CODE advance(void) {
+    if (current_scanner == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    // Вызываем функцию сканера (посмотри точный порядок аргументов в scanner.h —
+    // обычно это либо get_next_token(current_scanner, &current_token),
+    // либо get_next_token(&current_token, current_scanner))
+    return get_next_token(&current_token, current_scanner);
 }
 
 /**
@@ -96,8 +104,8 @@ static ERROR_CODE expect_token(TokenTypes type) {
  * @details Grammar: ARG :: TERM ARG_MORE | e
  */
 static ERROR_CODE parse_arg(void) {
-    if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT ||
-        current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING ||
+    if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
+        current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
         current_token.type == TOKEN_ESCAPE_STRING) {
         CHECK(advance());
         CHECK(parse_arg_more());
@@ -113,8 +121,8 @@ static ERROR_CODE parse_arg(void) {
 static ERROR_CODE parse_arg_more(void) {
     if (current_token.type == TOKEN_COMMA) {
         CHECK(advance());
-        if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT ||
-            current_token.type == TOKEN_DOUBLE || current_token.type == TOKEN_STRING ||
+        if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
+            current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
             current_token.type == TOKEN_ESCAPE_STRING) {
             CHECK(advance());
             CHECK(parse_arg_more());
@@ -288,7 +296,7 @@ static ERROR_CODE parse_value(void) {
         }
     }
     // Если это любой литерал (число, строка и т.д.) — просто проталкиваем дальше
-    else if (current_token.type == TOKEN_INT || current_token.type == TOKEN_DOUBLE ||
+    else if (current_token.type == TOKEN_INT_NUMBER || current_token.type == TOKEN_DOUBLE_NUMBER ||
              current_token.type == TOKEN_STRING || current_token.type == TOKEN_ESCAPE_STRING) {
         CHECK(advance());
     } else {
@@ -352,7 +360,6 @@ static ERROR_CODE parse_other_more(void) {
  */
 static ERROR_CODE parse_funbody(void) {
     if (current_token.type == TOKEN_EOL) {
-        CHECK(advance());
         CHECK(parse_block());
     } else {
         CHECK(parse_value());
@@ -392,6 +399,11 @@ static ERROR_CODE parse_opt_type(void) {
  * @details Grammar: FUNCS :: FUNDEF FUNCS | e
  */
 static ERROR_CODE parse_funcs(void) {
+    // Skip EOLs
+    while (current_token.type == TOKEN_EOL) {
+        CHECK(advance());
+    }
+
     // Check if the next token starts a function definition (@main or def)
     if (current_token.type == TOKEN_MAIN || current_token.type == TOKEN_DEF) {
         CHECK(parse_fundef());
@@ -403,21 +415,33 @@ static ERROR_CODE parse_funcs(void) {
 
 /**
  * @brief Entry point for the syntax analysis of the entire program.
- * @details Performs initial fetching of the first token, calls the prologue
- *          parser, and will handle subsequent top-level constructs (functions).
- *
- * @return int Returns 0 upon successful parsing of the entire program.
+ * @param[in,out] scanner Pointer to the initialized lexical analyzer.
  */
+ERROR_CODE parse_program(Scanner* scanner) {
+    if (scanner == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    current_scanner = scanner;
 
-ERROR_CODE parse_program(void) {
     CHECK(advance());
     CHECK(parse_prologue());
+
+    // Skip EOLs after prologue
+    while (current_token.type == TOKEN_EOL) {
+        CHECK(advance());
+    }
+
     CHECK(parse_funcs());
+
+    // Skip EOLs after functions
+    while (current_token.type == TOKEN_EOL) {
+        CHECK(advance());
+    }
+
     CHECK(expect_token(TOKEN_EOF));
 
     // After parsing the whole file, ensure that @main was actually declared
     if (!main_declared) {
-        // Error: Program must contain exactly one @main entry point
         return error_report(ERR_UNDEFINED, current_token.line, current_token.column);
     }
 

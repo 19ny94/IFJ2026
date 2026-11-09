@@ -24,7 +24,7 @@ Keyword keyword_def[] = {
     {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
 };
 
-static void scanner_to_token(Token *token, Scanner *scanner, TokenTypes TOKEN){
+static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
     token->type = TOKEN;
     token->buffer = scanner->buffer->data;
 }
@@ -173,8 +173,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             token->column =
                 scanner_context->column; // saving the column number before reading the lexem,
                                          // because we have to show the mistake on the start of it
-            if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
-                              // them
+            if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char"
+                                                         // macros, so here we just skip them
                 break;
             }
             if (ch == EOF) {
@@ -200,7 +200,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             } else if (ch == '-') {
                 /* copying data from dynamic buffer of scanner to token
-                * returning the minus */
+                 * returning the minus */
                 scanner_to_token(token, scanner_context, TOKEN_MINUS);
                 return ERR_OK;
             } else if (ch == '*') {
@@ -224,45 +224,41 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_STRING_QUOTE_1;
             } else if (ch == '.') {
                 current_state = STATE_DOT;
-            } else if(ch == '@') {
+            } else if (ch == '@') {
                 current_state = STATE_MAIN;
             } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN:
-            if(ch == 'm'){
+            if (ch == 'm') {
                 current_state = STATE_MAIN_2;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_2:
-            if(ch == 'a'){
+            if (ch == 'a') {
                 current_state = STATE_MAIN_3;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_3:
-            if(ch == 'i'){
+            if (ch == 'i') {
                 current_state = STATE_MAIN_4;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_4:
-            if(ch == 'n'){
+            if (ch == 'n') {
                 string_append(scanner_context->buffer, ch);
                 scanner_to_token(token, scanner_context, TOKEN_MAIN);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
@@ -522,9 +518,9 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
             if (ch == '\n') {    // if its a new line
-                string_clear(scanner_context->buffer);      // clearing from comment
-                string_append(scanner_context->buffer, ch); // adding new line
-                scanner_to_token(token, scanner_context, TOKEN_EOL);// end of line token
+                string_clear(scanner_context->buffer);               // clearing from comment
+                string_append(scanner_context->buffer, ch);          // adding new line
+                scanner_to_token(token, scanner_context, TOKEN_EOL); // end of line token
                 return ERR_OK;
             }
             break;
