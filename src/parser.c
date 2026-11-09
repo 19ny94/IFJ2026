@@ -219,10 +219,8 @@ static ERROR_CODE parse_block(void) {
 static ERROR_CODE parse_command(void) {
     if (current_token.type == TOKEN_IF) {
         CHECK(parse_if());
-        CHECK(advance());
     } else if (current_token.type == TOKEN_WHILE) {
         CHECK(parse_while());
-        CHECK(advance());
     } else {
         CHECK(parse_other());
         CHECK(parse_other_more());
