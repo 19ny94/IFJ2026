@@ -69,7 +69,7 @@ static ERROR_CODE advance(void) {
  *
  * @param[in] id The expected identifier name (e.g., "ifj26").
  *
- * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
+ * @note Returns ERROR_CODE upon mismatch.
  */
 static ERROR_CODE expect_id(const char* id) {
     if (current_token.type == TOKEN_ID && strcmp(current_token.buffer, id) == 0) {
@@ -87,7 +87,7 @@ static ERROR_CODE expect_id(const char* id) {
  * @param[in] type The expected token type from TokenTypes (e.g., TOKEN_IMPORT, TOKEN_MUL).
  *                 Keywords have their own token types, so they are checked here too.
  *
- * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
+ * @note Returns ERROR_CODE upon mismatch.
  */
 static ERROR_CODE expect_token(TokenTypes type) {
     if (current_token.type == type) {
@@ -308,6 +308,8 @@ static ERROR_CODE parse_other(void) {
             CHECK(parse_arg());
             CHECK(expect_token(TOKEN_RPAREN));
         }
+    } else {
+        CHECK(parse_value());
     }
     return ERR_OK;
 }
