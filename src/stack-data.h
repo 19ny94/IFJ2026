@@ -27,9 +27,13 @@ struct avlnode;
 typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
 
 /* On the stack top there can be 3 different things
-   - terminal    - a, represent token
-   - nonterminal - E, reduction result */
-typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE } SymType;
+    - terminal    - a, represent token
+    - nonterminal - E, reduction result 
+    - marker      - <,>,= part of precedence gramatic
+    - scope       - scope for symtable
+    - indent      - int number of whitespaces for indent handle
+   */
+typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE, S_INDENT } SymType;
 
 /* One stack cell can hold three different kinds of symbols */
 typedef struct {
@@ -37,16 +41,15 @@ typedef struct {
     SymType symbol;
 
     /* Token type for terminals or precedence relation for markers as well the root of the scope.
-     * Idea to implement this with using union was suggested by AI
-     */
+     * Idea to implement this with using union was suggested by AI */
     union {
         TokenTypes token;
         PreTbMarkers marker;
-
         /* We have only declared that this structure exists.
-         * We will define its contents later.
-         */
+         * We will define its contents later */
         struct avlnode* scope_root;
+        /* num of whitespaces*/
+        int indent;
     } type;
 } SData;
 

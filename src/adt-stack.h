@@ -16,7 +16,7 @@
 #include "stack-data.h"
 #include <stdbool.h>
 
-typedef struct {
+typedef struct ADTStack {
     SData dataArrayStack[STACK_MAX]; // array for stack
     int stackTop;                    // index of stack's top
 } ADTStack;
