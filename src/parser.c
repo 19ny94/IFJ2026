@@ -26,6 +26,8 @@ static Token current_token;
 static bool main_declared = false;
 
 /* Forward declarations for recursive descent functions */
+static ERROR_CODE parse_if(void);
+static ERROR_CODE parse_while(void);
 static ERROR_CODE parse_block(void);
 static ERROR_CODE parse_command(void);
 static ERROR_CODE parse_command_more(void);
@@ -141,6 +143,34 @@ static ERROR_CODE parse_main(void) {
     return ERR_OK;
 }
 
+/**
+ * @brief Parses an if-then-else control structure.
+ * @details Grammar: IF_CON :: if expression then BLOCK else BLOCK
+ */
+static ERROR_CODE parse_if(void) {
+    CHECK(expect_token(TOKEN_IF));
+    // TODO: заменить заглушку на полноценный парсер выражений (condition)
+    CHECK(advance());
+    CHECK(expect_token(TOKEN_THEN));
+    CHECK(parse_block());
+    CHECK(expect_token(TOKEN_ELSE));
+    CHECK(parse_block());
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses a while loop control structure.
+ * @details Grammar: WHILE :: while expression do BLOCK
+ */
+static ERROR_CODE parse_while(void) {
+    CHECK(expect_token(TOKEN_WHILE));
+    // TODO: заменить заглушку на полноценный парсер выражений (condition)
+    CHECK(advance());
+    CHECK(expect_token(TOKEN_DO));
+    CHECK(parse_block());
+    return ERR_OK;
+}
+
 static ERROR_CODE parse_fundef(void) {
     CHECK(parse_main());
     CHECK(expect_token(TOKEN_DEF));
@@ -176,9 +206,9 @@ static ERROR_CODE parse_param_list(void) {
  */
 static ERROR_CODE parse_block(void) {
     CHECK(expect_token(TOKEN_EOL));
-    // TODO: CHECK(expect_token(TOKEN_INDENT));
+    CHECK(expect_token(TOKEN_INDENT));
     CHECK(parse_command());
-    // TODO: CHECK(expect_token(TOKEN_DEDENT));
+    CHECK(expect_token(TOKEN_DEDENT));
     return ERR_OK;
 }
 
@@ -188,10 +218,10 @@ static ERROR_CODE parse_block(void) {
  */
 static ERROR_CODE parse_command(void) {
     if (current_token.type == TOKEN_IF) {
-        // TODO: parse_if
+        CHECK(parse_if());
         CHECK(advance());
     } else if (current_token.type == TOKEN_WHILE) {
-        // TODO: parse_while
+        CHECK(parse_while());
         CHECK(advance());
     } else {
         CHECK(parse_other());
