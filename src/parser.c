@@ -9,6 +9,7 @@
  */
 
 #include "parser.h"
+#include "bottom-up-parse.h"
 #include "error.h"
 #include "scanner.h"
 #include <stdio.h>
@@ -58,9 +59,6 @@ static ERROR_CODE advance(void) {
     if (current_scanner == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
-    // Вызываем функцию сканера (посмотри точный порядок аргументов в scanner.h —
-    // обычно это либо get_next_token(current_scanner, &current_token),
-    // либо get_next_token(&current_token, current_scanner))
     return get_next_token(&current_token, current_scanner);
 }
 
@@ -156,7 +154,7 @@ static ERROR_CODE parse_param_more(void) {
  *          `import ifj26.*`
  *          Generates a syntax error if any deviation is found.
  */
-static ERROR_CODE parse_prologue() {
+static ERROR_CODE parse_prologue(void) {
     CHECK(expect_token(TOKEN_IMPORT));
     CHECK(expect_id("ifj26"));
     CHECK(expect_token(TOKEN_DOT));
@@ -279,34 +277,9 @@ static ERROR_CODE parse_command(void) {
  * @details Acts as a robust placeholder/base for expressions in assignments and conditions.
  */
 static ERROR_CODE parse_value(void) {
-    // Если это открывающая скобка — разбираем выражение внутри скобок
-    if (current_token.type == TOKEN_LPAREN) {
-        CHECK(advance());
-        CHECK(parse_value());
-        CHECK(expect_token(TOKEN_RPAREN));
-    }
-    // Если это идентификатор (переменная или потенциальный вызов функции)
-    else if (current_token.type == TOKEN_ID) {
-        CHECK(advance());
-        // Если сразу идет открывающая скобка, значит это вызов функции в выражении
-        if (current_token.type == TOKEN_LPAREN) {
-            CHECK(advance());
-            CHECK(parse_arg());
-            CHECK(expect_token(TOKEN_RPAREN));
-        }
-    }
-    // Если это любой литерал (число, строка и т.д.) — просто проталкиваем дальше
-    else if (current_token.type == TOKEN_INT_NUMBER || current_token.type == TOKEN_DOUBLE_NUMBER ||
-             current_token.type == TOKEN_STRING || current_token.type == TOKEN_ESCAPE_STRING) {
-        CHECK(advance());
-    } else {
-        return error_report(ERR_SYNTAX, current_token.line, current_token.column);
-    }
-
-    // TODO: Здесь в будущем можно добавить проверку бинарных операторов (+, -, *, /, ==, <, > и
-    // т.д.)
-
-    return ERR_OK;
+    return expression_parse(&current_token,
+                            current_scanner); // Почему так? Потому что функции рекурсивного спуска
+                                              // должны вызываться без АРГУМЕНТОВ, такова семантика
 }
 
 static ERROR_CODE parse_command_more(void) {
@@ -425,12 +398,6 @@ ERROR_CODE parse_program(Scanner* scanner) {
 
     CHECK(advance());
     CHECK(parse_prologue());
-
-    // Skip EOLs after prologue
-    while (current_token.type == TOKEN_EOL) {
-        CHECK(advance());
-    }
-
     CHECK(parse_funcs());
 
     // Skip EOLs after functions
