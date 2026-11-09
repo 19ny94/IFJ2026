@@ -273,14 +273,10 @@ static ERROR_CODE parse_command(void) {
 }
 
 /**
- * @brief Parses a value, literal, identifier, or parenthesized expression.
- * @details Acts as a robust placeholder/base for expressions in assignments and conditions.
+ * @brief Parses an expression or function call.
+ * @details Delegates expression parsing to the bottom-up precedence analyzer (PSA).
  */
-static ERROR_CODE parse_value(void) {
-    return expression_parse(&current_token,
-                            current_scanner); // Почему так? Потому что функции рекурсивного спуска
-                                              // должны вызываться без АРГУМЕНТОВ, такова семантика
-}
+static ERROR_CODE parse_value(void) { return expression_parse(&current_token, current_scanner); }
 
 static ERROR_CODE parse_command_more(void) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
