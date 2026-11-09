@@ -16,6 +16,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+Keyword keyword_def[] = {
+    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
+    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
+    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
+    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
+};
+
 static void scanner_to_token(Token *token, Scanner *scanner, TokenTypes TOKEN){
     token->type = TOKEN;
     token->buffer = scanner->buffer->data;

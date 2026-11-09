@@ -32,7 +32,7 @@ OBJ_FILES = $(patsubst src/%.c,$(BUILD)/%.o,$(C_FILES))
 # Flags to clang-format file control
 CLANG_FORMAT_ERRFLAG = --dry-run --Werror
 
-.PHONY: all objects format format-control clean
+.PHONY: all objects test format format-control clean
 
 # build the executable file
 all: $(TARGET)
@@ -41,6 +41,11 @@ all: $(TARGET)
 # $^ - all prerequisites (.o files), $@ - target
 $(TARGET): $(OBJ_FILES)
 	$(CC) $(FLAGS) $^ -o $@
+
+# Build the compiler first, then run all tests from tests/
+# -v - print every test with its result
+test: $(TARGET)
+	pytest -v test.py
 
 # In-place format file with chosen style
 # -i - in-place(instant) format

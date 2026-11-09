@@ -16,8 +16,6 @@
 #define KEYWORD_NUM 14
 #include <stdbool.h>
 
-const int MIN_BUFFER_SIZE = 32;
-
 #define MIN_BUFFER_SIZE 32
 
 typedef enum {
@@ -124,14 +122,6 @@ typedef struct {
     const char* keyword;
     TokenTypes token;
 } Keyword;
-
-const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
-    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
-    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
-    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
-};
 
 /**
  * @brief scanner initialization function
