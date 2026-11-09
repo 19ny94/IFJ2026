@@ -26,6 +26,11 @@ static Token current_token;
 static bool main_declared = false;
 
 /* Forward declarations for recursive descent functions */
+static ERROR_CODE parse_block(void);
+static ERROR_CODE parse_command(void);
+static ERROR_CODE parse_command_more(void);
+static ERROR_CODE parse_other(void);
+static ERROR_CODE parse_other_more(void);
 static ERROR_CODE parse_funcs(void);
 static ERROR_CODE parse_fundef(void);
 static ERROR_CODE parse_main(void);
@@ -166,13 +171,88 @@ static ERROR_CODE parse_param_list(void) {
 }
 
 /**
+ * @brief Parses a block of commands.
+ * @details Grammar: BLOCK :: EOL INDENT COMMAND DEDENT
+ */
+static ERROR_CODE parse_block(void) {
+    CHECK(expect_token(TOKEN_EOL));
+    // TODO: CHECK(expect_token(TOKEN_INDENT));
+    CHECK(parse_command());
+    // TODO: CHECK(expect_token(TOKEN_DEDENT));
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses commands sequence.
+ * @details Grammar: COMMAND :: COMMAND_LIST COMMAND_MORE
+ */
+static ERROR_CODE parse_command(void) {
+    if (current_token.type == TOKEN_IF) {
+        // TODO: parse_if
+        CHECK(advance());
+    } else if (current_token.type == TOKEN_WHILE) {
+        // TODO: parse_while
+        CHECK(advance());
+    } else {
+        CHECK(parse_other());
+        CHECK(parse_other_more());
+    }
+    CHECK(parse_command_more());
+    return ERR_OK;
+}
+
+static ERROR_CODE parse_command_more(void) {
+    if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
+        CHECK(parse_command());
+    }
+    return ERR_OK;
+}
+
+static ERROR_CODE parse_other(void) {
+    if (current_token.type == TOKEN_VAL || current_token.type == TOKEN_VAR) {
+        CHECK(advance()); // val / var
+        CHECK(expect_token(TOKEN_ID));
+        CHECK(parse_opt_type());
+        CHECK(expect_token(TOKEN_ASSIGN));
+        // TODO: parse_value();
+        CHECK(advance()); // временная заглушка вместо VALUE
+    } else if (current_token.type == TOKEN_RETURN) {
+        CHECK(advance());
+        // TODO: parse_ret_val();
+    } else if (current_token.type == TOKEN_ID) {
+        CHECK(advance());
+        if (current_token.type == TOKEN_ASSIGN) { // ASSIGN :: id = VALUE
+            CHECK(advance());
+            // TODO: parse_value();
+            CHECK(advance()); // временная заглушка
+        } else if (current_token.type == TOKEN_LPAREN) { // FUNCALL
+            CHECK(advance());
+            // TODO: parse_arg();
+            CHECK(expect_token(TOKEN_RPAREN));
+        }
+    }
+    return ERR_OK;
+}
+
+static ERROR_CODE parse_other_more(void) {
+    if (current_token.type == TOKEN_SEMICOLON) {
+        CHECK(advance());
+        CHECK(parse_other());
+        CHECK(parse_other_more());
+    } else {
+        CHECK(expect_token(TOKEN_EOL));
+    }
+    return ERR_OK;
+}
+
+/**
  * @brief Parses the body of a function.
  * @details Grammar: FUNBODY :: VALUE EOL | EOL BLOCK
  */
 static ERROR_CODE parse_funbody(void) {
     if (current_token.type == TOKEN_EOL) {
         CHECK(advance());
-        // TODO: CHECK(parse_block());
+        CHECK(parse_block());
     } else {
         // TODO: CHECK(parse_value_or_expression());
         CHECK(expect_token(TOKEN_EOL));

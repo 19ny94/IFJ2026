@@ -26,27 +26,29 @@ typedef enum {
     TOKEN_EOF,
     TOKEN_ESCAPE_STRING,
     TOKEN_DOT,
-
-    /* TOKENS FOR OPERATIONS */
-    TOKEN_MUL,           // *
-    TOKEN_SLASH,         // /
-    TOKEN_PLUS,          // +
-    TOKEN_MINUS,         // -
-    TOKEN_UNARY_MINUS,   // unary-
-    TOKEN_LESS,          // <
-    TOKEN_LESS_EQUAL,    // <=
-    TOKEN_GREATER,       // >
-    TOKEN_GREATER_EQUAL, // >=
-    TOKEN_ASSIGN,        // =
-    TOKEN_EQ,            // ==
-    TOKEN_NEQ,           // !=
-    TOKEN_LPAREN,        // (
-    TOKEN_RPAREN,        //  )
-    //
-
-    /* TOKENS FOR KEYWORD */
     TOKEN_COLON,
     TOKEN_COMMA,
+    TOKEN_SEMICOLON,
+    TOKEN_INDENT,
+    TOKEN_DEDENT,
+
+    /* TOKENS FOR OPERATIONS */
+    TOKEN_MUL,             // *
+    TOKEN_SLASH,           // /
+    TOKEN_PLUS,            // +
+    TOKEN_MINUS,           // -
+    TOKEN_UNARY_MINUS,     // unary-
+    TOKEN_LESS,            // <
+    TOKEN_LESS_EQUAL,      // <=
+    TOKEN_GREATER,         // >
+    TOKEN_GREATER_EQUAL,   // >=
+    TOKEN_ASSIGN,          // =
+    TOKEN_EQ,              // ==
+    TOKEN_NEQ,             // !=
+    TOKEN_LPAREN,          // (
+    TOKEN_RPAREN,          //  )
+
+    /* TOKENS FOR KEYWORD */
     TOKEN_MAIN,
     TOKEN_DEF,
     TOKEN_DO,
