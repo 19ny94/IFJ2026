@@ -22,7 +22,6 @@ static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
     token->buffer = scanner->buffer->data;
 }
 
-
 /**
  * @brief rollback function
  */
@@ -41,9 +40,7 @@ static void prev_char(Scanner* scanner, int ch) {
  * @param Scanner *scanner - scanner structure
  * @return value of indentation stack top
  */
-static int top_indent(Scanner *scanner){
-    return Get_stack_top(scanner->indent_stack).type.indent;
-}
+static int top_indent(Scanner* scanner) { return Get_stack_top(scanner->indent_stack).type.indent; }
 
 /**
  * @brief Create an element of stack and push it
@@ -52,7 +49,7 @@ static int top_indent(Scanner *scanner){
  * @param Scanner *scanner - scanner structure
  * @param int level - current indentation level
  */
-static void push_indent(Scanner *scanner, int level){
+static void push_indent(Scanner* scanner, int level) {
     SData element;
     element.symbol = S_INDENT;
     element.type.indent = level;
@@ -66,13 +63,13 @@ static void push_indent(Scanner *scanner, int level){
  * @return ERR_OK - if success
  *         ERR_LEXICAL - if error
  */
-static ERROR_CODE pop_indent(Scanner *scanner, int level){
+static ERROR_CODE pop_indent(Scanner* scanner, int level) {
 
-    while(level < top_indent(scanner)){ 
+    while (level < top_indent(scanner)) {
         scanner->dedents_num++;
         Pop_stack(scanner->indent_stack);
     }
-    if(level != top_indent(scanner)){
+    if (level != top_indent(scanner)) {
         return error_report(ERR_LEXICAL, scanner->line, scanner->column);
     }
     return ERR_OK;
@@ -83,9 +80,9 @@ static ERROR_CODE pop_indent(Scanner *scanner, int level){
  * @param Token *token - token structure*
  * @param Scanner *scanner - scanner structure
  */
-static ERROR_CODE send_dedent(Token *token, Scanner *scanner){
+static ERROR_CODE send_dedent(Token* token, Scanner* scanner) {
 
-    if(scanner->dedents_num != 0){
+    if (scanner->dedents_num != 0) {
         scanner_to_token(token, scanner, TOKEN_DEDENT);
         scanner->dedents_num--;
     }
@@ -93,11 +90,10 @@ static ERROR_CODE send_dedent(Token *token, Scanner *scanner){
 }
 
 Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
-    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
-    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
-    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
+    {"def", TOKEN_DEF},       {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE}, {"else", TOKEN_ELSE},
+    {"if", TOKEN_IF},         {"import", TOKEN_IMPORT}, {"Int", TOKEN_INT},       {"return", TOKEN_RETURN},
+    {"String", TOKEN_STRING}, {"then", TOKEN_THEN},     {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
 };
 
 void is_keyword(Token* token) {
@@ -210,7 +206,7 @@ void scanner_free(Scanner* scanner) {
         string_free(scanner->buffer);
         scanner->buffer = NULL;
     }
-    if (scanner->indent_stack != NULL){
+    if (scanner->indent_stack != NULL) {
         free(scanner->indent_stack);
     }
 }
@@ -235,7 +231,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     int whitespaces = 0;
 
     /* Send dedentation token */
-    if(scanner_context->dedents_num != 0){
+    if (scanner_context->dedents_num != 0) {
         send_dedent(token, scanner_context);
         return ERR_OK;
     }
@@ -243,23 +239,23 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     while (1) {
         ch = next_char(scanner_context); // reading next symbol in the file
         switch (current_state) {
-        case STATE_START:                        // at the start state we are
-            token->line = scanner_context->line; // saving the line number
-            token->column =
-                scanner_context->column; // saving the column number before reading the lexem,
-                //
-            if (ch == ' ' && scanner_context->start_of_line == true){
+        case STATE_START:                            // at the start state we are
+            token->line = scanner_context->line;     // saving the line number
+            token->column = scanner_context->column; // saving the column number before reading the lexem,
+            //
+            if (ch == ' ' && scanner_context->start_of_line == true) {
                 whitespaces++;
-               break;
+                break;
             }
-                                                        // because we have to show the mistake on the start of it
-            else if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
-                              // them
+            // because we have to show the mistake on the start of it
+            else if (ch == ' ' || ch == '\t' ||
+                     ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
+                                   // them
                 break;
             }
 
             if (ch == '\n') {
-                whitespaces = 0; 
+                whitespaces = 0;
                 scanner_context->start_of_line = true;
                 scanner_to_token(token, scanner_context, TOKEN_EOL);
                 return ERR_OK;
@@ -271,7 +267,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                  * int any cases scanner will send only EOF*/
                 pop_indent(scanner_context, 0);
                 /* While dedents left - send them all */
-                if(scanner_context->dedents_num != 0){
+                if (scanner_context->dedents_num != 0) {
                     send_dedent(token, scanner_context);
                     return ERR_OK;
                 }
@@ -279,26 +275,28 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             }
 
-            if (scanner_context->start_of_line == true){
+            if (scanner_context->start_of_line == true) {
 
                 /* Next symbol isn't whitespace */
                 scanner_context->start_of_line = false;
 
                 /* Current level(num of whitespaces) greater then previous(on a stack top)*/
-                if (whitespaces > top_indent(scanner_context)){
+                if (whitespaces > top_indent(scanner_context)) {
                     /* We roll back to previous symbol */
                     prev_char(scanner_context, ch);
                     /* And push current level - that a new maximum */
-                    push_indent(scanner_context,whitespaces);
+                    push_indent(scanner_context, whitespaces);
                     /* Send INDENT token*/
                     scanner_to_token(token, scanner_context, TOKEN_INDENT);
                     return ERR_OK;
 
-                } else if (whitespaces < top_indent(scanner_context)){
+                } else if (whitespaces < top_indent(scanner_context)) {
                     /* We roll back to previous symbol */
                     prev_char(scanner_context, ch);
                     /* Pop all level that greater, than current, increment num_of_dedent*/
-                    if(pop_indent(scanner_context, whitespaces) == ERR_LEXICAL){return ERR_LEXICAL;}
+                    if (pop_indent(scanner_context, whitespaces) == ERR_LEXICAL) {
+                        return ERR_LEXICAL;
+                    }
                     /* Send DEDENT token*/
                     scanner_to_token(token, scanner_context, TOKEN_DEDENT);
                     /* Cause we want to send DEDENT TOKEN right now */
@@ -306,14 +304,13 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                     return ERR_OK;
                 }
             }
-            string_append(scanner_context->buffer, ch); // saving the symbol
-                        if ((ch >= 'a' && ch <= 'z') ||
-                (ch >= 'A' && ch <= 'Z')) {         // allowed start symbols for id
-                current_state = STATE_ID;           // going to id state
-            } else if (ch == '_') {                 // as a start symbol allowed only for id
-                current_state = STATE_UNDERLINE_ID; // going to id underline start state
-            } else if (ch >= '0' && ch <= '9') {    // if any number
-                current_state = STATE_INT;          // goint to int state
+            string_append(scanner_context->buffer, ch);                 // saving the symbol
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) { // allowed start symbols for id
+                current_state = STATE_ID;                               // going to id state
+            } else if (ch == '_') {                                     // as a start symbol allowed only for id
+                current_state = STATE_UNDERLINE_ID;                     // going to id underline start state
+            } else if (ch >= '0' && ch <= '9') {                        // if any number
+                current_state = STATE_INT;                              // goint to int state
             } else if (ch == '+') {
                 /* no need in any of states, we can already send this token
                  * copying data from dynamic buffer of scanner to token, returning the plus */
@@ -321,7 +318,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 return ERR_OK;
             } else if (ch == '-') {
                 /* copying data from dynamic buffer of scanner to token
-                * returning the minus */
+                 * returning the minus */
                 scanner_to_token(token, scanner_context, TOKEN_MINUS);
                 return ERR_OK;
             } else if (ch == '*') {
@@ -345,52 +342,47 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_STRING_QUOTE_1;
             } else if (ch == '.') {
                 current_state = STATE_DOT;
-            } else if(ch == '@') {
+            } else if (ch == '@') {
                 current_state = STATE_MAIN;
             } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN:
-            if(ch == 'm'){
+            if (ch == 'm') {
                 current_state = STATE_MAIN_2;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_2:
-            if(ch == 'a'){
+            if (ch == 'a') {
                 current_state = STATE_MAIN_3;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_3:
-            if(ch == 'i'){
+            if (ch == 'i') {
                 current_state = STATE_MAIN_4;
                 string_append(scanner_context->buffer, ch);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_MAIN_4:
-            if(ch == 'n'){
+            if (ch == 'n') {
                 string_append(scanner_context->buffer, ch);
                 scanner_to_token(token, scanner_context, TOKEN_MAIN);
-            }
-            else {
+            } else {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_ID: // we are at ID state
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
-                (ch >= '0' &&
-                 ch <= '9')) { // if it is something from allowed symbols- we keeping it
+                (ch >= '0' && ch <= '9')) { // if it is something from allowed symbols- we keeping it
                 string_append(scanner_context->buffer, ch);
             } else { // if it something not about id- rolling back- checking if it is a keyword -
                      // defining a token and returning
@@ -457,8 +449,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_DOUBLE:                // state for double states
             if (ch >= '0' && ch <= '9') { // if it normal number- saving and continue reading
                 string_append(scanner_context->buffer, ch);
-            } else if (ch == 'd' ||
-                       ch == 'D') { // we can see this symbol only on the end of a double
+            } else if (ch == 'd' || ch == 'D') { // we can see this symbol only on the end of a double
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             } else if (ch == 'E' || ch == 'e') { // going to exponencial state
@@ -471,7 +462,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_UNDERLINE_DOUBLE: // security state for double, so we don't have 1.000_000___000
+        case STATE_UNDERLINE_DOUBLE:      // security state for double, so we don't have 1.000_000___000
             if (ch >= '0' && ch <= '9') { // if its normal number - we are fine
                 string_append(scanner_context->buffer, ch);
                 current_state = STATE_DOUBLE;
@@ -480,8 +471,8 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_EXPONENT_START:        // we have few ways where we can go from exponent
-            if (ch == '+' || ch == '-') { // we have an exponent with sign
+        case STATE_EXPONENT_START:                   // we have few ways where we can go from exponent
+            if (ch == '+' || ch == '-') {            // we have an exponent with sign
                 current_state = STATE_EXPONENT_SIGN; // and going to special state
                 string_append(scanner_context->buffer, ch);
             }
@@ -643,9 +634,9 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
             if (ch == '\n') {    // if its a new line
-                string_clear(scanner_context->buffer);      // clearing from comment
-                string_append(scanner_context->buffer, ch); // adding new line
-                scanner_to_token(token, scanner_context, TOKEN_EOL);// end of line token
+                string_clear(scanner_context->buffer);               // clearing from comment
+                string_append(scanner_context->buffer, ch);          // adding new line
+                scanner_to_token(token, scanner_context, TOKEN_EOL); // end of line token
                 return ERR_OK;
             }
             break;

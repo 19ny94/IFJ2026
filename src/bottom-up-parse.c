@@ -11,13 +11,57 @@
 #include "parser.h"
 #include "scanner.h"
 #include "stack-data.h"
+#include "ast.h"
 #include <stdbool.h>
 
 #define NUM_OF_TERM 9
 #define NUM_OF_RULE 7
 
+
 /***********************************************
- *                  RULES
+ *                   AST                       *
+ ***********************************************/
+
+/* I've created some function to make it easier to build the AST 
+ * Because during PSA we only use binary or unary operations,
+ * and we want to create trees with corresponding degrees of the tree's angles
+ */
+
+static ASTNode* ast_make_binary_tree(Token *operator, ASTNode *operand_1, ASTNode *operand_2){
+    ASTNode *children[2] = {operand_1, operand_2};
+    ASTNode* node = ast_make_tree(AST_BINARY_OP, operator->line, operator->column, 2, children);
+    if(node == NULL){
+        return NULL;
+    }
+    node->data.binary_op.op_type = operator->type;
+    return node;
+}
+static ASTNode* ast_make_unary_tree(Token *identificator, ASTNode *operand){
+    ASTNode* node = ast_make_tree(AST_BINARY_OP, identificator->line, identificator->column, 1, &operand);
+    if(node == NULL){
+        return NULL;
+    }
+    node->data.unary_op.op_type = identificator->type;
+    return node;
+}
+
+static ASTNode* ast_psa_leaf(Token *token){
+    /* If we get identificator or literal - we can do a leaf*/
+    if(token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID){
+        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time 
+         * So we can choose between two options */
+        if(token->type == TOKEN_ID){
+            return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
+        }
+        else{
+            return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
+        }
+    }
+    return NULL;
+}
+
+/***********************************************
+ *                  RULES                      *
  ***********************************************/
 
 /**
@@ -308,6 +352,8 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
         if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
             token->type = TOKEN_UNARY_MINUS;
         }
+
+        ast_psa_leaf(token);
 
         /* Take first token from stack and turn it to terminal */
         Terminal stack_top = token_to_precedence_terminal(First_stack_token(&s).type.token);

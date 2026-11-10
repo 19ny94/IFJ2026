@@ -28,7 +28,7 @@ typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
 
 /* On the stack top there can be 3 different things
     - terminal    - a, represent token
-    - nonterminal - E, reduction result 
+    - nonterminal - E, reduction result
     - marker      - <,>,= part of precedence gramatic
     - scope       - scope for symtable
     - indent      - int number of whitespaces for indent handle

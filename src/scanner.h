@@ -168,11 +168,10 @@ void is_keyword(Token* token);
  */
 ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
 
-
 /**
  * @brief Scanner destructor(free all allocated by scanner memory)
  * @param Scanner *scanner - scanner structure
  *
  * */
-void scanner_free(Scanner *scanner);
+void scanner_free(Scanner* scanner);
 #endif
