@@ -25,6 +25,11 @@ typedef enum {
     TOKEN_EOL,
     TOKEN_EOF,
     TOKEN_DOT,
+    TOKEN_COLON,
+    TOKEN_COMMA,
+    TOKEN_SEMICOLON,
+    TOKEN_INDENT,
+    TOKEN_DEDENT,
 
     /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
@@ -41,7 +46,6 @@ typedef enum {
     TOKEN_NEQ,           // !=
     TOKEN_LPAREN,        // (
     TOKEN_RPAREN,        //  )
-    //
 
     /* TOKENS FOR KEYWORD */
     TOKEN_SEMICOLON,
@@ -164,11 +168,10 @@ void is_keyword(Token* token);
  */
 ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
 
-
 /**
  * @brief Scanner destructor(free all allocated by scanner memory)
  * @param Scanner *scanner - scanner structure
  *
  * */
-void scanner_free(Scanner *scanner);
+void scanner_free(Scanner* scanner);
 #endif

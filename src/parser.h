@@ -17,6 +17,6 @@
  * @brief main parsing function, all the others are incapsulated
  * @details parses whole input file
  */
-ERROR_CODE parse_program();
+ERROR_CODE parse_program(Scanner* scanner);
 
 #endif

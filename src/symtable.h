@@ -10,44 +10,43 @@
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 
-#include <stdbool.h>
 #include "adt-stack.h" // for Scope Stack
+#include <stdbool.h>
 #define PARAM_MAX 2000
 
- typedef enum {Function_T, Variable_T} what_type_t;
- typedef enum {Int_t, Double_t, String_t, Unit_t, Bool_t} data_t;
- 
- typedef struct SymbolD{
+typedef enum { Function_T, Variable_T } what_type_t;
+typedef enum { Int_t, Double_t, String_t, Unit_t, Bool_t } data_t;
+
+typedef struct SymbolD {
     what_type_t type; // Decides whether it's function or variable
-      union{
-      struct{
-         bool is_constant; // Is it val or var
-         data_t datatype; // Whether it's an int, float, string, etc.
-      } var;
-      struct{
-         int param_count; // How many parameters does it have
-         data_t param_list[PARAM_MAX]; // An array of what types parameters have
-         data_t return_type; // What data type does the function return
-      } func;
+    union {
+        struct {
+            bool is_constant; // Is it val or var
+            data_t datatype;  // Whether it's an int, float, string, etc.
+        } var;
+        struct {
+            int param_count;              // How many parameters does it have
+            data_t param_list[PARAM_MAX]; // An array of what types parameters have
+            data_t return_type;           // What data type does the function return
+        } func;
     } info;
- } SymbolData;
+} SymbolData;
 
-
- typedef struct avlnode {
+typedef struct avlnode {
     char* key; // The name of function/variable. This will be the key
     SymbolData data;
     struct avlnode* left;
     struct avlnode* right;
     int height;
- } AVLnode;
+} AVLnode;
 
-//Handling Scopes and Shadowing through a Scope Stack
+// Handling Scopes and Shadowing through a Scope Stack
 typedef struct {
-   ADTStack scope_stack;
-   AVLnode* global_tree;
+    ADTStack scope_stack;
+    AVLnode* global_tree;
 } Symtable;
 
-//SYMTABLE FUNCTIONS
+// SYMTABLE FUNCTIONS
 
 /**
  * @brief Initializes the symbol table.
@@ -68,7 +67,8 @@ void Symtable_Free(Symtable* table);
 void Symtable_EnterBlock(Symtable* table); // Pushes a new AVL tree root onto the stack
 
 /**
- * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope stack.
+ * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope
+ * stack.
  * @param table Pointer to the Symtable structure.
  */
 void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
@@ -77,9 +77,11 @@ void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
  * @brief Inserts a new symbol into the current scope's AVL tree.
  * @param table Pointer to the Symtable structure
  * @param key Key of the symbol to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and everything else
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
  */
-bool Symtable_Insert(Symtable* table, char* key, SymbolData d); // Inserts into the current scope's tree variable
+bool Symtable_Insert(Symtable* table, char* key,
+                     SymbolData d); // Inserts into the current scope's tree variable
 
 /**
  * @brief Searches for a symbol in the symbol table from top to bottom, handling shadowing.
@@ -95,14 +97,15 @@ AVLnode* Symtable_Search(Symtable* table, char* key);
  */
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key);
 
-//AVL FUNCTIONS
+// AVL FUNCTIONS
 
 /**
  * @brief Creates a tree node and sets its values
  * @param key Key of the symbol to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and everything else
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
  */
-AVLnode* AVL_CreateNode (char* key, SymbolData d);
+AVLnode* AVL_CreateNode(char* key, SymbolData d);
 
 /**
  * @brief Returns height value, simple support function
@@ -111,7 +114,8 @@ AVLnode* AVL_CreateNode (char* key, SymbolData d);
 int AVL_Height(AVLnode* root);
 
 /**
- * @brief Returns balance of the tree (More children on the left = negative value, right = positive value. Tracks for when it goes over [-1,1], which is when the rotations happen)
+ * @brief Returns balance of the tree (More children on the left = negative value, right = positive
+ * value. Tracks for when it goes over [-1,1], which is when the rotations happen)
  * @param root Tree node we use to count balance from
  */
 int AVL_Balance(AVLnode* root);
@@ -121,16 +125,18 @@ int AVL_Balance(AVLnode* root);
  * @param root Pointer to the root of the AVL tree.
  * @param key Key to search for.
  */
-AVLnode* AVL_SearchTree(AVLnode* root, char* key); 
+AVLnode* AVL_SearchTree(AVLnode* root, char* key);
 
 /**
  * @brief Inserts a new node into an AVL tree, maintaining balance.
  * @param root Pointer to the root of the AVL tree.
  * @param key Key of the node to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and everything else
- * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to deal with duplicate keys)
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
+ * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to
+ * deal with duplicate keys)
  */
-AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success); 
+AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success);
 
 /**
  * @brief Deletes a node from an AVL tree, maintaining balance
@@ -138,19 +144,19 @@ AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success);
  * @param key Key of the node to delete.
  */
 
-AVLnode* AVL_Delete (AVLnode *root, char* key);
+AVLnode* AVL_Delete(AVLnode* root, char* key);
 
 /**
  * @brief Finds and returns rightmost node - the maximum
  * @param root Pointer to the root of the AVL tree.
  */
-AVLnode* AVL_Max (AVLnode* root);
+AVLnode* AVL_Max(AVLnode* root);
 
 /**
  * @brief Performs a right rotation on an AVL tree node to restore balance.
  * @param root Pointer to the root of the subtree to rotate.
  */
-AVLnode* AVL_RotateRight(AVLnode* root);  // Rotation for the AVL
+AVLnode* AVL_RotateRight(AVLnode* root); // Rotation for the AVL
 
 /**
  * @brief Performs a left rotation on an AVL tree node to restore balance.
