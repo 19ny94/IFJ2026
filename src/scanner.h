@@ -13,10 +13,7 @@
 
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
-#define KEYWORD_NUM 14
 #include <stdbool.h>
-
-const int MIN_BUFFER_SIZE = 32;
 
 #define MIN_BUFFER_SIZE 32
 
@@ -73,12 +70,14 @@ typedef enum {
     STATE_UNDERLINE_ID,
     STATE_UNDERLINE_INT,
     STATE_DOT,
+    STATE_DOT_CHECK,
     STATE_UNDERLINE_DOUBLE,
     STATE_INT,
     STATE_DOUBLE,
     STATE_EXPONENT_START,
     STATE_EXPONENT_DIGIT,
     STATE_EXPONENT_SIGN,
+    STATE_UNDERLINE_EXPONENT,
     STATE_STRING_QUOTE_1,
     STATE_STRING_QUOTE_2,
     STATE_STRING_MULTI,
@@ -89,6 +88,8 @@ typedef enum {
     STATE_MAIN_3,
     STATE_MAIN_4,
     STATE_STRING,
+    STATE_STRING_ESCAPE,
+    STATE_STRING_MULTI_ESCAPE,
     STATE_LESS,
     STATE_GREATER,
     STATE_SLASH,
@@ -115,7 +116,7 @@ typedef struct {
 // the parser
 typedef struct Scanner {
     FILE* file;
-    DynamicBuffer* buffer;
+    DynamicBuffer buffer;
     int line;
     int column;
 } Scanner;
@@ -127,18 +128,12 @@ typedef struct {
     TokenTypes token;
 } Keyword;
 
-const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
-    {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
-    {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
-    {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},
-};
+extern const Keyword keyword_def[];
 
 /**
  * @brief scanner initialization function
  */
-void scanner_init(Scanner* scanner, FILE* file);
+ERROR_CODE scanner_init(Scanner* scanner, FILE* file);
 
 /**
  * @brief Decides whether the token is a keyword or an identifier
