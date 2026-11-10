@@ -12,10 +12,25 @@ PointerAlignment: Left
 # int main(){ 
 BreakBeforeBraces: Attach
 
-ColumnLimit: 100
+ColumnLimit: 120
 
 # a = b, instead of a=b
 SpacesBeforeTrailingComments: 1
 
 # if (a == b), instead of: if ( a == b )
 SpaceInEmptyParentheses: false
+
+# [i][j], instead of: [ i ], [ j ]
+SpacesInSquareBrackets: false
+
+# (j), instead of: ( j )
+SpacesInParentheses: false
+
+# !con, instead of: ! con
+SpaceAfterLogicalNot: false
+
+# Aplhabet sort of includes
+SortIncludes: CaseInsensitive
+
+# Spaces around =
+SpaceBeforeAssignmentOperators : true

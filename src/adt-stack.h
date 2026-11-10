@@ -16,7 +16,7 @@
 #include "stack-data.h"
 #include <stdbool.h>
 
-typedef struct {
+typedef struct ADTStack {
     SData dataArrayStack[STACK_MAX]; // array for stack
     int stackTop;                    // index of stack's top
 } ADTStack;
@@ -30,7 +30,7 @@ void Init_stack(ADTStack* s);
  *  @details Create a bottom in stack for PSA
  *  @param ADTStack *s - Stack structure
  */
-void stack_enter(ADTStack* s);
+void Stack_enter(ADTStack* s);
 
 /** @brief Put data on stack's top
  *  @param ADTStack *s - Stack structure
@@ -53,7 +53,7 @@ int First_token_occur(ADTStack* s);
  *  @param ADTStack *s - Stack structure
  *  @return StackTop data element
  */
-SData getTop_stack(ADTStack* s);
+SData Get_stack_top(ADTStack* s);
 
 /** @brief Top limit stack control
  *  @param ADTStack *s - Stack structure
@@ -72,7 +72,7 @@ bool isEmpty_stack(ADTStack* s);
 /** @brief Change terminal parametr, tells that terminal was shifted
  *  @param ADTStack *s - Stack structure
  */
-void set_terminal_as_shifted(ADTStack* s);
+void Set_terminal_as_shifted(ADTStack* s);
 
 /** @brief Find first token in stack
  *  @param ADTStack *s - Stack structure
@@ -85,7 +85,7 @@ SData First_stack_token(ADTStack* s);
  *  @param Token token - scanner given token
  *  @return StackData element from given token
  */
-SData token_as_stack_elem(Token token);
+SData Token_as_stack_elem(Token token);
 
 /** @brief Insert(not really push) marker to a specific position
  *  @details In PSA, sometimes there is a need to place a marker after the first terminal.
@@ -99,6 +99,6 @@ void Insert_precedence_marker(ADTStack* s, SData data, int pos);
  *  @param ADTStack *s - Stack structure
  *  @return index of shift marker
  */
-int find_first_shift(ADTStack* s);
+int Find_first_shift(ADTStack* s);
 
 #endif

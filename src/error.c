@@ -7,6 +7,15 @@
  * @date 2026-10-28
  */
 
+/* Use of AI:
+ * AI was used to discussions and advices "how to handle error in such big projects"
+ * Prompts, that was used in first version of this source:
+ * - Oct 28, 09:59: "How could the functions in the `error.c` module be implemented in this project?
+ * Just explain the concept—don't generate any code or modify any files. Should I use libraries like
+ * `errno` or `assert`?"
+ * - Oct 30, 21:52: "Is there any way to improve error handling as things stand right now?"
+ */
+
 #include "error.h"
 #include "scanner.h"
 #include <stdio.h>

@@ -15,9 +15,13 @@
 #define SCANNER_HEADER
 #include <stdbool.h>
 
+/* For avoid cycle dependence of headers*/
+struct ADTStack;
+
 #define MIN_BUFFER_SIZE 32
 
 typedef enum {
+    TOKEN_MAIN,
     TOKEN_ID,
     TOKEN_INT_NUMBER,
     TOKEN_DOUBLE_NUMBER,
@@ -28,8 +32,6 @@ typedef enum {
     TOKEN_COLON,
     TOKEN_COMMA,
     TOKEN_SEMICOLON,
-    TOKEN_INDENT,
-    TOKEN_DEDENT,
 
     /* TOKENS FOR OPERATIONS */
     TOKEN_MUL,           // *
@@ -47,11 +49,11 @@ typedef enum {
     TOKEN_LPAREN,        // (
     TOKEN_RPAREN,        //  )
 
+    /* TOKENS FOR INDENTATION */
+    TOKEN_INDENT,
+    TOKEN_DEDENT,
+
     /* TOKENS FOR KEYWORD */
-    TOKEN_SEMICOLON,
-    TOKEN_COLON,
-    TOKEN_COMMA,
-    TOKEN_MAIN,
     TOKEN_DEF,
     TOKEN_DO,
     TOKEN_DOUBLE,
@@ -123,6 +125,12 @@ typedef struct Scanner {
     DynamicBuffer buffer;
     int line;
     int column;
+    /* there wasn't any other symbol, except whitespaces*/
+    bool start_of_line;
+    /* Stack for indents/dedents*/
+    struct ADTStack* indent_stack;
+    /* For return several dedents we count them*/
+    int dedents_num;
 } Scanner;
 
 /**

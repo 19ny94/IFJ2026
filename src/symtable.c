@@ -291,7 +291,7 @@ void Symtable_LeaveBlock(Symtable* table) {
     if (table == NULL || isEmpty_stack(&(table->scope_stack)))
         return;
     // Get the AVL tree root of the current scope from the top of the stack
-    SData top_data = getTop_stack(&(table->scope_stack));
+    SData top_data = Get_stack_top(&(table->scope_stack));
 
     // Free all nodes in this scope's AVL tree to prevent memory leaks
     AVL_FreeTree(top_data.type.scope_root);
@@ -303,7 +303,7 @@ AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key) {
     if (table == NULL || isEmpty_stack(&(table->scope_stack)))
         return NULL;
 
-    SData top_data = getTop_stack(&(table->scope_stack));
+    SData top_data = Get_stack_top(&(table->scope_stack));
 
     if (top_data.symbol != S_SCOPE)
         return NULL;
@@ -316,11 +316,8 @@ AVLnode* Symtable_Search(Symtable* table, char* key) {
     if (table == NULL || key == NULL)
         return NULL;
     for (int i = table->scope_stack.stackTop - 1; i >= 0;
-         i--) { // INITIALLY STARTS AT (..).stackTop-1 because stackTop is the empty peak of the
-                // stack
-        SData* cell =
-            &(table->scope_stack
-                  .dataArrayStack[i]); // We go through from most nested scope to higher levels
+         i--) { // INITIALLY STARTS AT (..).stackTop-1 because stackTop is the empty peak of the stack
+        SData* cell = &(table->scope_stack.dataArrayStack[i]); // We go through from most nested scope to higher levels
 
         // Making sure the cell is a scope
         if (cell->symbol == S_SCOPE && cell->type.scope_root != NULL) {
@@ -330,8 +327,7 @@ AVLnode* Symtable_Search(Symtable* table, char* key) {
             }
         }
     }
-    return AVL_SearchTree(table->global_tree,
-                          key); // If local variables doesn't work, it searches for local functions
+    return AVL_SearchTree(table->global_tree, key); // If local variables doesn't work, it searches for local functions
 }
 
 bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
@@ -355,9 +351,8 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
         }
 
         SData* top_data =
-            &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop -
-                                                1]); // We need such an ugly lil thing to directly
-                                                     // to modify the symtable
+            &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]); // We need such an ugly lil thing to
+                                                                                   // directly to modify the symtable
 
         if (top_data->symbol != S_SCOPE) {
             error_report(ERR_INTERNAL, NO_POS, NO_POS);

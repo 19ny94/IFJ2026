@@ -10,6 +10,7 @@
  * @date 2026-10-26
  */
 #include "scanner.h"
+#include "adt-stack.h"
 #include "error.h"
 #include <stdbool.h>
 #include <stdio.h>
@@ -115,14 +116,11 @@ static bool string_init(DynamicBuffer* buffer) {
  * @brief adding the symbol to the dynamic buffer
  */
 static bool string_append(DynamicBuffer* buffer, char symbol) {
-    if (buffer->length + 1 >=
-        buffer->capacity) { // if our buffer becoming bigger than capacity of it
-        char*
-            copy; // to avoid memory leak, because if we are doing realloc without it- in case of
-                  // failed realloc We lose our previous memory block and cannot clear it with free
+    if (buffer->length + 1 >= buffer->capacity) { // if our buffer becoming bigger than capacity of it
+        char* copy; // to avoid memory leak, because if we are doing realloc without it- in case of
+                    // failed realloc We lose our previous memory block and cannot clear it with free
         copy = realloc(buffer->data,
-                       buffer->capacity *
-                           2); // we're doubling its size, since that's the best way to increase
+                       buffer->capacity * 2); // we're doubling its size, since that's the best way to increase
         if (copy == NULL) {
             return false;
         }
@@ -167,13 +165,30 @@ void scanner_free(Scanner* scanner) {
         fclose(scanner->file);
         scanner->file = NULL;
     }
-    string_free(&scanner->buffer);
+    if (scanner->buffer != NULL) {
+        string_free(scanner->buffer);
+        scanner->buffer = NULL;
+    }
+    if (scanner->indent_stack != NULL){
+        free(scanner->indent_stack);
+    }
 }
 ERROR_CODE scanner_init(Scanner* scanner, FILE* file) {
     scanner->file = file;
     scanner->line = 1;
     scanner->column = 1;
-    if (!string_init(&scanner->buffer)) {
+    scanner->start_of_line = true;
+    scanner->dedents_num = 0;
+    scanner->indent_stack = malloc(sizeof(ADTStack));
+    if(scanner->indent_stack == NULL){
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);   
+    }
+  
+    Init_stack(scanner->indent_stack);
+    /* Push start level on stack */
+    push_indent(scanner, 0);
+
+   if (!string_init(&scanner->buffer)) {
        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
     return ERR_OK;
@@ -182,7 +197,14 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     string_clear(&scanner_context->buffer); // clearing dynamic buffer before using
 
     States current_state = STATE_START; // from the start state
-    int ch;
+    char ch;
+    int whitespaces = 0;
+
+    /* Send dedentation token */
+    if(scanner_context->dedents_num != 0){
+        send_dedent(token, scanner_context);
+        return ERR_OK;
+    }
     while (1) {
         ch = next_char(scanner_context); // reading next symbol in the file
         switch (current_state) {
@@ -190,16 +212,67 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             token->line = scanner_context->line; // saving the line number
             token->column =
                 scanner_context->column; // saving the column number before reading the lexem,
+  
+            if (ch == ' ' && scanner_context->start_of_line == true){
+                whitespaces++;
+               break;
+            }
+                
                                          // because we have to show the mistake on the start of it
             if (ch == ' ' || ch == '\t' ||
                 ch == '\r') { // we are processing them in "next_char" macros, so here we just skip
                               // them
                 break;
             }
+              if (ch == '\n') {
+                whitespaces = 0; 
+                scanner_context->start_of_line = true;
+                scanner_to_token(token, scanner_context, TOKEN_EOL);
+                return ERR_OK;
+            }
+              
             if (ch == EOF) {
+                 /* Here program ends, so level is 0
+                 * We needn't rollback to previous symbol, cause
+                 * int any cases scanner will send only EOF*/
+                pop_indent(scanner_context, 0);
+                /* While dedents left - send them all */
+                if(scanner_context->dedents_num != 0){
+                    send_dedent(token, scanner_context);
+                    return ERR_OK;
+                }
                 token->type = TOKEN_EOF; // returning EOF
                 return ERR_OK;
             }
+              
+              if (scanner_context->start_of_line == true){
+
+                /* Next symbol isn't whitespace */
+                scanner_context->start_of_line = false;
+
+                /* Current level(num of whitespaces) greater then previous(on a stack top)*/
+                if (whitespaces > top_indent(scanner_context)){
+                    /* We roll back to previous symbol */
+                    prev_char(scanner_context, ch);
+                    /* And push current level - that a new maximum */
+                    push_indent(scanner_context,whitespaces);
+                    /* Send INDENT token*/
+                    scanner_to_token(token, scanner_context, TOKEN_INDENT);
+                    return ERR_OK;
+
+                } else if (whitespaces < top_indent(scanner_context)){
+                    /* We roll back to previous symbol */
+                    prev_char(scanner_context, ch);
+                    /* Pop all level that greater, than current, increment num_of_dedent*/
+                    if(pop_indent(scanner_context, whitespaces) == ERR_LEXICAL){return ERR_LEXICAL;}
+                    /* Send DEDENT token*/
+                    scanner_to_token(token, scanner_context, TOKEN_DEDENT);
+                    /* Cause we want to send DEDENT TOKEN right now */
+                    scanner_context->dedents_num--;
+                    return ERR_OK;
+                }
+            }
+              
             if (ch == '"') {
                 current_state = STATE_STRING_QUOTE_1; 
             }
