@@ -13,7 +13,6 @@
 
 #ifndef SCANNER_HEADER
 #define SCANNER_HEADER
-#define KEYWORD_NUM 14
 #include <stdbool.h>
 
 #define MIN_BUFFER_SIZE 32
@@ -22,9 +21,9 @@ typedef enum {
     TOKEN_ID,
     TOKEN_INT_NUMBER,
     TOKEN_DOUBLE_NUMBER,
+    TOKEN_STRING_LITERAL,
     TOKEN_EOL,
     TOKEN_EOF,
-    TOKEN_ESCAPE_STRING,
     TOKEN_DOT,
     TOKEN_COLON,
     TOKEN_COMMA,
@@ -49,6 +48,9 @@ typedef enum {
     TOKEN_RPAREN,        //  )
 
     /* TOKENS FOR KEYWORD */
+    TOKEN_SEMICOLON,
+    TOKEN_COLON,
+    TOKEN_COMMA,
     TOKEN_MAIN,
     TOKEN_DEF,
     TOKEN_DO,
@@ -72,12 +74,14 @@ typedef enum {
     STATE_UNDERLINE_ID,
     STATE_UNDERLINE_INT,
     STATE_DOT,
+    STATE_DOT_CHECK,
     STATE_UNDERLINE_DOUBLE,
     STATE_INT,
     STATE_DOUBLE,
     STATE_EXPONENT_START,
     STATE_EXPONENT_DIGIT,
     STATE_EXPONENT_SIGN,
+    STATE_UNDERLINE_EXPONENT,
     STATE_STRING_QUOTE_1,
     STATE_STRING_QUOTE_2,
     STATE_STRING_MULTI,
@@ -88,6 +92,8 @@ typedef enum {
     STATE_MAIN_3,
     STATE_MAIN_4,
     STATE_STRING,
+    STATE_STRING_ESCAPE,
+    STATE_STRING_MULTI_ESCAPE,
     STATE_LESS,
     STATE_GREATER,
     STATE_SLASH,
@@ -96,6 +102,7 @@ typedef enum {
     STATE_COMMENT_LINE,
     STATE_COMMENT_BLOCK_STAR,
     STATE_COMMENT_BLOCK,
+    STATE_ZERO,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
@@ -113,7 +120,7 @@ typedef struct {
 // the parser
 typedef struct Scanner {
     FILE* file;
-    DynamicBuffer* buffer;
+    DynamicBuffer buffer;
     int line;
     int column;
 } Scanner;
@@ -125,10 +132,14 @@ typedef struct {
     TokenTypes token;
 } Keyword;
 
+extern const Keyword keyword_def[];
+
 /**
  * @brief scanner initialization function
+ * @param Scanner* scanner - scanner context
+ * @param FILE* file- an opened file, that we read
  */
-void scanner_init(Scanner* scanner, FILE* file);
+ERROR_CODE scanner_init(Scanner* scanner, FILE* file);
 
 /**
  * @brief Decides whether the token is a keyword or an identifier
@@ -137,9 +148,9 @@ void scanner_init(Scanner* scanner, FILE* file);
  *          otherwise token type is set to TOKEN_ID.
  *
  * @param Token *token - token read in identifier state, buffer must be null-terminated
- * @return true  - if token is a keyword
- *         false - if token is an identifier
  */
+
+void scanner_free(Scanner* scanner);
 void is_keyword(Token* token);
 
 /**
