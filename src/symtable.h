@@ -67,7 +67,8 @@ void Symtable_Free(Symtable* table);
 void Symtable_EnterBlock(Symtable* table); // Pushes a new AVL tree root onto the stack
 
 /**
- * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope stack.
+ * @brief Exits the current local scope by popping and freeing the top AVL tree from the scope
+ * stack.
  * @param table Pointer to the Symtable structure.
  */
 void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
@@ -76,10 +77,11 @@ void Symtable_LeaveBlock(Symtable* table); // Pops and frees the top AVL tree
  * @brief Inserts a new symbol into the current scope's AVL tree.
  * @param table Pointer to the Symtable structure
  * @param key Key of the symbol to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and
- * everything else
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
  */
-bool Symtable_Insert(Symtable* table, char* key, SymbolData d); // Inserts into the current scope's tree variable
+bool Symtable_Insert(Symtable* table, char* key,
+                     SymbolData d); // Inserts into the current scope's tree variable
 
 /**
  * @brief Searches for a symbol in the symbol table from top to bottom, handling shadowing.
@@ -100,8 +102,8 @@ AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key);
 /**
  * @brief Creates a tree node and sets its values
  * @param key Key of the symbol to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and
- * everything else
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
  */
 AVLnode* AVL_CreateNode(char* key, SymbolData d);
 
@@ -112,8 +114,8 @@ AVLnode* AVL_CreateNode(char* key, SymbolData d);
 int AVL_Height(AVLnode* root);
 
 /**
- * @brief Returns balance of the tree (More children on the left = negative value, right = positive value. Tracks for
- * when it goes over [-1,1], which is when the rotations happen)
+ * @brief Returns balance of the tree (More children on the left = negative value, right = positive
+ * value. Tracks for when it goes over [-1,1], which is when the rotations happen)
  * @param root Tree node we use to count balance from
  */
 int AVL_Balance(AVLnode* root);
@@ -129,10 +131,10 @@ AVLnode* AVL_SearchTree(AVLnode* root, char* key);
  * @brief Inserts a new node into an AVL tree, maintaining balance.
  * @param root Pointer to the root of the AVL tree.
  * @param key Key of the node to insert
- * @param data Data the node has inside. Is it a variable or function, is it a constant or not (variable), and
- * everything else
- * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to deal with duplicate
- * keys)
+ * @param data Data the node has inside. Is it a variable or function, is it a constant or not
+ * (variable), and everything else
+ * @param success Pointer to a boolean flag indicating success of the insertion. (For example, to
+ * deal with duplicate keys)
  */
 AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success);
 

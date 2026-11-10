@@ -122,28 +122,29 @@ AVLnode* AVL_Insert(AVLnode* root, char* key, SymbolData d, bool* success) {
     int balance = AVL_Balance(root);
     // Rotations
     if (balance < -1 &&
-        AVL_Balance(root->left) <=
-            0) // LL situation - both root and left child are heavy on the left. We need to do a right rotation
+        AVL_Balance(root->left) <= 0) // LL situation - both root and left child are heavy on the
+                                      // left. We need to do a right rotation
     {
         return AVL_RotateRight(root);
     }
     if (balance > 1 &&
-        AVL_Balance(root->right) >=
-            0) // RR situation - root and right child are heavy on the right. We need to do a left rotation
+        AVL_Balance(root->right) >= 0) // RR situation - root and right child are heavy on the
+                                       // right. We need to do a left rotation
     {
         return AVL_RotateLeft(root);
     }
 
     if (balance < -1 &&
         AVL_Balance(root->left) >
-            0) { // LR situation - root left heavy and left child right heavy. We need to do a left rotation where left
-                 // child of root becomes left child of its right child, and then a regular right rotation to root.
+            0) { // LR situation - root left heavy and left child right heavy. We need to do a left
+                 // rotation where left child of root becomes left child of its right child, and
+                 // then a regular right rotation to root.
         root->left = AVL_RotateLeft(root->left);
         return AVL_RotateRight(root);
     }
 
-    if (balance > 1 && AVL_Balance(root->right) <
-                           0) // RL situation - root left heavy and right child left heavy. Mirroring a LR situation.
+    if (balance > 1 && AVL_Balance(root->right) < 0) // RL situation - root left heavy and right
+                                                     // child left heavy. Mirroring a LR situation.
     {
         root->right = AVL_RotateRight(root->right);
         return AVL_RotateLeft(root);
@@ -208,28 +209,29 @@ AVLnode* AVL_Delete(AVLnode* root, char* key) {
     int balance = AVL_Balance(root);
 
     if (balance < -1 &&
-        AVL_Balance(root->left) <=
-            0) // LL situation - both root and left child are heavy on the left. We need to do a right rotation
+        AVL_Balance(root->left) <= 0) // LL situation - both root and left child are heavy on the
+                                      // left. We need to do a right rotation
     {
         return AVL_RotateRight(root);
     }
     if (balance > 1 &&
-        AVL_Balance(root->right) >=
-            0) // RR situation - root and right child are heavy on the right. We need to do a left rotation
+        AVL_Balance(root->right) >= 0) // RR situation - root and right child are heavy on the
+                                       // right. We need to do a left rotation
     {
         return AVL_RotateLeft(root);
     }
 
     if (balance < -1 &&
         AVL_Balance(root->left) >
-            0) { // LR situation - root left heavy and left child right heavy. We need to do a left rotation where left
-                 // child of root becomes left child of its right child, and then a regular right rotation to root.
+            0) { // LR situation - root left heavy and left child right heavy. We need to do a left
+                 // rotation where left child of root becomes left child of its right child, and
+                 // then a regular right rotation to root.
         root->left = AVL_RotateLeft(root->left);
         return AVL_RotateRight(root);
     }
 
-    if (balance > 1 && AVL_Balance(root->right) <
-                           0) // RL situation - root left heavy and right child left heavy. Mirroring a LR situation.
+    if (balance > 1 && AVL_Balance(root->right) < 0) // RL situation - root left heavy and right
+                                                     // child left heavy. Mirroring a LR situation.
     {
         root->right = AVL_RotateRight(root->right);
         return AVL_RotateLeft(root);
@@ -250,8 +252,8 @@ void AVL_FreeTree(AVLnode* root) {
 
 // SYMTABLE FUNCTIONS
 //  Initializes a symtable
-void Symtable_Init(Symtable* table) { // SYMTABLE CONSISTS OF A SCOPE STACK FOR LOCAL THINGS (variables only here) and
-                                      // AVL TREE FOR FUNCTIONS
+void Symtable_Init(Symtable* table) { // SYMTABLE CONSISTS OF A SCOPE STACK FOR LOCAL THINGS
+                                      // (variables only here) and AVL TREE FOR FUNCTIONS
     if (table == NULL)
         return;
 

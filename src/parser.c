@@ -9,6 +9,7 @@
  */
 
 #include "parser.h"
+#include "bottom-up-parse.h"
 #include "error.h"
 #include "scanner.h"
 #include <stdio.h>
@@ -21,11 +22,25 @@
 static Token current_token;
 
 /**
+ * @brief Pointer to the scanner instance.
+ */
+static Scanner* current_scanner = NULL;
+
+/**
  * @brief Flag to track if the @main annotation has already been encountered.
  */
 static bool main_declared = false;
 
 /* Forward declarations for recursive descent functions */
+static ERROR_CODE parse_arg(void);
+static ERROR_CODE parse_arg_more(void);
+static ERROR_CODE parse_if(void);
+static ERROR_CODE parse_while(void);
+static ERROR_CODE parse_block(void);
+static ERROR_CODE parse_command(void);
+static ERROR_CODE parse_command_more(void);
+static ERROR_CODE parse_other(void);
+static ERROR_CODE parse_other_more(void);
 static ERROR_CODE parse_funcs(void);
 static ERROR_CODE parse_fundef(void);
 static ERROR_CODE parse_main(void);
@@ -34,15 +49,17 @@ static ERROR_CODE parse_param_more(void);
 static ERROR_CODE parse_type(void);
 static ERROR_CODE parse_opt_type(void);
 static ERROR_CODE parse_funbody(void);
+static ERROR_CODE parse_value(void);
 
 /**
  * @brief Requests the next token from the lexical analyzer (scanner).
  * @details Advances the syntax analyzer by one token in the input stream.
  */
-static ERROR_CODE advance() {
-    // current_token = get_next_token(); // not implemented yet
-    // if (current_token == NULL) return error_report(ERROR_CODE, current_token.line,
-    // current_token.column); return ERR_OK;
+static ERROR_CODE advance(void) {
+    if (current_scanner == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    return get_next_token(&current_token, current_scanner);
 }
 
 /**
@@ -52,7 +69,7 @@ static ERROR_CODE advance() {
  *
  * @param[in] id The expected identifier name (e.g., "ifj26").
  *
- * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
+ * @note Returns ERROR_CODE upon mismatch.
  */
 static ERROR_CODE expect_id(const char* id) {
     if (current_token.type == TOKEN_ID && strcmp(current_token.buffer, id) == 0) {
@@ -70,7 +87,7 @@ static ERROR_CODE expect_id(const char* id) {
  * @param[in] type The expected token type from TokenTypes (e.g., TOKEN_IMPORT, TOKEN_MUL).
  *                 Keywords have their own token types, so they are checked here too.
  *
- * @note Terminates the program with exit code 2 (Syntax Error) upon mismatch.
+ * @note Returns ERROR_CODE upon mismatch.
  */
 static ERROR_CODE expect_token(TokenTypes type) {
     if (current_token.type == type) {
@@ -78,6 +95,41 @@ static ERROR_CODE expect_token(TokenTypes type) {
     } else {
         return error_report(ERR_SYNTAX, current_token.line, current_token.column);
     }
+}
+
+/**
+ * @brief Parses function call arguments.
+ * @details Grammar: ARG :: TERM ARG_MORE | e
+ */
+static ERROR_CODE parse_arg(void) {
+    if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
+        current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
+        current_token.type == TOKEN_ESCAPE_STRING) {
+        CHECK(advance());
+        CHECK(parse_arg_more());
+    }
+    // Else: epsilon
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses subsequent function arguments separated by commas.
+ * @details Grammar: ARG_MORE :: , ARG | e
+ */
+static ERROR_CODE parse_arg_more(void) {
+    if (current_token.type == TOKEN_COMMA) {
+        CHECK(advance());
+        if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
+            current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
+            current_token.type == TOKEN_ESCAPE_STRING) {
+            CHECK(advance());
+            CHECK(parse_arg_more());
+        } else {
+            return error_report(ERR_SYNTAX, current_token.line, current_token.column);
+        }
+    }
+    // Else: epsilon
+    return ERR_OK;
 }
 
 static ERROR_CODE parse_param_more(void) {
@@ -102,7 +154,7 @@ static ERROR_CODE parse_param_more(void) {
  *          `import ifj26.*`
  *          Generates a syntax error if any deviation is found.
  */
-static ERROR_CODE parse_prologue() {
+static ERROR_CODE parse_prologue(void) {
     CHECK(expect_token(TOKEN_IMPORT));
     CHECK(expect_id("ifj26"));
     CHECK(expect_token(TOKEN_DOT));
@@ -136,6 +188,32 @@ static ERROR_CODE parse_main(void) {
     return ERR_OK;
 }
 
+/**
+ * @brief Parses an if-then-else control structure.
+ * @details Grammar: IF_CON :: if expression then BLOCK else BLOCK
+ */
+static ERROR_CODE parse_if(void) {
+    CHECK(expect_token(TOKEN_IF));
+    CHECK(parse_value());
+    CHECK(expect_token(TOKEN_THEN));
+    CHECK(parse_block());
+    CHECK(expect_token(TOKEN_ELSE));
+    CHECK(parse_block());
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses a while loop control structure.
+ * @details Grammar: WHILE :: while expression do BLOCK
+ */
+static ERROR_CODE parse_while(void) {
+    CHECK(expect_token(TOKEN_WHILE));
+    CHECK(parse_value());
+    CHECK(expect_token(TOKEN_DO));
+    CHECK(parse_block());
+    return ERR_OK;
+}
+
 static ERROR_CODE parse_fundef(void) {
     CHECK(parse_main());
     CHECK(expect_token(TOKEN_DEF));
@@ -166,15 +244,96 @@ static ERROR_CODE parse_param_list(void) {
 }
 
 /**
+ * @brief Parses a block of commands.
+ * @details Grammar: BLOCK :: EOL INDENT COMMAND DEDENT
+ */
+static ERROR_CODE parse_block(void) {
+    CHECK(expect_token(TOKEN_EOL));
+    CHECK(expect_token(TOKEN_INDENT));
+    CHECK(parse_command());
+    CHECK(expect_token(TOKEN_DEDENT));
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses commands sequence.
+ * @details Grammar: COMMAND :: COMMAND_LIST COMMAND_MORE
+ */
+static ERROR_CODE parse_command(void) {
+    if (current_token.type == TOKEN_IF) {
+        CHECK(parse_if());
+    } else if (current_token.type == TOKEN_WHILE) {
+        CHECK(parse_while());
+    } else {
+        CHECK(parse_other());
+        CHECK(parse_other_more());
+    }
+    CHECK(parse_command_more());
+    return ERR_OK;
+}
+
+/**
+ * @brief Parses an expression or function call.
+ * @details Delegates expression parsing to the bottom-up precedence analyzer (PSA).
+ */
+static ERROR_CODE parse_value(void) { return expression_parse(&current_token, current_scanner); }
+
+static ERROR_CODE parse_command_more(void) {
+    if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
+        CHECK(parse_command());
+    }
+    return ERR_OK;
+}
+
+static ERROR_CODE parse_other(void) {
+    if (current_token.type == TOKEN_VAL || current_token.type == TOKEN_VAR) {
+        CHECK(advance()); // val / var
+        CHECK(expect_token(TOKEN_ID));
+        CHECK(parse_opt_type());
+        CHECK(expect_token(TOKEN_ASSIGN));
+        CHECK(parse_value());
+    } else if (current_token.type == TOKEN_RETURN) {
+        CHECK(advance());
+        // RET_VAL :: VALUE | e
+        if (current_token.type != TOKEN_SEMICOLON && current_token.type != TOKEN_EOL) {
+            CHECK(parse_value());
+        }
+    } else if (current_token.type == TOKEN_ID) {
+        CHECK(advance());
+        if (current_token.type == TOKEN_ASSIGN) { // ASSIGN :: id = VALUE
+            CHECK(advance());
+            CHECK(parse_value());
+        } else if (current_token.type == TOKEN_LPAREN) { // FUNCALL
+            CHECK(advance());
+            CHECK(parse_arg());
+            CHECK(expect_token(TOKEN_RPAREN));
+        }
+    } else {
+        CHECK(parse_value());
+    }
+    return ERR_OK;
+}
+
+static ERROR_CODE parse_other_more(void) {
+    if (current_token.type == TOKEN_SEMICOLON) {
+        CHECK(advance());
+        CHECK(parse_other());
+        CHECK(parse_other_more());
+    } else {
+        CHECK(expect_token(TOKEN_EOL));
+    }
+    return ERR_OK;
+}
+
+/**
  * @brief Parses the body of a function.
  * @details Grammar: FUNBODY :: VALUE EOL | EOL BLOCK
  */
 static ERROR_CODE parse_funbody(void) {
     if (current_token.type == TOKEN_EOL) {
-        CHECK(advance());
-        // TODO: CHECK(parse_block());
+        CHECK(parse_block());
     } else {
-        // TODO: CHECK(parse_value_or_expression());
+        CHECK(parse_value());
         CHECK(expect_token(TOKEN_EOL));
     }
     return ERR_OK;
@@ -211,6 +370,11 @@ static ERROR_CODE parse_opt_type(void) {
  * @details Grammar: FUNCS :: FUNDEF FUNCS | e
  */
 static ERROR_CODE parse_funcs(void) {
+    // Skip EOLs
+    while (current_token.type == TOKEN_EOL) {
+        CHECK(advance());
+    }
+
     // Check if the next token starts a function definition (@main or def)
     if (current_token.type == TOKEN_MAIN || current_token.type == TOKEN_DEF) {
         CHECK(parse_fundef());
@@ -222,21 +386,27 @@ static ERROR_CODE parse_funcs(void) {
 
 /**
  * @brief Entry point for the syntax analysis of the entire program.
- * @details Performs initial fetching of the first token, calls the prologue
- *          parser, and will handle subsequent top-level constructs (functions).
- *
- * @return int Returns 0 upon successful parsing of the entire program.
+ * @param[in,out] scanner Pointer to the initialized lexical analyzer.
  */
+ERROR_CODE parse_program(Scanner* scanner) {
+    if (scanner == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    current_scanner = scanner;
 
-ERROR_CODE parse_program(void) {
     CHECK(advance());
     CHECK(parse_prologue());
     CHECK(parse_funcs());
+
+    // Skip EOLs after functions
+    while (current_token.type == TOKEN_EOL) {
+        CHECK(advance());
+    }
+
     CHECK(expect_token(TOKEN_EOF));
 
     // After parsing the whole file, ensure that @main was actually declared
     if (!main_declared) {
-        // Error: Program must contain exactly one @main entry point
         return error_report(ERR_UNDEFINED, current_token.line, current_token.column);
     }
 
