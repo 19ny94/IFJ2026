@@ -11,7 +11,8 @@
 #ifndef ERROR_H
 #define ERROR_H
 
-#include "scanner.h"
+// #include "scanner.h"
+typedef struct Scanner scanner;
 #define NO_POS -1
 
 /** @brief Error codes returned as the compiler exit status. */

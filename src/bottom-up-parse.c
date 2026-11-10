@@ -8,15 +8,13 @@
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
 #include "error.h"
+#include "parser.h"
 #include "scanner.h"
 #include "stack-data.h"
 #include <stdbool.h>
 
 #define NUM_OF_TERM 9
 #define NUM_OF_RULE 7
-
-// tmp
-Token get_next_token(void);
 
 /***********************************************
  *                  RULES
@@ -288,7 +286,7 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *              PRECEDENCE SA                   *
  ************************************************/
 
-ERROR_CODE expression_parse(Token* token) {
+ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
 
     /* Creat stack, doesn't use in SA except expressions*/
     ADTStack s;
@@ -302,7 +300,7 @@ ERROR_CODE expression_parse(Token* token) {
 
         /* We ignore new_line if we inside parentheses */
         if (token->type == TOKEN_EOL && depth > 0) {
-            *token = get_next_token();
+            CHECK(get_next_token(token, scanner));
             /* Cause we inside - can continue */
             continue;
         }
@@ -349,12 +347,12 @@ ERROR_CODE expression_parse(Token* token) {
                 depth++;
             }
             marker_shift(&s, *token);
-            *token = get_next_token();
+            CHECK(get_next_token(token, scanner));
             break;
         case (M_EQ):
             depth--;
             marker_equal(&s, *token);
-            *token = get_next_token();
+            CHECK(get_next_token(token, scanner));
             break;
         case (M_REDUCE):
             if (!marker_reduce(&s)) {
