@@ -7,16 +7,15 @@
  * @date 2026-11-08
  */
 
+#ifndef AST_H
+#define AST_H
 
- #include "scanner.h"
- #define MAX_CHILDREN 64 // TODO: Possibly dynamic list for these?
+#include "scanner.h"
+#define MAX_CHILDREN 64 // TODO: Possibly dynamic list for these?
 
+typedef enum { Int_t, Double_t, String_t, Unit_t, Bool_t, UNKNOWN_t } data_t;
 
-
- typedef enum {Int_t, Double_t, String_t, Unit_t, Bool_t, UNKNOWN_t} data_t;
-
-
- typedef enum {
+typedef enum {
     AST_PROGRAM,
     AST_FUNDEF,
     AST_BLOCK,
@@ -119,9 +118,9 @@ union {
     } data;
 } ASTNode;
 
- 
- 
- ASTNode* ast_create_node(AstNodeType type, int line, int column);
- void ast_free(ASTNode* node);
- ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value);
- ASTNode* ast_MakeTree(TokenTypes op, ASTNode* left, ASTNode* right, int line, int column);
+ASTNode* ast_create_node(AstNodeType type, int line, int column);
+void ast_free(ASTNode* node);
+ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value);
+ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
+
+#endif // AST_H

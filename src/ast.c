@@ -7,14 +7,17 @@
  * @date 2026-11-08
  */
 
+#include "ast.h"
 #include <stdlib.h>
 #include <string.h>
-#include "ast.h"
 
 ASTNode* ast_create_node(AstNodeType type, int line, int column) {
-    ASTNode* node = (ASTNode*)malloc(sizeof(ASTNode));
+
+    /* We create one node, but we to ensure that all unused memory is filled with zeros
+     * We don't want to read random adress*/
+    ASTNode* node = (ASTNode*)calloc(1, sizeof(ASTNode));
     if (!node) {
-        return NULL; 
+        return NULL;
     }
 
     // Initialize the common base fields
