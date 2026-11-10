@@ -21,9 +21,9 @@ typedef enum {
     TOKEN_ID,
     TOKEN_INT_NUMBER,
     TOKEN_DOUBLE_NUMBER,
+    TOKEN_STRING_LITERAL,
     TOKEN_EOL,
     TOKEN_EOF,
-    TOKEN_ESCAPE_STRING,
     TOKEN_DOT,
 
     /* TOKENS FOR OPERATIONS */
@@ -132,6 +132,8 @@ extern const Keyword keyword_def[];
 
 /**
  * @brief scanner initialization function
+ * @param Scanner* scanner - scanner context
+ * @param FILE* file- an opened file, that we read
  */
 ERROR_CODE scanner_init(Scanner* scanner, FILE* file);
 
@@ -142,9 +144,9 @@ ERROR_CODE scanner_init(Scanner* scanner, FILE* file);
  *          otherwise token type is set to TOKEN_ID.
  *
  * @param Token *token - token read in identifier state, buffer must be null-terminated
- * @return true  - if token is a keyword
- *         false - if token is an identifier
  */
+
+void scanner_free(Scanner* scanner);
 void is_keyword(Token* token);
 
 /**

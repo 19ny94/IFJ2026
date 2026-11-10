@@ -25,7 +25,7 @@
     } while (0)
 
 const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"double", TOKEN_DOUBLE},
+    {"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE},
     {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
     {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
     {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
@@ -182,7 +182,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     string_clear(&scanner_context->buffer); // clearing dynamic buffer before using
 
     States current_state = STATE_START; // from the start state
-    char ch;
+    int ch;
     while (1) {
         ch = next_char(scanner_context); // reading next symbol in the file
         switch (current_state) {
@@ -199,6 +199,9 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             if (ch == EOF) {
                 token->type = TOKEN_EOF; // returning EOF
                 return ERR_OK;
+            }
+            if (ch == '"') {
+                current_state = STATE_STRING_QUOTE_1; 
             }
             APPEND_CHAR(scanner_context, ch); // saving the symbol
             switch (ch) {
@@ -357,7 +360,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             if (ch >= '0' && ch <= '9') {                   // if its just normal number- continue
                 APPEND_CHAR(scanner_context, ch); // and adding number to buffer
             }
-            if (ch == '_') {
+            else if (ch == '_') {
                 current_state = STATE_UNDERLINE_INT; // going to security check state
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == '.') {
@@ -546,7 +549,6 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             }
             if (ch == '"') {       // we see secong double quote
                 current_state = STATE_STRING_QUOTE_2;
-                APPEND_CHAR(scanner_context, ch);
             } else if(ch == '\\'){
                 current_state = STATE_STRING_ESCAPE;
             } else { // adding it to buffer and going to string state
@@ -557,8 +559,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_STRING:
             if (ch == '"') { // string ended
-                APPEND_CHAR(scanner_context, ch);
-                scanner_to_token(token, scanner_context, TOKEN_STRING);
+                scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
             }
             else if (ch == '\n' || ch == EOF) { // error, its a one line string. If it is an EOF, its an error too.
@@ -631,10 +632,9 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                                    // multi line string
             if (ch == '"') {       // we opened multi line string
                 current_state = STATE_STRING_MULTI;
-                APPEND_CHAR(scanner_context, ch);
             } else { // no, its an empty string
                 prev_char(scanner_context, ch);
-                scanner_to_token(token, scanner_context, TOKEN_STRING);
+                scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
             }
             break;
@@ -642,7 +642,6 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_STRING_MULTI: // we have opened a multi line string """
             if (ch == '"') {     // we are MAYBE closing it
                 current_state = STATE_STRING_MULTI_END;
-                APPEND_CHAR(scanner_context, ch); // adding symbol to buffer
             }
             else if (ch == EOF){
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
@@ -657,25 +656,25 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_STRING_MULTI_END: //""" ... " - we are here, so we can continue closing a string
                                      // or get back to start
-            APPEND_CHAR(scanner_context, ch);
             if (ch == '"') {
                 current_state = STATE_STRING_MULTI_END_2;
             } else if (ch == EOF){
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else { // getting a mistake
+                APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_STRING_MULTI;
             }
             break;
 
         case STATE_STRING_MULTI_END_2: //""" ... "" - we are here, so we can continue closing a
                                        // string or get back to start
-            APPEND_CHAR(scanner_context, ch);
             if (ch == '"') {
-                scanner_to_token(token, scanner_context, TOKEN_STRING);
+                scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
             } else if (ch == EOF){
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
+                APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_STRING_MULTI;
             }
             break;
