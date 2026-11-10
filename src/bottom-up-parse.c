@@ -105,7 +105,7 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
     /* In this and other cases, princip of work:
      * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
-        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT || item.type.token == TOKEN_DOUBLE;
+        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER || item.type.token == TOKEN_DOUBLE_NUMBER;
 
     case PSA_ADD:
         return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
@@ -172,8 +172,8 @@ bool stack_expects_unary(ADTStack* s) {
     /* The same as with non-terminals - we expect binary operators after identificators*/
     switch (top.type.token) {
     case TOKEN_ID:
-    case TOKEN_INT:
-    case TOKEN_DOUBLE:
+    case TOKEN_INT_NUMBER:
+    case TOKEN_DOUBLE_NUMBER:
     case TOKEN_RPAREN:
         return false;
 
@@ -199,8 +199,8 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
         return TERM_UNARY;
 
     case TOKEN_ID:
-    case TOKEN_INT:
-    case TOKEN_DOUBLE:
+    case TOKEN_INT_NUMBER:
+    case TOKEN_DOUBLE_NUMBER:
         return TERM_ID;
 
     case TOKEN_MUL:
