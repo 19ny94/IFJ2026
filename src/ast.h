@@ -54,6 +54,7 @@ union {
 
         // AST_BLOCK
         struct {
+            int stmt_count;
             struct astnode* statements[MAX_CHILDREN];
         } block;
 
@@ -69,14 +70,20 @@ union {
 
         // AST_IF
         struct {
+            struct astnode* condition;
+            struct astnode* then_branch;
+            struct astnode* else_branch;
         } if_stmt;
 
         // AST_WHILE
         struct {
+            struct astnode* condition;
+            struct astnode* body;
         } while_stmt;
 
         // AST_RETURN
         struct {
+            struct astnode* expr;
         } return_stmt;
 
         // AST_CALL
