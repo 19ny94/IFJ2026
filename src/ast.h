@@ -39,7 +39,7 @@ typedef struct astnode {
     data_t datatype;
 
     // TODO: fill this with THINGS!!!!!!!!
-union {
+    union {
         // AST_PROGRAM
         struct {
             struct astnode* functions[MAX_CHILDREN];

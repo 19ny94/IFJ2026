@@ -15,6 +15,14 @@
 #define SCANNER_HEADER
 #include <stdbool.h>
 
+
+#define APPEND_CHAR(scanner, ch)                                \
+    do {                                                        \
+        if(!string_append(&(scanner)->buffer, (ch))){           \
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);  \
+        }                                                       \
+    } while (0)
+
 /* For avoid cycle dependence of headers*/
 struct ADTStack;
 
@@ -95,7 +103,6 @@ typedef enum {
     STATE_MAIN_4,
     STATE_STRING,
     STATE_STRING_ESCAPE,
-    STATE_STRING_MULTI_ESCAPE,
     STATE_LESS,
     STATE_GREATER,
     STATE_SLASH,

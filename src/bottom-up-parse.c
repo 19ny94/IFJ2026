@@ -7,53 +7,51 @@
  */
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
+#include "ast.h"
 #include "error.h"
 #include "parser.h"
 #include "scanner.h"
 #include "stack-data.h"
-#include "ast.h"
 #include <stdbool.h>
 
 #define NUM_OF_TERM 9
 #define NUM_OF_RULE 7
 
-
 /***********************************************
  *                   AST                       *
  ***********************************************/
 
-/* I've created some function to make it easier to build the AST 
+/* I've created some function to make it easier to build the AST
  * Because during PSA we only use binary or unary operations,
  * and we want to create trees with corresponding degrees of the tree's angles
  */
 
-static ASTNode* ast_make_binary_tree(Token *operator, ASTNode *operand_1, ASTNode *operand_2){
-    ASTNode *children[2] = {operand_1, operand_2};
+static ASTNode* ast_make_binary_tree(Token* operator, ASTNode* operand_1, ASTNode* operand_2) {
+    ASTNode* children[2] = {operand_1, operand_2};
     ASTNode* node = ast_make_tree(AST_BINARY_OP, operator->line, operator->column, 2, children);
-    if(node == NULL){
+    if (node == NULL) {
         return NULL;
     }
     node->data.binary_op.op_type = operator->type;
     return node;
 }
-static ASTNode* ast_make_unary_tree(Token *identificator, ASTNode *operand){
+static ASTNode* ast_make_unary_tree(Token* identificator, ASTNode* operand) {
     ASTNode* node = ast_make_tree(AST_BINARY_OP, identificator->line, identificator->column, 1, &operand);
-    if(node == NULL){
+    if (node == NULL) {
         return NULL;
     }
     node->data.unary_op.op_type = identificator->type;
     return node;
 }
 
-static ASTNode* ast_psa_leaf(Token *token){
+static ASTNode* ast_psa_leaf(Token* token) {
     /* If we get identificator or literal - we can do a leaf*/
-    if(token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID){
-        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time 
+    if (token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID) {
+        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
          * So we can choose between two options */
-        if(token->type == TOKEN_ID){
+        if (token->type == TOKEN_ID) {
             return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
-        }
-        else{
+        } else {
             return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
         }
     }
@@ -149,7 +147,8 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
     /* In this and other cases, princip of work:
      * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
-        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER || item.type.token == TOKEN_DOUBLE_NUMBER;
+        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER ||
+               item.type.token == TOKEN_DOUBLE_NUMBER || item.type.token == TOKEN_STRING_LITERAL;
 
     case PSA_ADD:
         return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
@@ -218,6 +217,7 @@ bool stack_expects_unary(ADTStack* s) {
     case TOKEN_ID:
     case TOKEN_INT_NUMBER:
     case TOKEN_DOUBLE_NUMBER:
+    case TOKEN_STRING_LITERAL:
     case TOKEN_RPAREN:
         return false;
 
@@ -245,6 +245,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     case TOKEN_ID:
     case TOKEN_INT_NUMBER:
     case TOKEN_DOUBLE_NUMBER:
+    case TOKEN_STRING_LITERAL:
         return TERM_ID;
 
     case TOKEN_MUL:

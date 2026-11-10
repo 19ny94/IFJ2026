@@ -1,0 +1,2 @@
+@main def funFoo(): Unit =
+  ()
