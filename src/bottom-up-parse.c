@@ -15,7 +15,7 @@
 #include <stdbool.h>
 
 #define NUM_OF_TERM 9
-#define NUM_OF_RULE 7
+#define NUM_OF_RULE 8
 
 /***********************************************
  *                   AST                       *
@@ -94,10 +94,16 @@ static const precedence_rule precedence_rule_table[] = {
     {{PSA_ID},                    1},     // E := i
     {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
     {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
-    {{PSA_LP,  PSA_EXP, PSA_PP}, 3},      // E := (E)
+    {{PSA_LP,  PSA_EXP,  PSA_PP},  3},    // E := (E)
+    /* This rule i need for empty function body.
+     * In IFJ26 body function can't be empty, must contain () at least
+     * But at the same time, function can contain expression in every position
+     * So () is subset of expression, and there need't to make another rule in LL-gramatik
+     * Easialy i can express in by PSA*/
+    {{PSA_LP,            PSA_PP}, 2},     //E := ()
     {{PSA_UNARY_MINUS,  PSA_EXP}, 2},     // E := -E
     {{PSA_EXP, PSA_REL, PSA_EXP}, 3},     // E := E compare E
-    {{PSA_EXP, PSA_EQ, PSA_EXP}, 3},      // E := E equals E
+    {{PSA_EXP, PSA_EQ, PSA_EXP},  3},      // E := E equals E
 };
 // clang-format on
 
@@ -337,24 +343,14 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
     Init_stack(&s);
     /* Put $ on stack bottom*/
     Stack_enter(&s);
-    /* depth parametr for optional new_lines*/
-    int depth = 0;
 
     while (true) {
 
-        /* We ignore new_line if we inside parentheses */
-        if (token->type == TOKEN_EOL && depth > 0) {
-            CHECK(get_next_token(token, scanner));
-            /* Cause we inside - can continue */
-            continue;
-        }
 
         /* If we expect an unary operator - clarify that - is unary */
         if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
             token->type = TOKEN_UNARY_MINUS;
         }
-
-        ast_psa_leaf(token);
 
         /* Take first token from stack and turn it to terminal */
         Terminal stack_top = token_to_precedence_terminal(First_stack_token(&s).type.token);
@@ -390,13 +386,11 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
         switch (marker) {
         case (M_SHIFT):
             if (token->type == TOKEN_LPAREN) {
-                depth++;
             }
             marker_shift(&s, *token);
             CHECK(get_next_token(token, scanner));
             break;
         case (M_EQ):
-            depth--;
             marker_equal(&s, *token);
             CHECK(get_next_token(token, scanner));
             break;

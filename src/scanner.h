@@ -15,12 +15,11 @@
 #define SCANNER_HEADER
 #include <stdbool.h>
 
-
-#define APPEND_CHAR(scanner, ch)                                \
-    do {                                                        \
-        if(!string_append(&(scanner)->buffer, (ch))){           \
-            return error_report(ERR_INTERNAL, NO_POS, NO_POS);  \
-        }                                                       \
+#define APPEND_CHAR(scanner, ch)                                                                                       \
+    do {                                                                                                               \
+        if (!string_append(&(scanner)->buffer, (ch))) {                                                                \
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);                                                         \
+        }                                                                                                              \
     } while (0)
 
 /* For avoid cycle dependence of headers*/
@@ -138,6 +137,9 @@ typedef struct Scanner {
     struct ADTStack* indent_stack;
     /* For return several dedents we count them*/
     int dedents_num;
+    /* If we inside parentheses - we also need
+     * to control indentation*/
+    int inside_parentheses;
 } Scanner;
 
 /**

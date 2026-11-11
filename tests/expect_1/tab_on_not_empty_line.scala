@@ -1,4 +1,4 @@
 import ifj26.*
 
-    @main def Foo(): Unit =
-      ()
+	@main def Foo(): Unit =
+  ()
