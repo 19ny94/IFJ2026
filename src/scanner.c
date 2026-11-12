@@ -5,8 +5,9 @@
  *         it into a sequence of lexemes (tokens). Its operation is based on
  *         a deterministic finite automaton (DFA) that recognizes keywords,
  *         identifiers, numeric and string literals, as well as operators.
- *c
+ *
  * @author Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
+ * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-26
  */
 #include "scanner.h"
@@ -222,6 +223,7 @@ ERROR_CODE scanner_init(Scanner* scanner, FILE* file) {
     scanner->start_of_line = true;
     scanner->dedents_num = 0;
     scanner->inside_parentheses = 0;
+    scanner->ends_trailing_comma = false;
     scanner->indent_stack = malloc(sizeof(ADTStack));
     if (scanner->indent_stack == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
@@ -242,9 +244,15 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
     States current_state = STATE_START; // from the start state
     /* EOF in type char can be confused */
     int ch;
-    int whitespaces = 0; // num of white spaces from line begin
+    int whitespaces = 0;         // num of white spaces from line begin
     bool tab_start_line = false; // if line starts with tabulator
-
+    /* We handle trailing comma in one cykle:
+     * Firtly we get EOL, but as a white sign in parentheses, set end_trailing_coma as true
+     * If we get white sign - we continue in cycle
+     * And if at cycle end we get ) - success trailing comma handle
+     * Of course we can get another argument, parametr - we start loop
+     * from the start and ends_trailing_comma become false */
+    scanner_context->ends_trailing_comma = false;
     /* Send dedentation token */
     if (scanner_context->dedents_num != 0) {
         send_dedent(token, scanner_context);
@@ -259,7 +267,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             token->column = scanner_context->column; // saving the column number before reading the lexem,
 
             /* If tab on a start - set true for corresponding variable*/
-            if (ch == '\t' && scanner_context->start_of_line){
+            if (ch == '\t' && scanner_context->start_of_line) {
                 tab_start_line = true;
                 break;
             }
@@ -292,7 +300,9 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                  * Good choice: just don't send them
                  * Also in specification written that
                  * LF inside parentheses are white signs */
-                if(scanner_context->inside_parentheses > 0){
+                if (scanner_context->inside_parentheses > 0) {
+                    /* Flag that we can finish after EOL inside parentheses */
+                    scanner_context->ends_trailing_comma = true;
                     break;
                 }
 
@@ -334,7 +344,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 /* Tab on start of not empty line is lexical error according to specification
                  * Variable tab_start_line gets value "true" in begin of STATE_START
                  * At this moment scanner checked all white signs - following only symbols*/
-                if(tab_start_line){
+                if (tab_start_line) {
                     return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
                 }
 
@@ -344,10 +354,12 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                  * So if only compare with indentation stack top
                  * Early i had it in PSA, but it easier to impelement here.
                  * */
-                if (scanner_context->inside_parentheses != 0){
-                    if(whitespaces <= top_indent(scanner_context)){return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);}
+                if (scanner_context->inside_parentheses != 0) {
+                    if (whitespaces <= top_indent(scanner_context)) {
+                        return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+                    }
 
-                /* Current level(num of whitespaces) greater then previous(on a stack top)*/
+                    /* Current level(num of whitespaces) greater then previous(on a stack top)*/
                 } else if (whitespaces > top_indent(scanner_context)) {
                     /* We roll back to previous symbol */
                     prev_char(scanner_context, ch);
@@ -372,7 +384,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 }
             }
 
-               string_append(&scanner_context->buffer, ch); // saving the symbol
+            string_append(&scanner_context->buffer, ch); // saving the symbol
             switch (ch) {
             case '+':
                 scanner_to_token(token, scanner_context, TOKEN_PLUS);
@@ -396,11 +408,11 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
                 scanner_to_token(token, scanner_context, TOKEN_LPAREN);
                 return ERR_OK;
             case ')':
-                /* If we get more ) then ( - that a syntax error */
-                if (--(scanner_context->inside_parentheses) < 0) { //firstly we decrement, after it compare, if i don't mistake
-                    return error_report(ERR_SYNTAX, scanner_context->line, scanner_context->column);
-                }
                 scanner_to_token(token, scanner_context, TOKEN_RPAREN);
+                /* Decrement parentheses depth */
+                if (scanner_context->inside_parentheses > 0) {
+                    scanner_context->inside_parentheses--;
+                }
                 return ERR_OK;
             case '>':
                 current_state = STATE_GREATER;
@@ -515,7 +527,7 @@ ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == 'e' || ch == 'E') {
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_EXPONENT_START;
-            /* According to specification: Non-zero literal can't start with a zero */
+                /* According to specification: Non-zero literal can't start with a zero */
             } else if ((ch >= '0' && ch <= '9') || ch == '_') {
                 return error_report(ERR_LEXICAL, scanner_context->line,
                                     scanner_context->column); // lexical error

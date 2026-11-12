@@ -131,19 +131,21 @@ typedef struct Scanner {
     DynamicBuffer buffer;
     int line;
     int column;
-    /* there wasn't any other symbol, except whitespaces*/
+    /* there wasn't any other symbol, except whitespaces */
     bool start_of_line;
-    /* Stack for indents/dedents*/
+    /* Stack for indents/dedents */
     struct ADTStack* indent_stack;
-    /* For return several dedents we count them*/
+    /* For return several dedents we count them */
     int dedents_num;
     /* If we inside parentheses - we also need
-     * to control indentation*/
+     * to control indentation */
     int inside_parentheses;
+    /* handle trailing comma */
+    bool ends_trailing_comma;
 } Scanner;
 
 /**
- * @brief Pair of token and string that represent keyword*/
+ * @brief Pair of token and string that represent keyword */
 typedef struct {
     const char* keyword;
     TokenTypes token;

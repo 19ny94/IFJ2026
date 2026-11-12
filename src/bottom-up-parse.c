@@ -346,7 +346,6 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
 
     while (true) {
 
-
         /* If we expect an unary operator - clarify that - is unary */
         if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
             token->type = TOKEN_UNARY_MINUS;
