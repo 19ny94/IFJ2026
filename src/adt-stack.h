@@ -101,4 +101,10 @@ void Insert_precedence_marker(ADTStack* s, SData data, int pos);
  */
 int Find_first_shift(ADTStack* s);
 
+/** @brief Push ASt node as a stack element
+ *  @param ADTStack *ast_node_stack - Stack structure, which contain AST nodes
+ *  @param ASTnode* node - AST node, which we want to push on stack
+ */
+void push_node(ADTStack* ast_node_stack, struct astnode* node);
+
 #endif

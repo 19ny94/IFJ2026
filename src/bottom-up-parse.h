@@ -10,6 +10,7 @@
 #define BOTTOM_UP_PARSE_H
 
 #include "adt-stack.h"
+#include "ast.h"
 #include "error.h"
 #include "stack-data.h"
 
@@ -58,17 +59,20 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  *
  * @param token - in:  first token of the expression (already read by the parser)
  *                out: first token after the expression
+ *
+ * @param result_subtree - return AST subtree with expression as a pointer
  * @return ERR_OK     - if expression is correct
  *         ERR_SYNTAX - if expression is missing or incorrect
  */
-ERROR_CODE expression_parse(Token* token, Scanner* scanner);
+ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree);
 
 /**
  * @brief Shift marker action(routine)
- * @param s - Stack structure
+ * @param precedence stack - Stack structure for precedence SA
+ * @param ast_node_stack - Stack structure for AST build
  * @param token - Input token from scanner
  */
-void marker_shift(ADTStack* s, Token token);
+void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token);
 
 /**
  * @brief Equal marker action(routine)
@@ -81,6 +85,16 @@ void marker_equal(ADTStack* s, Token token);
  * @brief Reduce marker action(routine)
  * @param s - Stack structure
  */
-bool marker_reduce(ADTStack* s);
+bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack);
+
+/**
+ * @brief Conducts AST subtree build operation
+ *
+ * @param ADTStack *precedence_stack - Stack structure for precedence SA. Contain binary operators
+ * @param ADTStack *ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
+ * @param int rule_index - num of rule of applicated rule
+ * @param int handle_start - stack index of handle start
+ */
+void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start);
 
 #endif

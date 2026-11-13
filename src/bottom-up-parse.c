@@ -7,7 +7,6 @@
  */
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
-#include "ast.h"
 #include "error.h"
 #include "parser.h"
 #include "scanner.h"
@@ -26,34 +25,50 @@
  * and we want to create trees with corresponding degrees of the tree's angles
  */
 
-static ASTNode* ast_make_binary_tree(Token* operator, ASTNode* operand_1, ASTNode* operand_2) {
+/**
+ * @brief Create binary AST node for operators
+ *
+ * @param Token operator -> Type of operation( binary_+, bnary_-, *, / etc.)
+ * @param ASTNode* operand_1 -> node contain first operand
+ * @param ASTNode* operand_2 -> node contain second operand
+ */
+static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
-    ASTNode* node = ast_make_tree(AST_BINARY_OP, operator->line, operator->column, 2, children);
+    ASTNode* node = ast_make_tree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
     if (node == NULL) {
         return NULL;
     }
-    node->data.binary_op.op_type = operator->type;
-    return node;
-}
-static ASTNode* ast_make_unary_tree(Token* identificator, ASTNode* operand) {
-    ASTNode* node = ast_make_tree(AST_BINARY_OP, identificator->line, identificator->column, 1, &operand);
-    if (node == NULL) {
-        return NULL;
-    }
-    node->data.unary_op.op_type = identificator->type;
+    node->data.binary_op.op_type = operator;
     return node;
 }
 
+/**
+ * @brief Create unary AST node
+ *
+ * @param Token indentificator -> indentificator type
+ * @param ASTNode* operand -> node contain unary operator
+ */
+static ASTNode* ast_make_unary_tree(TokenTypes identificator, ASTNode* operator) {
+    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operator);
+    if (node == NULL) {
+        return NULL;
+    }
+    node->data.unary_op.op_type = identificator;
+    return node;
+}
+
+/**
+ * @brief Create AST leafs
+ *
+ * @param Token* token - token represent identificator
+ */
 static ASTNode* ast_psa_leaf(Token* token) {
-    /* If we get identificator or literal - we can do a leaf*/
-    if (token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID) {
-        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
-         * So we can choose between two options */
-        if (token->type == TOKEN_ID) {
-            return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
-        } else {
-            return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
-        }
+    /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
+     * So we can choose between two options */
+    if (token->type == TOKEN_ID) {
+        return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
+    } else {
+        return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
     }
     return NULL;
 }
@@ -92,19 +107,34 @@ typedef struct {
  */
 static const precedence_rule precedence_rule_table[] = {
     {{PSA_ID},                    1},     // E := i
-    {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
-    {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
-    {{PSA_LP,  PSA_EXP,  PSA_PP},  3},    // E := (E)
     /* This rule i need for empty function body.
      * In IFJ26 body function can't be empty, must contain () at least
      * But at the same time, function can contain expression in every position
      * So () is subset of expression, and there need't to make another rule in LL-gramatik
      * Easialy i can express in by PSA*/
-    {{PSA_LP,            PSA_PP}, 2},     //E := ()
+    {{PSA_LP,            PSA_PP}, 2},     // E := ()
     {{PSA_UNARY_MINUS,  PSA_EXP}, 2},     // E := -E
-    {{PSA_EXP, PSA_REL, PSA_EXP}, 3},     // E := E compare E
+    {{PSA_LP,  PSA_EXP,  PSA_PP}, 3},     // E := (E)
+    {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
+    {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
+        {{PSA_EXP, PSA_REL, PSA_EXP}, 3},      // E := E compare E
     {{PSA_EXP, PSA_EQ, PSA_EXP},  3},      // E := E equals E
 };
+
+/**
+ * @brief structure for rules to track which one is being used
+ */
+typedef enum{
+    RULE_ID,
+    RULE_UNIT,
+    RULE_UNARY,
+    RULE_PARENTHESES,
+    RULE_ADD,
+    RULE_MUL,
+    RULE_COMPARE,
+    RULE_EQUAL
+} RuleIndex;
+
 // clang-format on
 
 /**
@@ -336,23 +366,27 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *              PRECEDENCE SA                   *
  ************************************************/
 
-ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
+ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree) {
 
     /* Creat stack, doesn't use in SA except expressions*/
-    ADTStack s;
-    Init_stack(&s);
+    ADTStack precedence_stack;
+    /* Stack for AST nodes*/
+    ADTStack ast_nodes_stack;
+    Init_stack(&precedence_stack);
+    Init_stack(&ast_nodes_stack);
     /* Put $ on stack bottom*/
-    Stack_enter(&s);
+    Stack_enter(&precedence_stack);
 
+    /* Infinite cycle - we don't know when we finish*/
     while (true) {
 
         /* If we expect an unary operator - clarify that - is unary */
-        if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
+        if (token->type == TOKEN_MINUS && stack_expects_unary(&precedence_stack)) {
             token->type = TOKEN_UNARY_MINUS;
         }
 
         /* Take first token from stack and turn it to terminal */
-        Terminal stack_top = token_to_precedence_terminal(First_stack_token(&s).type.token);
+        Terminal stack_top = token_to_precedence_terminal(First_stack_token(&precedence_stack).type.token);
         /* Take input token and turn it to terminal */
         Terminal input = token_to_precedence_terminal(token->type);
 
@@ -370,8 +404,9 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
              */
 
             /* Control that: STACK[E]*/
-            if (s.stackTop == 2 && Get_stack_top(&s).symbol == S_NONTERMINAL) {
+            if (precedence_stack.stackTop == 2 && Get_stack_top(&precedence_stack).symbol == S_NONTERMINAL) {
                 /* There are no errors, ERR_OK is 0 in enum */
+                *result_subtree = Get_stack_top(&ast_nodes_stack).type.ast_tree;
                 return ERR_OK;
             }
             /* As i said, in other cases $ on stack and $ as input token isn't correct */
@@ -384,17 +419,15 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
         /* based on the received marker, it will decide what to do next */
         switch (marker) {
         case (M_SHIFT):
-            if (token->type == TOKEN_LPAREN) {
-            }
-            marker_shift(&s, *token);
+            marker_shift(&precedence_stack, &ast_nodes_stack, *token);
             CHECK(get_next_token(token, scanner));
             break;
         case (M_EQ):
-            marker_equal(&s, *token);
+            marker_equal(&precedence_stack, *token);
             CHECK(get_next_token(token, scanner));
             break;
         case (M_REDUCE):
-            if (!marker_reduce(&s)) {
+            if (!marker_reduce(&precedence_stack, &ast_nodes_stack)) {
                 return error_report(ERR_SYNTAX, token->line, token->column);
             }
             break;
@@ -402,20 +435,30 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
             return error_report(ERR_SYNTAX, token->line, token->column);
         }
     }
+    return ERR_OK;
 }
 
 /* Change last terminal, for example, a on a<
     Push next symbol*/
-void marker_shift(ADTStack* s, Token token) {
+void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token) {
 
     /* Insert shift marker after first terminal*/
     SData shift_marker;
     shift_marker.symbol = S_MARKER;
     shift_marker.type.marker = M_SHIFT;
-    Insert_precedence_marker(s, shift_marker, First_token_occur(s) + 1);
+    Insert_precedence_marker(precedence_stack, shift_marker, First_token_occur(precedence_stack) + 1);
+
+    /* If we get identificator or literal - we can do a leaf*/
+    if (token_to_precedence_terminal(token.type) == TERM_ID) {
+        /* Create leaf */
+        SData ast_node;
+        ast_node.symbol = S_ASTNODE;
+        ast_node.type.ast_tree = ast_psa_leaf(&token);
+        Push_stack(ast_node_stack, ast_node);
+    }
 
     /* Push new token on stack*/
-    Push_stack(s, Token_as_stack_elem(token));
+    Push_stack(precedence_stack, Token_as_stack_elem(token));
 }
 
 void marker_equal(ADTStack* s, Token token) {
@@ -426,14 +469,15 @@ void marker_equal(ADTStack* s, Token token) {
 /* Use of AI:
  * AI suggested how to "brute force" rules as a concept
  */
-bool marker_reduce(ADTStack* s) {
+bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) {
 
+    int rule_index = 0;
     /* Find the nearest shift marker from the stack top; it marks the
      * left boundary of the handle to be reduced.
      * In that case i start handle from first shift_marker occurancy
      * handle_start = shift_position + 1, cause shift isn't part of rules
      * I do increment here to avoid + 1 as a magic contant*/
-    int marker_position = Find_first_shift(s);
+    int marker_position = Find_first_shift(precedence_stack);
     if (marker_position < 0) {
         return false;
     }
@@ -449,14 +493,14 @@ bool marker_reduce(ADTStack* s) {
      *
      * and i can find length of handle part
      */
-    int handle_len = s->stackTop - handle_start;
+    int handle_len = precedence_stack->stackTop - handle_start;
 
     /* That cycle do "brut" matching rule and handle part
      * That possible to do "sizeof(precedence_rule_table) / sizeof(precedence_rule_table[0])"
      * instead of using magic number NUM_OF_RULE but i think that hard to read
      */
-    for (int num_of_rule = 0; num_of_rule < NUM_OF_RULE; num_of_rule++) {
-        const precedence_rule* rule = &precedence_rule_table[num_of_rule];
+    for (int rule_index = 0; rule_index < NUM_OF_RULE; rule_index++) {
+        const precedence_rule* rule = &precedence_rule_table[rule_index];
 
         /* There aren't reasons to check rules that shorter than handle part*/
         if (rule->len != handle_len) {
@@ -470,29 +514,65 @@ bool marker_reduce(ADTStack* s) {
         /* If at least one handle symbol doesn't fit to any rule - handle part doesn't belong to our
          * grammars*/
         for (int i = 0; i < rule->len; i++) {
-            if (!matches_rule_symbol(s->dataArrayStack[handle_start + i], rule->gram_arr[i])) {
+            if (!matches_rule_symbol(precedence_stack->dataArrayStack[handle_start + i], rule->gram_arr[i])) {
                 matches = false;
                 break;
             }
         }
-
         /* If we find the correct rule for handle part - as was on lectures
          * Erase all stack cells from shift marker to top and push E
          */
         if (matches) {
 
-            /* Create new elem of stack to applicate rule - expression, a.k.a E*/
+            /* Do AST build operation if it can */
+            ast_operation(precedence_stack, ast_node_stack, rule_index, handle_start);
+
+            /* Create new elem of stack to applicate rule - expression, E*/
             SData exp;
             exp.symbol = S_NONTERMINAL;
 
-            /* I always forget that stack is a array*/
-            s->stackTop = --handle_start;
+            /* Erase part of stack */
+            precedence_stack->stackTop = --handle_start;
 
-            Push_stack(s, exp);
+            Push_stack(precedence_stack, exp);
 
             return true;
         }
     }
 
     return false;
+}
+
+void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start) {
+    switch (rule_index) {
+    case RULE_UNIT: {
+        /* Create leaf with UNIT value */
+        push_node(ast_node_stack, ast_MakeLeaf(AST_UNIT, NO_POS, NO_POS, TOKEN_UNIT, ""));
+        break;
+    }
+    case RULE_UNARY: {
+        /* Pop from stack node for unary operation */
+        ASTNode* node = Get_stack_top(ast_node_stack).type.ast_tree;
+        Pop_stack(ast_node_stack);
+        /* Push unary minus node on stack */
+        push_node(ast_node_stack, ast_make_unary_tree(TOKEN_UNARY_MINUS, node));
+        break;
+    }
+    /* For all binary operations */
+    case RULE_EQUAL:
+    case RULE_COMPARE:
+    case RULE_MUL:
+    case RULE_ADD: {
+        /* Pop from stack two nodes in case binary operation */
+        ASTNode* right = Get_stack_top(ast_node_stack).type.ast_tree;
+        Pop_stack(ast_node_stack);
+        ASTNode* left = Get_stack_top(ast_node_stack).type.ast_tree;
+        Pop_stack(ast_node_stack);
+        /* Get operator from stack TODO*/
+        TokenTypes operator = precedence_stack->dataArrayStack[handle_start + 1].type.token;
+        /* New created node push into stack */
+        push_node(ast_node_stack, ast_make_binary_tree(operator, left, right));
+        break;
+    }
+    }
 }
