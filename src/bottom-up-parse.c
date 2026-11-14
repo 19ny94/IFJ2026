@@ -7,53 +7,51 @@
  */
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
+#include "ast.h"
 #include "error.h"
 #include "parser.h"
 #include "scanner.h"
 #include "stack-data.h"
-#include "ast.h"
 #include <stdbool.h>
 
 #define NUM_OF_TERM 9
-#define NUM_OF_RULE 7
-
+#define NUM_OF_RULE 8
 
 /***********************************************
  *                   AST                       *
  ***********************************************/
 
-/* I've created some function to make it easier to build the AST 
+/* I've created some function to make it easier to build the AST
  * Because during PSA we only use binary or unary operations,
  * and we want to create trees with corresponding degrees of the tree's angles
  */
 
-static ASTNode* ast_make_binary_tree(Token *operator, ASTNode *operand_1, ASTNode *operand_2){
-    ASTNode *children[2] = {operand_1, operand_2};
+static ASTNode* ast_make_binary_tree(Token* operator, ASTNode* operand_1, ASTNode* operand_2) {
+    ASTNode* children[2] = {operand_1, operand_2};
     ASTNode* node = ast_make_tree(AST_BINARY_OP, operator->line, operator->column, 2, children);
-    if(node == NULL){
+    if (node == NULL) {
         return NULL;
     }
     node->data.binary_op.op_type = operator->type;
     return node;
 }
-static ASTNode* ast_make_unary_tree(Token *identificator, ASTNode *operand){
+static ASTNode* ast_make_unary_tree(Token* identificator, ASTNode* operand) {
     ASTNode* node = ast_make_tree(AST_BINARY_OP, identificator->line, identificator->column, 1, &operand);
-    if(node == NULL){
+    if (node == NULL) {
         return NULL;
     }
     node->data.unary_op.op_type = identificator->type;
     return node;
 }
 
-static ASTNode* ast_psa_leaf(Token *token){
+static ASTNode* ast_psa_leaf(Token* token) {
     /* If we get identificator or literal - we can do a leaf*/
-    if(token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID){
-        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time 
+    if (token_to_precedence_terminal(token->type) == TERM_ID && token->type == TOKEN_ID) {
+        /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
          * So we can choose between two options */
-        if(token->type == TOKEN_ID){
+        if (token->type == TOKEN_ID) {
             return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
-        }
-        else{
+        } else {
             return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
         }
     }
@@ -96,10 +94,16 @@ static const precedence_rule precedence_rule_table[] = {
     {{PSA_ID},                    1},     // E := i
     {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
     {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
-    {{PSA_LP,  PSA_EXP, PSA_PP}, 3},      // E := (E)
+    {{PSA_LP,  PSA_EXP,  PSA_PP},  3},    // E := (E)
+    /* This rule i need for empty function body.
+     * In IFJ26 body function can't be empty, must contain () at least
+     * But at the same time, function can contain expression in every position
+     * So () is subset of expression, and there need't to make another rule in LL-gramatik
+     * Easialy i can express in by PSA*/
+    {{PSA_LP,            PSA_PP}, 2},     //E := ()
     {{PSA_UNARY_MINUS,  PSA_EXP}, 2},     // E := -E
     {{PSA_EXP, PSA_REL, PSA_EXP}, 3},     // E := E compare E
-    {{PSA_EXP, PSA_EQ, PSA_EXP}, 3},      // E := E equals E
+    {{PSA_EXP, PSA_EQ, PSA_EXP},  3},      // E := E equals E
 };
 // clang-format on
 
@@ -149,7 +153,8 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
     /* In this and other cases, princip of work:
      * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
-        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER || item.type.token == TOKEN_DOUBLE_NUMBER;
+        return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER ||
+               item.type.token == TOKEN_DOUBLE_NUMBER || item.type.token == TOKEN_STRING_LITERAL;
 
     case PSA_ADD:
         return item.type.token == TOKEN_PLUS || item.type.token == TOKEN_MINUS;
@@ -218,6 +223,7 @@ bool stack_expects_unary(ADTStack* s) {
     case TOKEN_ID:
     case TOKEN_INT_NUMBER:
     case TOKEN_DOUBLE_NUMBER:
+    case TOKEN_STRING_LITERAL:
     case TOKEN_RPAREN:
         return false;
 
@@ -245,6 +251,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
     case TOKEN_ID:
     case TOKEN_INT_NUMBER:
     case TOKEN_DOUBLE_NUMBER:
+    case TOKEN_STRING_LITERAL:
         return TERM_ID;
 
     case TOKEN_MUL:
@@ -336,24 +343,13 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
     Init_stack(&s);
     /* Put $ on stack bottom*/
     Stack_enter(&s);
-    /* depth parametr for optional new_lines*/
-    int depth = 0;
 
     while (true) {
-
-        /* We ignore new_line if we inside parentheses */
-        if (token->type == TOKEN_EOL && depth > 0) {
-            CHECK(get_next_token(token, scanner));
-            /* Cause we inside - can continue */
-            continue;
-        }
 
         /* If we expect an unary operator - clarify that - is unary */
         if (token->type == TOKEN_MINUS && stack_expects_unary(&s)) {
             token->type = TOKEN_UNARY_MINUS;
         }
-
-        ast_psa_leaf(token);
 
         /* Take first token from stack and turn it to terminal */
         Terminal stack_top = token_to_precedence_terminal(First_stack_token(&s).type.token);
@@ -389,13 +385,11 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner) {
         switch (marker) {
         case (M_SHIFT):
             if (token->type == TOKEN_LPAREN) {
-                depth++;
             }
             marker_shift(&s, *token);
             CHECK(get_next_token(token, scanner));
             break;
         case (M_EQ):
-            depth--;
             marker_equal(&s, *token);
             CHECK(get_next_token(token, scanner));
             break;

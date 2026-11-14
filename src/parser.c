@@ -104,7 +104,7 @@ static ERROR_CODE expect_token(TokenTypes type) {
 static ERROR_CODE parse_arg(void) {
     if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
         current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
-        current_token.type == TOKEN_ESCAPE_STRING) {
+        current_token.type == TOKEN_STRING_LITERAL) {
         CHECK(advance());
         CHECK(parse_arg_more());
     }
@@ -121,7 +121,7 @@ static ERROR_CODE parse_arg_more(void) {
         CHECK(advance());
         if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
             current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
-            current_token.type == TOKEN_ESCAPE_STRING) {
+            current_token.type == TOKEN_STRING_LITERAL) {
             CHECK(advance());
             CHECK(parse_arg_more());
         } else {
