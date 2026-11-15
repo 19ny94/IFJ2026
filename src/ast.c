@@ -128,7 +128,7 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
     return node;
 }
 
-ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, ASTNode** children) {
+ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children) {
     ASTNode* node = ast_create_node(type, line, column);
     if (!node) return NULL;
 
@@ -200,6 +200,7 @@ ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, 
                 node->data.while_stmt.condition = children[0];
                 node->data.while_stmt.body = children[1];
             }
+            break;
         
         case AST_RETURN:
             if (child_count > 0) node->data.return_stmt.expr = children[0];
