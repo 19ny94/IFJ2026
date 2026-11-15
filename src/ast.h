@@ -164,6 +164,6 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
  * @param count How many children
  * @param children Pointer to an array of babies 
  */
-ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode children);
+ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
 
 #endif // AST_H
