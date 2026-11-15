@@ -26,7 +26,7 @@ struct avlnode;
 struct astnode;
 
 /** Precedence relations stored as markers in the parser stack. */
-typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
+typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PrecedenceMarker;
 
 /* On the stack top there can be 3 different things
     - terminal    - a, represent token
@@ -46,7 +46,7 @@ typedef struct {
      * Idea to implement this with using union was suggested by AI */
     union {
         TokenTypes token;
-        PreTbMarkers marker;
+        PrecedenceMarker marker;
         /* We have only declared that this structure exists.
          * We will define its contents later */
         struct avlnode* scope_root;

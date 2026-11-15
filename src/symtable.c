@@ -252,7 +252,7 @@ void Symtable_Init(Symtable* table) { // SYMTABLE CONSISTS OF A SCOPE STACK FOR 
         return;
 
     table->global_tree = NULL;
-    Init_stack(&table->scope_stack);
+    init_stack(&table->scope_stack);
 }
 
 // Free it up
@@ -260,7 +260,7 @@ void Symtable_Free(Symtable* table) {
     if (table == NULL)
         return;
 
-    while (!isEmpty_stack(&(table->scope_stack))) {
+    while (!is_empty_stack(&(table->scope_stack))) {
         Symtable_LeaveBlock(table);
     }
 
@@ -277,27 +277,27 @@ void Symtable_EnterBlock(Symtable* table) {
     new_scope_data.symbol = S_SCOPE;
     new_scope_data.type.scope_root = NULL;
 
-    Push_stack(&(table->scope_stack), new_scope_data);
+    push_stack(&(table->scope_stack), new_scope_data);
 }
 
 // We are exiting the local scope
 void Symtable_LeaveBlock(Symtable* table) {
-    if (table == NULL || isEmpty_stack(&(table->scope_stack)))
+    if (table == NULL || is_empty_stack(&(table->scope_stack)))
         return;
     // Get the AVL tree root of the current scope from the top of the stack
-    SData top_data = Get_stack_top(&(table->scope_stack));
+    SData top_data = get_stack_top(&(table->scope_stack));
 
     // Free all nodes in this scope's AVL tree to prevent memory leaks
     AVL_FreeTree(top_data.type.scope_root);
 
-    Pop_stack(&(table->scope_stack));
+    pop_stack(&(table->scope_stack));
 }
 
 AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key) {
-    if (table == NULL || isEmpty_stack(&(table->scope_stack)))
+    if (table == NULL || is_empty_stack(&(table->scope_stack)))
         return NULL;
 
-    SData top_data = Get_stack_top(&(table->scope_stack));
+    SData top_data = get_stack_top(&(table->scope_stack));
 
     if (top_data.symbol != S_SCOPE)
         return NULL;
@@ -309,9 +309,9 @@ AVLnode* Symtable_Search_CurrentScope(Symtable* table, char* key) {
 AVLnode* Symtable_Search(Symtable* table, char* key) {
     if (table == NULL || key == NULL)
         return NULL;
-    for (int i = table->scope_stack.stackTop - 1; i >= 0;
-         i--) { // INITIALLY STARTS AT (..).stackTop-1 because stackTop is the empty peak of the stack
-        SData* cell = &(table->scope_stack.dataArrayStack[i]); // We go through from most nested scope to higher levels
+    for (int i = table->scope_stack.top - 1; i >= 0;
+         i--) { // INITIALLY STARTS AT (..).top-1 because top is the empty peak of the stack
+        SData* cell = &(table->scope_stack.items[i]); // We go through from most nested scope to higher levels
 
         // Making sure the cell is a scope
         if (cell->symbol == S_SCOPE && cell->type.scope_root != NULL) {
@@ -339,13 +339,12 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
 
     // Variables go into the current local scope stack
     else if (d.type == Variable_T) {
-        if (isEmpty_stack(&(table->scope_stack))) {
+        if (is_empty_stack(&(table->scope_stack))) {
             error_report(ERR_INTERNAL, NO_POS, NO_POS);
             return false; // Error: Declaring a variable outside any scope
         }
 
-        SData* top_data =
-            &(table->scope_stack.dataArrayStack[table->scope_stack.stackTop - 1]); // We need such an ugly lil thing to
+        SData* top_data = &(table->scope_stack.items[table->scope_stack.top - 1]); // We need such an ugly lil thing to
                                                                                    // directly to modify the symtable
 
         if (top_data->symbol != S_SCOPE) {
