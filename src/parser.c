@@ -9,6 +9,7 @@
  */
 
 #include "parser.h"
+#include "ast.h"
 #include "bottom-up-parse.h"
 #include "error.h"
 #include "scanner.h"
@@ -20,6 +21,9 @@
  * @brief The current token being processed, received from the lexical analyzer.
  */
 static Token current_token;
+
+// tmp, Danil gonna decide
+static ASTNode* result;
 
 /**
  * @brief Pointer to the scanner instance.
@@ -276,7 +280,7 @@ static ERROR_CODE parse_command(void) {
  * @brief Parses an expression or function call.
  * @details Delegates expression parsing to the bottom-up precedence analyzer (PSA).
  */
-static ERROR_CODE parse_value(void) { return expression_parse(&current_token, current_scanner); }
+static ERROR_CODE parse_value(void) { return expression_parse(&current_token, current_scanner, &result); }
 
 static ERROR_CODE parse_command_more(void) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
