@@ -29,14 +29,6 @@ typedef enum {
 } Terminal;
 
 /**
- * @brief Checks whether the top of the parser stack allows a unary minus.
- * @param s Stack representing the already processed part of the expression.
- * @return true if a unary minus can appear next; false if a left operand is
- *         already present.
- */
-bool stack_expects_unary(ADTStack* s);
-
-/**
  * @brief Maps a scanner token to its precedence-table terminal category.
  * @details Groups tokens with the same precedence, such as + and -.
  * @param token Token type produced by the scanner.
@@ -65,36 +57,5 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  *         ERR_SYNTAX - if expression is missing or incorrect
  */
 ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree);
-
-/**
- * @brief Shift marker action(routine)
- * @param precedence stack - Stack structure for precedence SA
- * @param ast_node_stack - Stack structure for AST build
- * @param token - Input token from scanner
- */
-void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token);
-
-/**
- * @brief Equal marker action(routine)
- * @param s - Stack structure
- * @param token - Input token from scanner
- */
-void marker_equal(ADTStack* s, Token token);
-
-/**
- * @brief Reduce marker action(routine)
- * @param s - Stack structure
- */
-bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack);
-
-/**
- * @brief Conducts AST subtree build operation
- *
- * @param ADTStack *precedence_stack - Stack structure for precedence SA. Contain binary operators
- * @param ADTStack *ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
- * @param int rule_index - num of rule of applicated rule
- * @param int handle_start - stack index of handle start
- */
-void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start);
 
 #endif

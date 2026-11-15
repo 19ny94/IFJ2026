@@ -16,6 +16,12 @@
 #define NUM_OF_TERM 9
 #define NUM_OF_RULE 8
 
+/* Declaration before use */
+static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token);
+static void marker_equal(ADTStack* precedence_stack, Token token);
+static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack);
+static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start);
+
 /***********************************************
  *                   AST                       *
  ***********************************************/
@@ -28,7 +34,7 @@
 /**
  * @brief Create binary AST node for operators
  *
- * @param Token operator -> Type of operation( binary_+, bnary_-, *, / etc.)
+ * @param TokenTypes operator -> Type of operation( binary_+, bnary_-, *, / etc.)
  * @param ASTNode* operand_1 -> node contain first operand
  * @param ASTNode* operand_2 -> node contain second operand
  */
@@ -45,15 +51,15 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
 /**
  * @brief Create unary AST node
  *
- * @param Token indentificator -> indentificator type
- * @param ASTNode* operand -> node contain unary operator
+ * @param TokenTypes operation - unary operation type
+ * @param ASTNode* operand - node contain operand
  */
-static ASTNode* ast_make_unary_tree(TokenTypes identificator, ASTNode* operator) {
-    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operator);
+static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
+    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
     if (node == NULL) {
         return NULL;
     }
-    node->data.unary_op.op_type = identificator;
+    node->data.unary_op.op_type = operation;
     return node;
 }
 
@@ -70,7 +76,6 @@ static ASTNode* ast_psa_leaf(Token* token) {
     } else {
         return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
     }
-    return NULL;
 }
 
 /***********************************************
@@ -82,7 +87,7 @@ static ASTNode* ast_psa_leaf(Token* token) {
  */
 typedef enum {
     PSA_EXP,         // E
-    PSA_ADD,         //+
+    PSA_ADD,         // +
     PSA_UNARY_MINUS, // Unary_minus
     PSA_MUL,         // *
     PSA_ID,          // i
@@ -117,7 +122,7 @@ static const precedence_rule precedence_rule_table[] = {
     {{PSA_LP,  PSA_EXP,  PSA_PP}, 3},     // E := (E)
     {{PSA_EXP, PSA_ADD, PSA_EXP}, 3},     // E := E + E
     {{PSA_EXP, PSA_MUL, PSA_EXP}, 3},     // E := E * E
-        {{PSA_EXP, PSA_REL, PSA_EXP}, 3},      // E := E compare E
+    {{PSA_EXP, PSA_REL, PSA_EXP}, 3},      // E := E compare E
     {{PSA_EXP, PSA_EQ, PSA_EXP},  3},      // E := E equals E
 };
 
@@ -220,14 +225,19 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
  *          PRECEDENCE TABLE
  ***********************************************/
 
-/** @details the function indicates, that next operator must be unary minus
+/**
+ * @brief Checks whether the top of the parser stack allows a unary minus.
+ * @details the function indicates, that next operator must be unary minus
  * In general, there are two main rules:
  *    1) As in regular math, we can use unary operator on a start of line, or bracketed expressions:
  *          for example: -1 + 2; 2 + (-1 + 3)
  *    2) In Scala expressions as "a + -b" is correct
  *
+ * @param s Stack representing the already processed part of the expression.
+ * @return true if a unary minus can appear next; false if a left operand is
+ *         already present.
  */
-bool stack_expects_unary(ADTStack* s) {
+static bool stack_expects_unary(ADTStack* s) {
     /* If stack is empty - that start of expression and we expected unary minus*/
     if (isEmpty_stack(s)) {
         return true;
@@ -438,9 +448,14 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_sub
     return ERR_OK;
 }
 
-/* Change last terminal, for example, a on a<
-    Push next symbol*/
-void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token) {
+/**
+ * @brief Shift marker action(routine)
+ * @details Change last terminal, for example, a on a<, push next symbol
+ * @param precedence stack - Stack structure for precedence SA
+ * @param ast_node_stack - Stack structure for AST build
+ * @param token - Input token from scanner
+ */
+static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token) {
 
     /* Insert shift marker after first terminal*/
     SData shift_marker;
@@ -461,17 +476,26 @@ void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token to
     Push_stack(precedence_stack, Token_as_stack_elem(token));
 }
 
-void marker_equal(ADTStack* s, Token token) {
+/**
+ * @brief Equal marker action(routine)
+ * @param ADTStack *precedence_stack - Stack structure for precedence SA
+ * @param token - Input token from scanner
+ */
+static void marker_equal(ADTStack* precedence_stack, Token token) {
     /* Just push new token on a stack*/
-    Push_stack(s, Token_as_stack_elem(token));
+    Push_stack(precedence_stack, Token_as_stack_elem(token));
 }
 
-/* Use of AI:
+/**
+ * @brief Reduce marker action
+ * @param ADTStack* precedence_stack - Stack structure for precedence SA
+ * @param ADTStack* ast_node_stack - Stack structure for AST build
+ *
+ * Use of AI:
  * AI suggested how to "brute force" rules as a concept
  */
-bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) {
+static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) {
 
-    int rule_index = 0;
     /* Find the nearest shift marker from the stack top; it marks the
      * left boundary of the handle to be reduced.
      * In that case i start handle from first shift_marker occurancy
@@ -543,7 +567,15 @@ bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) {
     return false;
 }
 
-void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start) {
+/**
+ * @brief Conducts AST subtree build operation
+ *
+ * @param ADTStack *precedence_stack - Stack structure for precedence SA. Contain binary operators
+ * @param ADTStack *ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
+ * @param int rule_index - num of rule of applicated rule
+ * @param int handle_start - stack index of handle start
+ */
+static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start) {
     switch (rule_index) {
     case RULE_UNIT: {
         /* Create leaf with UNIT value */
