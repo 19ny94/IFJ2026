@@ -30,7 +30,7 @@ static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
  * @param Scanner *scanner - scanner structure
  * @return value of indentation stack top
  */
-static int top_indent(Scanner* scanner) { return Get_stack_top(scanner->indent_stack).type.indent; }
+static int top_indent(Scanner* scanner) { return get_stack_top(scanner->indent_stack).type.indent; }
 
 /**
  * @brief Create an element of stack and push it
@@ -43,7 +43,7 @@ static void push_indent(Scanner* scanner, int level) {
     SData element;
     element.symbol = S_INDENT;
     element.type.indent = level;
-    Push_stack(scanner->indent_stack, element);
+    push_stack(scanner->indent_stack, element);
 }
 
 /**
@@ -53,10 +53,10 @@ static void push_indent(Scanner* scanner, int level) {
  * @return ERR_OK - if success
  *         ERR_LEXICAL - if error
  */
-static ERROR_CODE pop_indent(Scanner* scanner, int level) {
+static ErrorCode pop_indent(Scanner* scanner, int level) {
     while (level < top_indent(scanner)) {
         scanner->dedents_num++;
-        Pop_stack(scanner->indent_stack);
+        pop_stack(scanner->indent_stack);
     }
     if (level != top_indent(scanner)) {
         return error_report(ERR_LEXICAL, scanner->line, scanner->column);
@@ -69,7 +69,7 @@ static ERROR_CODE pop_indent(Scanner* scanner, int level) {
  * @param Token *token - token structure*
  * @param Scanner *scanner - scanner structure
  */
-static ERROR_CODE send_dedent(Token* token, Scanner* scanner) {
+static ErrorCode send_dedent(Token* token, Scanner* scanner) {
 
     if (scanner->dedents_num != 0) {
         scanner_to_token(token, scanner, TOKEN_DEDENT);
@@ -216,7 +216,7 @@ void scanner_free(Scanner* scanner) {
     }
     string_free(&scanner->buffer);
 }
-ERROR_CODE scanner_init(Scanner* scanner, FILE* file) {
+ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     scanner->file = file;
     scanner->line = 1;
     scanner->column = 1;
@@ -229,7 +229,7 @@ ERROR_CODE scanner_init(Scanner* scanner, FILE* file) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
-    Init_stack(scanner->indent_stack);
+    init_stack(scanner->indent_stack);
     /* Push start level on stack */
     push_indent(scanner, 0);
 
@@ -238,7 +238,7 @@ ERROR_CODE scanner_init(Scanner* scanner, FILE* file) {
     }
     return ERR_OK;
 }
-ERROR_CODE get_next_token(Token* token, Scanner* scanner_context) {
+ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
     string_clear(&scanner_context->buffer); // clearing dynamic buffer before using
 
     States current_state = STATE_START; // from the start state

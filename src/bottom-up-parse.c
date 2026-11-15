@@ -16,11 +16,25 @@
 #define NUM_OF_TERM 9
 #define NUM_OF_RULE 8
 
+/**
+ * @brief structure for rules to track which one is being used
+ */
+typedef enum {
+    RULE_ID,
+    RULE_UNIT,
+    RULE_UNARY,
+    RULE_PARENTHESES,
+    RULE_ADD,
+    RULE_MUL,
+    RULE_COMPARE,
+    RULE_EQUAL
+} RuleIndex;
+
 /* Declaration before use */
 static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, Token token);
 static void marker_equal(ADTStack* precedence_stack, Token token);
 static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack);
-static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start);
+static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, RuleIndex rule_index, int handle_start);
 
 /***********************************************
  *                   AST                       *
@@ -95,22 +109,22 @@ typedef enum {
     PSA_PP,          // )
     PSA_REL,         // <, <=, >=,>,
     PSA_EQ,          // ==, !=
-} Precedence_grammar;
+} PrecedenceGrammar;
 
 /**
  * @brief Right-hand side of one precedence grammar rule.
  */
 typedef struct {
-    Precedence_grammar gram_arr[3];
+    PrecedenceGrammar gram_arr[3];
     int len;
-} precedence_rule;
+} PrecedenceRule;
 
 // clang-format off
 /**
  * @brief Right-hand sides of grammar rules that reduce to E.
  * Each entry represents a production of the form E -> RHS.
  */
-static const precedence_rule precedence_rule_table[] = {
+static const PrecedenceRule precedence_rule_table[] = {
     {{PSA_ID},                    1},     // E := i
     /* This rule i need for empty function body.
      * In IFJ26 body function can't be empty, must contain () at least
@@ -125,20 +139,6 @@ static const precedence_rule precedence_rule_table[] = {
     {{PSA_EXP, PSA_REL, PSA_EXP}, 3},      // E := E compare E
     {{PSA_EXP, PSA_EQ, PSA_EXP},  3},      // E := E equals E
 };
-
-/**
- * @brief structure for rules to track which one is being used
- */
-typedef enum{
-    RULE_ID,
-    RULE_UNIT,
-    RULE_UNARY,
-    RULE_PARENTHESES,
-    RULE_ADD,
-    RULE_MUL,
-    RULE_COMPARE,
-    RULE_EQUAL
-} RuleIndex;
 
 // clang-format on
 
@@ -171,7 +171,7 @@ typedef enum{
  * @return `true` if the stack item matches the expected grammar symbol;
  *         `false` otherwise.
  */
-static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
+static bool matches_rule_symbol(SData item, PrecedenceGrammar expected) {
 
     /* As i assume - E that a non-terminal that always defines left part of rule*/
     if (expected == PSA_EXP) {
@@ -239,12 +239,12 @@ static bool matches_rule_symbol(SData item, Precedence_grammar expected) {
  */
 static bool stack_expects_unary(ADTStack* s) {
     /* If stack is empty - that start of expression and we expected unary minus*/
-    if (isEmpty_stack(s)) {
+    if (is_empty_stack(s)) {
         return true;
     }
 
     /* Let's see what stack hide*/
-    SData top = Get_stack_top(s);
+    SData top = get_stack_top(s);
 
     /* If top is non-terminal - we expect binary operator */
     if (top.symbol == S_NONTERMINAL) {
@@ -357,7 +357,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
  * Since bottom-up expression parsing is encapsulated here, there is no need
  * to expose the table globally.
  */
-static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
+static const PrecedenceMarker precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
     /*            Unary    {*, /}    {+, -}   {<, <=...} {==, !=}  i        (        )         $        */
     /*   Unary */{M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
     /*  {*, /} */{M_SHIFT, M_REDUCE, M_REDUCE, M_REDUCE, M_REDUCE, M_SHIFT, M_SHIFT, M_REDUCE, M_REDUCE},
@@ -376,16 +376,16 @@ static const PreTbMarkers precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *              PRECEDENCE SA                   *
  ************************************************/
 
-ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree) {
+ErrorCode expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree) {
 
     /* Creat stack, doesn't use in SA except expressions*/
     ADTStack precedence_stack;
     /* Stack for AST nodes*/
     ADTStack ast_nodes_stack;
-    Init_stack(&precedence_stack);
-    Init_stack(&ast_nodes_stack);
+    init_stack(&precedence_stack);
+    init_stack(&ast_nodes_stack);
     /* Put $ on stack bottom*/
-    Stack_enter(&precedence_stack);
+    stack_enter(&precedence_stack);
 
     /* Infinite cycle - we don't know when we finish*/
     while (true) {
@@ -396,7 +396,7 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_sub
         }
 
         /* Take first token from stack and turn it to terminal */
-        Terminal stack_top = token_to_precedence_terminal(First_stack_token(&precedence_stack).type.token);
+        Terminal stack_top = token_to_precedence_terminal(first_stack_token(&precedence_stack).type.token);
         /* Take input token and turn it to terminal */
         Terminal input = token_to_precedence_terminal(token->type);
 
@@ -414,9 +414,9 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_sub
              */
 
             /* Control that: STACK[E]*/
-            if (precedence_stack.stackTop == 2 && Get_stack_top(&precedence_stack).symbol == S_NONTERMINAL) {
+            if (precedence_stack.top == 2 && get_stack_top(&precedence_stack).symbol == S_NONTERMINAL) {
                 /* There are no errors, ERR_OK is 0 in enum */
-                *result_subtree = Get_stack_top(&ast_nodes_stack).type.ast_tree;
+                *result_subtree = get_stack_top(&ast_nodes_stack).type.ast_tree;
                 return ERR_OK;
             }
             /* As i said, in other cases $ on stack and $ as input token isn't correct */
@@ -424,7 +424,7 @@ ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_sub
         }
 
         /* Get marker from precedence table */
-        PreTbMarkers marker = precedence_table[stack_top][input];
+        PrecedenceMarker marker = precedence_table[stack_top][input];
 
         /* based on the received marker, it will decide what to do next */
         switch (marker) {
@@ -461,7 +461,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
     SData shift_marker;
     shift_marker.symbol = S_MARKER;
     shift_marker.type.marker = M_SHIFT;
-    Insert_precedence_marker(precedence_stack, shift_marker, First_token_occur(precedence_stack) + 1);
+    insert_precedence_marker(precedence_stack, shift_marker, first_token_occurrence(precedence_stack) + 1);
 
     /* If we get identificator or literal - we can do a leaf*/
     if (token_to_precedence_terminal(token.type) == TERM_ID) {
@@ -469,11 +469,11 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
         SData ast_node;
         ast_node.symbol = S_ASTNODE;
         ast_node.type.ast_tree = ast_psa_leaf(&token);
-        Push_stack(ast_node_stack, ast_node);
+        push_stack(ast_node_stack, ast_node);
     }
 
     /* Push new token on stack*/
-    Push_stack(precedence_stack, Token_as_stack_elem(token));
+    push_stack(precedence_stack, token_as_stack_elem(token));
 }
 
 /**
@@ -483,7 +483,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
  */
 static void marker_equal(ADTStack* precedence_stack, Token token) {
     /* Just push new token on a stack*/
-    Push_stack(precedence_stack, Token_as_stack_elem(token));
+    push_stack(precedence_stack, token_as_stack_elem(token));
 }
 
 /**
@@ -501,7 +501,7 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
      * In that case i start handle from first shift_marker occurancy
      * handle_start = shift_position + 1, cause shift isn't part of rules
      * I do increment here to avoid + 1 as a magic contant*/
-    int marker_position = Find_first_shift(precedence_stack);
+    int marker_position = find_first_shift(precedence_stack);
     if (marker_position < 0) {
         return false;
     }
@@ -517,14 +517,14 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
      *
      * and i can find length of handle part
      */
-    int handle_len = precedence_stack->stackTop - handle_start;
+    int handle_len = precedence_stack->top - handle_start;
 
     /* That cycle do "brut" matching rule and handle part
      * That possible to do "sizeof(precedence_rule_table) / sizeof(precedence_rule_table[0])"
      * instead of using magic number NUM_OF_RULE but i think that hard to read
      */
     for (int rule_index = 0; rule_index < NUM_OF_RULE; rule_index++) {
-        const precedence_rule* rule = &precedence_rule_table[rule_index];
+        const PrecedenceRule* rule = &precedence_rule_table[rule_index];
 
         /* There aren't reasons to check rules that shorter than handle part*/
         if (rule->len != handle_len) {
@@ -538,7 +538,7 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
         /* If at least one handle symbol doesn't fit to any rule - handle part doesn't belong to our
          * grammars*/
         for (int i = 0; i < rule->len; i++) {
-            if (!matches_rule_symbol(precedence_stack->dataArrayStack[handle_start + i], rule->gram_arr[i])) {
+            if (!matches_rule_symbol(precedence_stack->items[handle_start + i], rule->gram_arr[i])) {
                 matches = false;
                 break;
             }
@@ -556,9 +556,9 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
             exp.symbol = S_NONTERMINAL;
 
             /* Erase part of stack */
-            precedence_stack->stackTop = --handle_start;
+            precedence_stack->top = --handle_start;
 
-            Push_stack(precedence_stack, exp);
+            push_stack(precedence_stack, exp);
 
             return true;
         }
@@ -575,7 +575,8 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
  * @param int rule_index - num of rule of applicated rule
  * @param int handle_start - stack index of handle start
  */
-static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, int rule_index, int handle_start) {
+static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, RuleIndex rule_index,
+                          int handle_start) {
     switch (rule_index) {
     case RULE_UNIT: {
         /* Create leaf with UNIT value */
@@ -584,8 +585,8 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
     }
     case RULE_UNARY: {
         /* Pop from stack node for unary operation */
-        ASTNode* node = Get_stack_top(ast_node_stack).type.ast_tree;
-        Pop_stack(ast_node_stack);
+        ASTNode* node = get_stack_top(ast_node_stack).type.ast_tree;
+        pop_stack(ast_node_stack);
         /* Push unary minus node on stack */
         push_node(ast_node_stack, ast_make_unary_tree(TOKEN_UNARY_MINUS, node));
         break;
@@ -596,15 +597,17 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
     case RULE_MUL:
     case RULE_ADD: {
         /* Pop from stack two nodes in case binary operation */
-        ASTNode* right = Get_stack_top(ast_node_stack).type.ast_tree;
-        Pop_stack(ast_node_stack);
-        ASTNode* left = Get_stack_top(ast_node_stack).type.ast_tree;
-        Pop_stack(ast_node_stack);
+        ASTNode* right = get_stack_top(ast_node_stack).type.ast_tree;
+        pop_stack(ast_node_stack);
+        ASTNode* left = get_stack_top(ast_node_stack).type.ast_tree;
+        pop_stack(ast_node_stack);
         /* Get operator from stack TODO*/
-        TokenTypes operator = precedence_stack->dataArrayStack[handle_start + 1].type.token;
+        TokenTypes operator = precedence_stack->items[handle_start + 1].type.token;
         /* New created node push into stack */
         push_node(ast_node_stack, ast_make_binary_tree(operator, left, right));
         break;
     }
+    default:
+        break;
     }
 }

@@ -20,7 +20,7 @@
 #include "scanner.h"
 #include <stdio.h>
 
-const char* error_message(ERROR_CODE errnum) {
+const char* error_message(ErrorCode errnum) {
     switch (errnum) {
     case ERR_OK:
         return "";
@@ -47,7 +47,7 @@ const char* error_message(ERROR_CODE errnum) {
     }
 }
 
-ERROR_CODE error_report(ERROR_CODE errnum, int line, int column) {
+ErrorCode error_report(ErrorCode errnum, int line, int column) {
 
     if (line <= 0) {
         fprintf(stderr, "%s\n", error_message(errnum));

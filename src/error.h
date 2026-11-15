@@ -12,7 +12,7 @@
 #define ERROR_H
 
 // #include "scanner.h"
-typedef struct Scanner scanner;
+typedef struct Scanner scanner_context;
 #define NO_POS -1
 
 /** @brief Error codes returned as the compiler exit status. */
@@ -29,7 +29,7 @@ typedef enum {
     ERR_SEMANTIC_OTHER = 10, /* other semantic errors (illegal return, non-exhaustive match, zero range step) */
 
     ERR_INTERNAL = 99, /* internal compiler error (e.g. allocation failure) */
-} ERROR_CODE;
+} ErrorCode;
 
 /**
  * @brief return error report
@@ -37,7 +37,7 @@ typedef enum {
  *
  * @return const char - massage for print in another error function
  * */
-const char* error_message(ERROR_CODE errnum);
+const char* error_message(ErrorCode errnum);
 
 /**
  * @brief Prints the error message to stderr and returns the code.
@@ -53,6 +53,6 @@ const char* error_message(ERROR_CODE errnum);
  *
  * @return The same error code, so it can be used as `return print_return(...)`.
  */
-ERROR_CODE error_report(ERROR_CODE errnum, int line, int column);
+ErrorCode error_report(ErrorCode errnum, int line, int column);
 
 #endif /* ERROR_H */
