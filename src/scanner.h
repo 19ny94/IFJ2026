@@ -158,7 +158,7 @@ extern const Keyword keyword_def[];
  * @param Scanner* scanner - scanner context
  * @param FILE* file- an opened file, that we read
  */
-ERROR_CODE scanner_init(Scanner* scanner, FILE* file);
+ErrorCode scanner_init(Scanner* scanner, FILE* file);
 
 /**
  * @brief Decides whether the token is a keyword or an identifier
@@ -185,7 +185,7 @@ void is_keyword(Token* token);
  * @return function returns nothing, but we changing out Token inside the function or we can call
  * the error_report function from error file
  */
-ERROR_CODE get_next_token(Token* token, Scanner* scanner_context);
+ErrorCode get_next_token(Token* token, Scanner* scanner_context);
 
 /**
  * @brief Scanner destructor(free all allocated by scanner memory)

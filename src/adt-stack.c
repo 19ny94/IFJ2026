@@ -12,9 +12,9 @@
 #include "error.h"
 #include "stack-data.h"
 
-void Init_stack(ADTStack* s) { s->stackTop = 0; }
+void init_stack(ADTStack* s) { s->top = 0; }
 
-void Stack_enter(ADTStack* s) {
+void stack_enter(ADTStack* s) {
     /* Create a bottom symbol
      * In precedence SA we need pseudotoken "$" on stack bottom
      * So, if we put "TOKEN_EOF" to fun token_to_precedence_terminal, we exactly
@@ -24,43 +24,43 @@ void Stack_enter(ADTStack* s) {
     bottom.symbol = S_TERMINAL;
     bottom.type.token = TOKEN_EOF;
 
-    Push_stack(s, bottom);
+    push_stack(s, bottom);
 }
 
-void Push_stack(ADTStack* s, SData data) {
-    if (!isFull_stack(s)) {
-        s->dataArrayStack[s->stackTop] = data;
-        s->stackTop++;
+void push_stack(ADTStack* s, SData data) {
+    if (!is_full_stack(s)) {
+        s->items[s->top] = data;
+        s->top++;
     } else {
         error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 }
 
-void Insert_precedence_marker(ADTStack* s, SData data, int pos) {
-    if (isFull_stack(s) || pos < 0 || pos > s->stackTop) {
+void insert_precedence_marker(ADTStack* s, SData data, int pos) {
+    if (is_full_stack(s) || pos < 0 || pos > s->top) {
         error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
     /* Shift all elemets of stack*/
-    for (int i = s->stackTop; i > pos; i--) {
-        s->dataArrayStack[i] = s->dataArrayStack[i - 1];
+    for (int i = s->top; i > pos; i--) {
+        s->items[i] = s->items[i - 1];
     }
     /* Insert on specific position */
-    s->dataArrayStack[pos] = data;
-    s->stackTop++;
+    s->items[pos] = data;
+    s->top++;
 }
 
 /* Delete(shift) stack top*/
-void Pop_stack(ADTStack* s) {
-    if (!isEmpty_stack(s)) {
-        s->stackTop--;
+void pop_stack(ADTStack* s) {
+    if (!is_empty_stack(s)) {
+        s->top--;
     }
 }
 
 /* Find first token occurrence index*/
-int First_token_occur(ADTStack* s) {
-    for (int i = s->stackTop - 1; i >= 0; i--) {
-        if (s->dataArrayStack[i].symbol == S_TERMINAL) {
+int first_token_occurrence(ADTStack* s) {
+    for (int i = s->top - 1; i >= 0; i--) {
+        if (s->items[i].symbol == S_TERMINAL) {
             return i;
         }
     }
@@ -68,31 +68,31 @@ int First_token_occur(ADTStack* s) {
 }
 
 /* Return first token occurrence as stack cell*/
-SData First_stack_token(ADTStack* s) { return s->dataArrayStack[First_token_occur(s)]; }
+SData first_stack_token(ADTStack* s) { return s->items[first_token_occurrence(s)]; }
 
 /* Return first token occurrence as stack cell*/
-SData Get_stack_top(ADTStack* s) { return (s->dataArrayStack[s->stackTop - 1]); }
+SData get_stack_top(ADTStack* s) { return (s->items[s->top - 1]); }
 
 /* Return true if full*/
-bool isFull_stack(ADTStack* s) { return (s->stackTop >= STACK_MAX); }
+bool is_full_stack(ADTStack* s) { return (s->top >= STACK_MAX); }
 
 /* Return true if empty*/
-bool isEmpty_stack(ADTStack* s) { return (s->stackTop == 0); }
+bool is_empty_stack(ADTStack* s) { return (s->top == 0); }
 
 /* Marker function */
-void Set_terminal_as_shifted(ADTStack* s) {
-    int pos = First_token_occur(s);
+void set_terminal_as_shifted(ADTStack* s) {
+    int pos = first_token_occurrence(s);
 
-    if (pos >= 0 && !isFull_stack(s)) {
+    if (pos >= 0 && !is_full_stack(s)) {
         SData shift_marker;
         shift_marker.symbol = S_MARKER;
         shift_marker.type.marker = M_SHIFT;
-        Insert_precedence_marker(s, shift_marker, pos + 1);
+        insert_precedence_marker(s, shift_marker, pos + 1);
     }
 }
 
 /* Stack Elem from token*/
-SData Token_as_stack_elem(Token token) {
+SData token_as_stack_elem(Token token) {
 
     /* Create stack data structure */
     SData stack_data;
@@ -105,10 +105,10 @@ SData Token_as_stack_elem(Token token) {
 }
 
 /* Find first shift marker */
-int Find_first_shift(ADTStack* s) {
+int find_first_shift(ADTStack* s) {
 
-    for (int i = s->stackTop - 1; i >= 0; i--) {
-        if (s->dataArrayStack[i].symbol == S_MARKER && s->dataArrayStack[i].type.marker == M_SHIFT) {
+    for (int i = s->top - 1; i >= 0; i--) {
+        if (s->items[i].symbol == S_MARKER && s->items[i].type.marker == M_SHIFT) {
             return i;
         }
     }
@@ -121,5 +121,5 @@ void push_node(ADTStack* ast_node_stack, ASTNode* node) {
     ast_node.symbol = S_ASTNODE;
     ast_node.type.ast_tree = node;
 
-    Push_stack(ast_node_stack, ast_node);
+    push_stack(ast_node_stack, ast_node);
 }

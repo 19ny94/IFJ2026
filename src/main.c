@@ -24,7 +24,7 @@ int main(void) {
     scanner_init(&scanner, stdin);
 
     /* Parser drives the whole compilation and asks scanner for tokens */
-    ERROR_CODE result = parse_program(&scanner);
+    ErrorCode result = parse_program(&scanner);
 
     /* Free scanner allocated memory*/
     scanner_free(&scanner);
