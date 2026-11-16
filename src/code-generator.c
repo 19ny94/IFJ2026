@@ -17,7 +17,7 @@ static void print_binary_op(ASTNode *node);
 static void print_literals(ASTNode *node);
 static void print_string_literal(ASTNode *node);
 
-ERROR_CODE code_generator(ASTNode* node){
+ErrorCode code_generator(ASTNode* node){
     if(node == NULL){
 	return ERR_OK;
     }
