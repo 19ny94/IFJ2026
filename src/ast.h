@@ -39,7 +39,7 @@ typedef struct astnode {
     data_t datatype;
 
     // TODO: fill this with THINGS!!!!!!!!
-union {
+    union {
         // AST_PROGRAM
         struct {
             int function_count;

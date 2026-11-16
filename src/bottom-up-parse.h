@@ -10,6 +10,7 @@
 #define BOTTOM_UP_PARSE_H
 
 #include "adt-stack.h"
+#include "ast.h"
 #include "error.h"
 #include "stack-data.h"
 
@@ -26,14 +27,6 @@ typedef enum {
     TERM_DL,     /* pseudotoken $, can be interpredt as a
                   * init stack value or end of token flow */
 } Terminal;
-
-/**
- * @brief Checks whether the top of the parser stack allows a unary minus.
- * @param s Stack representing the already processed part of the expression.
- * @return true if a unary minus can appear next; false if a left operand is
- *         already present.
- */
-bool stack_expects_unary(ADTStack* s);
 
 /**
  * @brief Maps a scanner token to its precedence-table terminal category.
@@ -58,29 +51,11 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  *
  * @param token - in:  first token of the expression (already read by the parser)
  *                out: first token after the expression
+ *
+ * @param result_subtree - return AST subtree with expression as a pointer
  * @return ERR_OK     - if expression is correct
  *         ERR_SYNTAX - if expression is missing or incorrect
  */
-ERROR_CODE expression_parse(Token* token, Scanner* scanner);
-
-/**
- * @brief Shift marker action(routine)
- * @param s - Stack structure
- * @param token - Input token from scanner
- */
-void marker_shift(ADTStack* s, Token token);
-
-/**
- * @brief Equal marker action(routine)
- * @param s - Stack structure
- * @param token - Input token from scanner
- */
-void marker_equal(ADTStack* s, Token token);
-
-/**
- * @brief Reduce marker action(routine)
- * @param s - Stack structure
- */
-bool marker_reduce(ADTStack* s);
+ERROR_CODE expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree);
 
 #endif

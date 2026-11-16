@@ -113,10 +113,10 @@ void ast_free(ASTNode* node) {
     free(node);
 }
 
-
-ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value){
+ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value) {
     ASTNode* node = ast_create_node(type, line, column);
-    if (!node) return NULL;
+    if (!node)
+        return NULL;
 
     if (type == AST_LITERAL) {
         node->data.literal.literal_type = lit_type;
@@ -130,7 +130,8 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
 
 ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children) {
     ASTNode* node = ast_create_node(type, line, column);
-    if (!node) return NULL;
+    if (!node)
+        return NULL;
 
     /**
      *  Alright guys we've done, we've packed up our vans

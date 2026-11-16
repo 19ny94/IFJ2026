@@ -8,6 +8,7 @@
  */
 
 #include "adt-stack.h"
+#include "ast.h"
 #include "error.h"
 #include "stack-data.h"
 
@@ -113,4 +114,12 @@ int Find_first_shift(ADTStack* s) {
     }
 
     return -1;
+}
+
+void push_node(ADTStack* ast_node_stack, ASTNode* node) {
+    SData ast_node;
+    ast_node.symbol = S_ASTNODE;
+    ast_node.type.ast_tree = node;
+
+    Push_stack(ast_node_stack, ast_node);
 }

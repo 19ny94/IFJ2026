@@ -23,6 +23,8 @@
    Pointer to incomplete type is enough here and avoids include cycle. */
 struct avlnode;
 
+struct astnode;
+
 /** Precedence relations stored as markers in the parser stack. */
 typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
 
@@ -33,7 +35,7 @@ typedef enum { M_SHIFT, M_REDUCE, M_EQ, M_X } PreTbMarkers;
     - scope       - scope for symtable
     - indent      - int number of whitespaces for indent handle
    */
-typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE, S_INDENT } SymType;
+typedef enum { S_TERMINAL, S_NONTERMINAL, S_MARKER, S_SCOPE, S_INDENT, S_ASTNODE } SymType;
 
 /* One stack cell can hold three different kinds of symbols */
 typedef struct {
@@ -50,6 +52,8 @@ typedef struct {
         struct avlnode* scope_root;
         /* num of whitespaces*/
         int indent;
+        /* AST tree structure */
+        struct astnode* ast_tree;
     } type;
 } SData;
 
