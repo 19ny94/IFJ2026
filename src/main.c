@@ -23,8 +23,11 @@ int main(void) {
     /* Source program comes from stdin, e.g. ./ifj26 < program.scala */
     scanner_init(&scanner, stdin);
 
+    /* AST inicialization */
+    ASTNode* node = NULL;
+
     /* Parser drives the whole compilation and asks scanner for tokens */
-    ErrorCode result = parse_program(&scanner);
+    ErrorCode result = parse_program(&scanner, &node);
 
     /* Free scanner allocated memory*/
     scanner_free(&scanner);

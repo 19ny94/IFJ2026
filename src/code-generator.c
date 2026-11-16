@@ -16,13 +16,13 @@
 static void print_binary_op(ASTNode* node);
 static void print_literals(ASTNode* node);
 static void print_string_literal(ASTNode* node);
-static void print_fundef(ASTNode *node);
-static void print_funcall(ASTNode *node);
-static void print_unary(ASTNode * node);
+static void print_fundef(ASTNode* node);
+static void print_funcall(ASTNode* node);
+static void print_unary(ASTNode* node);
 
-ErrorCode code_generator(ASTNode* node){
-    if(node == NULL){
-	return ERR_OK;
+ErrorCode code_generator(ASTNode* node) {
+    if (node == NULL) {
+        return ERR_OK;
     }
 
     switch (node->type) {
@@ -68,7 +68,8 @@ static void print_binary_op(ASTNode* node) {
     case (TOKEN_PLUS):
         if (node->datatype == String_t) {
             /* All literals and variables we put on stack top (it's easy further to work with them)
-             * Due to absence instruction for stack concatenation - we need temporary variables for intermediate result */
+             * Due to absence instruction for stack concatenation - we need temporary variables for intermediate result
+             */
             printf("POPS GF@concat_op$2\n");
             printf("POPS GF@concat_op$1\n");
             printf("CONCAT GF@concat_tmp$1 GF@concat_op$1 GF@concat_op$2\n");
@@ -167,33 +168,33 @@ void print_header(void) {
     printf("DEFVAR GF@concat_op$2\n");
 }
 
-static void print_fundef(ASTNode *node){
-        printf("LABEL %s\n", node->data.fundef.name);
-        /* enter instruction */
-        printf("CREATEFRAME\n");
-        printf("PUSHFRAME\n");
-        /* pop params from stack 
-         * use something like analogue of stdcall */
-        for(int param = 0; param < node->data.fundef.param_count; param++){
-            printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
-            printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
-        }
-        code_generator(node->data.fundef.body);
-        printf("POPFRAME\n");
-        printf("RETURN\n");
+static void print_fundef(ASTNode* node) {
+    printf("LABEL %s\n", node->data.fundef.name);
+    /* enter instruction */
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n");
+    /* pop params from stack
+     * use something like analogue of stdcall */
+    for (int param = 0; param < node->data.fundef.param_count; param++) {
+        printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
+        printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
+    }
+    code_generator(node->data.fundef.body);
+    printf("POPFRAME\n");
+    printf("RETURN\n");
 }
 
-static void print_funcall(ASTNode *node){
-     for(int arg = node->data.call.arg_count; arg >= 0; arg--){
+static void print_funcall(ASTNode* node) {
+    for (int arg = node->data.call.arg_count; arg >= 0; arg--) {
         /* we put all arguments on stack, so that enough to push them all */
         code_generator(node->data.call.args[arg]);
     }
     printf("CALL %s\n", node->data.call.func_name);
 }
 
-static void print_unary(ASTNode * node){
+static void print_unary(ASTNode* node) {
     /* Logical NOTS return bool type - can't be used here
-     * To change variables sign: substruct it from 0 
+     * To change variables sign: substruct it from 0
      * Firstly we put 0 on stack*/
     if (node->data.unary_op.operand->datatype == Int_t) {
         printf("PUSHS int@0\n");

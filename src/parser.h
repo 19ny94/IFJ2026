@@ -1,6 +1,7 @@
 #ifndef PARSER_H
 #define PARSER_H
 
+#include "ast.h"
 #include "error.h"
 #include "scanner.h"
 
@@ -17,6 +18,6 @@
  * @brief main parsing function, all the others are incapsulated
  * @details parses whole input file
  */
-ErrorCode parse_program(Scanner* scanner);
+ErrorCode parse_program(Scanner* scanner, ASTNode** node);
 
 #endif
