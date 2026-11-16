@@ -35,22 +35,24 @@ static bool main_declared = false;
 /* Forward declarations for recursive descent functions */
 static ErrorCode parse_arg(void);
 static ErrorCode parse_arg_more(void);
-static ErrorCode parse_if(ASTNode* node);
-static ErrorCode parse_while(ASTNode* node);
-static ErrorCode parse_block(ASTNode* node);
-static ErrorCode parse_command(ASTNode* node);
-static ErrorCode parse_command_more(ASTNode* node);
-static ErrorCode parse_other(ASTNode* node);
-static ErrorCode parse_other_more(ASTNode* node);
-static ErrorCode parse_funcs(ASTNode* node);
-static ErrorCode parse_fundef(ASTNode* node);
+static ErrorCode parse_if(ASTNode** node);
+static ErrorCode parse_while(ASTNode** node);
+static ErrorCode parse_block(ASTNode** node);
+static ErrorCode parse_command(ASTNode** node);
+static ErrorCode parse_command_more(ASTNode** node);
+static ErrorCode parse_other(ASTNode** node);
+static ErrorCode parse_other_more(ASTNode** node);
+static ErrorCode parse_funcs(ASTNode** node);
+static ErrorCode parse_fundef(ASTNode** node);
 static ErrorCode parse_main(void);
-static ErrorCode parse_param_list(ASTNode* node);
-static ErrorCode parse_param_more(void);
+static ErrorCode parse_param_list(ASTNode** node);
+static ErrorCode parse_param_more(ASTNode** node);
 static ErrorCode parse_type(void);
-static ErrorCode parse_opt_type(void);
-static ErrorCode parse_funbody(ASTNode* node);
-static ErrorCode parse_value(ASTNode* node);
+static ErrorCode parse_opt_type(ASTNode *node);
+static ErrorCode parse_funbody(ASTNode** node);
+static ErrorCode parse_value(ASTNode** node);
+static data_t token_to_ast_type_convert(Token *token);
+static ErrorCode param_node(ASTNode *node);
 
 /**
  * @brief Requests the next token from the lexical analyzer (scanner).
@@ -133,15 +135,12 @@ static ErrorCode parse_arg_more(void) {
     return ERR_OK;
 }
 
-static ErrorCode parse_param_more(void) {
+static ErrorCode parse_param_more(ASTNode **node) {
     if (current_token.type == TOKEN_COMMA) {
         CHECK(advance());
         if (current_token.type == TOKEN_ID) {
-            CHECK(advance());
-            CHECK(expect_token(TOKEN_COLON));
-            CHECK(parse_type());
-            CHECK(parse_param_more());
-        } else {
+            CHECK(param_node(*node));
+            } else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
     }
@@ -193,7 +192,7 @@ static ErrorCode parse_main(void) {
  * @brief Parses an if-then-else control structure.
  * @details Grammar: IF_CON :: if expression then BLOCK else BLOCK
  */
-static ErrorCode parse_if(ASTNode* node) {
+static ErrorCode parse_if(ASTNode** node) {
     CHECK(expect_token(TOKEN_IF));
     CHECK(parse_value(node));
     CHECK(expect_token(TOKEN_THEN));
@@ -207,7 +206,7 @@ static ErrorCode parse_if(ASTNode* node) {
  * @brief Parses a while loop control structure.
  * @details Grammar: WHILE :: while expression do BLOCK
  */
-static ErrorCode parse_while(ASTNode* node) {
+static ErrorCode parse_while(ASTNode** node) {
     CHECK(expect_token(TOKEN_WHILE));
     CHECK(parse_value(node));
     CHECK(expect_token(TOKEN_DO));
@@ -215,16 +214,22 @@ static ErrorCode parse_while(ASTNode* node) {
     return ERR_OK;
 }
 
-static ErrorCode parse_fundef(ASTNode* node) {
+static ErrorCode parse_fundef(ASTNode** node) {
+
+    /* Create fundef AST node */
+    ASTNode *fundef = ast_create_node(AST_FUNDEF, current_token.line, current_token.column);
+
     CHECK(parse_main());
     CHECK(expect_token(TOKEN_DEF));
+    fundef->data.fundef.name = strdup(current_token.buffer);
     CHECK(expect_token(TOKEN_ID)); // Function name
     CHECK(expect_token(TOKEN_LPAREN));
-    CHECK(parse_param_list(node));
+    CHECK(parse_param_list(&fundef));
     CHECK(expect_token(TOKEN_RPAREN));
-    CHECK(parse_opt_type());
+    fundef->datatype = UNKNOWN_t;
+    CHECK(parse_opt_type(fundef));
     CHECK(expect_token(TOKEN_ASSIGN)); // '='
-    CHECK(parse_funbody(node));
+    CHECK(parse_funbody(&fundef->data.fundef.body));
 
     return ERR_OK;
 }
@@ -233,16 +238,9 @@ static ErrorCode parse_fundef(ASTNode* node) {
  * @brief Parses function parameters.
  * @details Grammar: PARAM :: e | id : TYPE PARAM_MORE
  */
-static ErrorCode parse_param_list(ASTNode* node) {
+static ErrorCode parse_param_list(ASTNode** node) {
     if (current_token.type == TOKEN_ID) {
-        node->data.fundef.params[node->data.fundef.param_count] = ast_MakeLeaf(
-            AST_IDENTIFIER, current_token.line, current_token.column, current_token.type, current_token.buffer);
-        CHECK(advance()); // Parameter identifier
-        CHECK(expect_token(TOKEN_COLON));
-        node->data.fundef.params[node->data.fundef.param_count]->datatype = current_token.type;
-        CHECK(parse_type());
-        node->data.fundef.param_count++;
-        CHECK(parse_param_more());
+        CHECK(param_node(*node));
     }
     // Else: epsilon
     return ERR_OK;
@@ -252,7 +250,7 @@ static ErrorCode parse_param_list(ASTNode* node) {
  * @brief Parses a block of commands.
  * @details Grammar: BLOCK :: EOL INDENT COMMAND DEDENT
  */
-static ErrorCode parse_block(ASTNode* node) {
+static ErrorCode parse_block(ASTNode** node) {
     CHECK(expect_token(TOKEN_EOL));
     CHECK(expect_token(TOKEN_INDENT));
     CHECK(parse_command(node));
@@ -264,7 +262,7 @@ static ErrorCode parse_block(ASTNode* node) {
  * @brief Parses commands sequence.
  * @details Grammar: COMMAND :: COMMAND_LIST COMMAND_MORE
  */
-static ErrorCode parse_command(ASTNode* node) {
+static ErrorCode parse_command(ASTNode** node) {
     if (current_token.type == TOKEN_IF) {
         CHECK(parse_if(node));
     } else if (current_token.type == TOKEN_WHILE) {
@@ -281,20 +279,20 @@ static ErrorCode parse_command(ASTNode* node) {
  * @brief Parses an expression or function call.
  * @details Delegates expression parsing to the bottom-up precedence analyzer (PSA).
  */
-static ErrorCode parse_value(ASTNode* node) { return expression_parse(&current_token, current_scanner, &node); }
+static ErrorCode parse_value(ASTNode** node) { return expression_parse(&current_token, current_scanner, node); }
 
-static ErrorCode parse_command_more(ASTNode* node) {
+static ErrorCode parse_command_more(ASTNode** node) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
         CHECK(parse_command(node));
     }
     return ERR_OK;
 }
 
-static ErrorCode parse_other(ASTNode* node) {
+static ErrorCode parse_other(ASTNode** node) {
     if (current_token.type == TOKEN_VAL || current_token.type == TOKEN_VAR) {
         CHECK(advance()); // val / var
         CHECK(expect_token(TOKEN_ID));
-        CHECK(parse_opt_type());
+        CHECK(parse_opt_type(*node));
         CHECK(expect_token(TOKEN_ASSIGN));
         CHECK(parse_value(node));
     } else if (current_token.type == TOKEN_RETURN) {
@@ -319,7 +317,7 @@ static ErrorCode parse_other(ASTNode* node) {
     return ERR_OK;
 }
 
-static ErrorCode parse_other_more(ASTNode* node) {
+static ErrorCode parse_other_more(ASTNode** node) {
     if (current_token.type == TOKEN_SEMICOLON) {
         CHECK(advance());
         CHECK(parse_other(node));
@@ -334,7 +332,7 @@ static ErrorCode parse_other_more(ASTNode* node) {
  * @brief Parses the body of a function.
  * @details Grammar: FUNBODY :: VALUE EOL | EOL BLOCK
  */
-static ErrorCode parse_funbody(ASTNode* node) {
+static ErrorCode parse_funbody(ASTNode** node) {
     if (current_token.type == TOKEN_EOL) {
         CHECK(parse_block(node));
     } else {
@@ -361,9 +359,10 @@ static ErrorCode parse_type(void) {
  * @brief Parses an optional return type annotation.
  * @details Grammar: OPT_TYPE :: : TYPE | e
  */
-static ErrorCode parse_opt_type(void) {
+static ErrorCode parse_opt_type(ASTNode *node) {
     if (current_token.type == TOKEN_COLON) {
         CHECK(advance());
+        node->datatype = token_to_ast_type_convert(&current_token);
         CHECK(parse_type());
     }
     // Else: epsilon (type inferred)
@@ -374,7 +373,7 @@ static ErrorCode parse_opt_type(void) {
  * @brief Parses the list of function definitions.
  * @details Grammar: FUNCS :: FUNDEF FUNCS | e
  */
-static ErrorCode parse_funcs(ASTNode* node) {
+static ErrorCode parse_funcs(ASTNode** node) {
     // Skip EOLs
     while (current_token.type == TOKEN_EOL) {
         CHECK(advance());
@@ -391,7 +390,7 @@ static ErrorCode parse_funcs(ASTNode* node) {
 
 /**
  * @brief Entry point for the syntax analysis of the entire program.
- * @param[in,out] scanner Pointer to the initialized lexical analyzer.
+ * @param[in,out] scanner Pointer to the initialized lexical analyzer;
  */
 ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
     if (scanner == NULL) {
@@ -401,7 +400,7 @@ ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
 
     CHECK(advance());
     CHECK(parse_prologue());
-    CHECK(parse_funcs(*node));
+    CHECK(parse_funcs(node));
 
     // Skip EOLs after functions
     while (current_token.type == TOKEN_EOL) {
@@ -415,5 +414,27 @@ ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
         return error_report(ERR_UNDEFINED, current_token.line, current_token.column);
     }
 
+    return ERR_OK;
+}
+
+static data_t token_to_ast_type_convert(Token *token){
+    switch(token->type){
+        case(TOKEN_INT): return Int_t; break;
+        case(TOKEN_STRING): return String_t; break;
+        case(TOKEN_DOUBLE): return Double_t; break;
+        case(TOKEN_UNIT): return Unit_t; break;
+        default: return UNKNOWN_t;break;
+    }
+}
+
+static ErrorCode param_node(ASTNode *node){
+             node->data.fundef.params[node->data.fundef.param_count] =
+                ast_MakeLeaf(AST_IDENTIFIER, current_token.line, current_token.column, current_token.type, current_token.buffer);
+            CHECK(advance());
+            CHECK(expect_token(TOKEN_COLON));
+            node->data.fundef.params[node->data.fundef.param_count]->datatype = token_to_ast_type_convert(&current_token);
+            CHECK(parse_type());
+            node->data.fundef.param_count++;
+            CHECK(parse_param_more(&node));
     return ERR_OK;
 }
