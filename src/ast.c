@@ -25,12 +25,13 @@ ASTNode* ast_create_node(AstNodeType type, int line, int column) {
     node->line = line;
     node->column = column;
     node->datatype = UNKNOWN_t;
-    
+
     return node;
 }
 
 void ast_free_children(int count, ASTNode** children) {
-    if (!children) return;
+    if (!children)
+        return;
     for (int i = 0; i < count && i < MAX_CHILDREN; i++) {
         if (children[i] != NULL) {
             ast_free(children[i]);
@@ -43,71 +44,71 @@ void ast_free(ASTNode* node) {
         return;
     }
 
-    //Wahoo
+    // Wahoo
     switch (node->type) {
-        case AST_PROGRAM:
-            ast_free_children(node->data.program.function_count, node->data.program.functions);
-            break;
+    case AST_PROGRAM:
+        ast_free_children(node->data.program.function_count, node->data.program.functions);
+        break;
 
-        case AST_FUNDEF:
-            free(node->data.fundef.name);
-            ast_free_children(node->data.fundef.param_count, node->data.fundef.params);
-            ast_free(node->data.fundef.body);
-            break;
+    case AST_FUNDEF:
+        free(node->data.fundef.name);
+        ast_free_children(node->data.fundef.param_count, node->data.fundef.params);
+        ast_free(node->data.fundef.body);
+        break;
 
-        case AST_BLOCK:
-            ast_free_children(node->data.block.stmt_count, node->data.block.statements);
-            break;
+    case AST_BLOCK:
+        ast_free_children(node->data.block.stmt_count, node->data.block.statements);
+        break;
 
-        case AST_VAR:
-            free(node->data.var_decl.name);
-            ast_free(node->data.var_decl.init_val);
-            break;
+    case AST_VAR:
+        free(node->data.var_decl.name);
+        ast_free(node->data.var_decl.init_val);
+        break;
 
-        case AST_ASSIGN:
-            free(node->data.assign.name);
-            ast_free(node->data.assign.body);
-            break;
+    case AST_ASSIGN:
+        free(node->data.assign.name);
+        ast_free(node->data.assign.body);
+        break;
 
-        case AST_IF:
-            ast_free(node->data.if_stmt.condition);
-            ast_free(node->data.if_stmt.then_branch);
-            ast_free(node->data.if_stmt.else_branch);
-            break;
+    case AST_IF:
+        ast_free(node->data.if_stmt.condition);
+        ast_free(node->data.if_stmt.then_branch);
+        ast_free(node->data.if_stmt.else_branch);
+        break;
 
-        case AST_WHILE:
-            ast_free(node->data.while_stmt.condition);
-            ast_free(node->data.while_stmt.body);
-            break;
+    case AST_WHILE:
+        ast_free(node->data.while_stmt.condition);
+        ast_free(node->data.while_stmt.body);
+        break;
 
-        case AST_RETURN:
-            ast_free(node->data.return_stmt.expr);
-            break;
+    case AST_RETURN:
+        ast_free(node->data.return_stmt.expr);
+        break;
 
-        case AST_CALL:
-            free(node->data.call.func_name);
-            ast_free_children(node->data.call.arg_count, node->data.call.args);
-            break;
+    case AST_CALL:
+        free(node->data.call.func_name);
+        ast_free_children(node->data.call.arg_count, node->data.call.args);
+        break;
 
-        case AST_BINARY_OP:
-            ast_free(node->data.binary_op.operand1);
-            ast_free(node->data.binary_op.operand2);
-            break;
+    case AST_BINARY_OP:
+        ast_free(node->data.binary_op.operand1);
+        ast_free(node->data.binary_op.operand2);
+        break;
 
-        case AST_UNARY_OP:
-            ast_free(node->data.unary_op.operand);
-            break;
+    case AST_UNARY_OP:
+        ast_free(node->data.unary_op.operand);
+        break;
 
-        case AST_LITERAL:
-            free(node->data.literal.value_buffer);
-            break;
+    case AST_LITERAL:
+        free(node->data.literal.value_buffer);
+        break;
 
-        case AST_IDENTIFIER:
-            free(node->data.identifier.name);
-            break;
+    case AST_IDENTIFIER:
+        free(node->data.identifier.name);
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 
     free(node);
@@ -135,88 +136,88 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
 
     /**
      *  Alright guys we've done, we've packed up our vans
-     */ 
+     */
     switch (type) {
-        case AST_PROGRAM:
-            node->data.program.function_count = 0;
-            for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
-                node->data.program.functions[i] = children[i];
-                node->data.program.function_count++;
-            }
-            break;
+    case AST_PROGRAM:
+        node->data.program.function_count = 0;
+        for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
+            node->data.program.functions[i] = children[i];
+            node->data.program.function_count++;
+        }
+        break;
 
+    case AST_FUNDEF:
+        node->data.fundef.param_count = 0;
+        for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
+            node->data.fundef.params[i] = children[i];
+            node->data.fundef.param_count++;
+        }
+        break;
 
-        case AST_FUNDEF:
-            node->data.fundef.param_count = 0;
-            for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
-                node->data.fundef.params[i] = children[i];
-                node->data.fundef.param_count++;
-            }
-            break;
+    case AST_BLOCK:
+        node->data.block.stmt_count = 0;
+        for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
+            node->data.block.statements[i] = children[i];
+            node->data.block.stmt_count++;
+        }
+        break;
 
-        
-        case AST_BLOCK:
-            node->data.block.stmt_count = 0;
-            for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
-                node->data.block.statements[i] = children[i];
-                node->data.block.stmt_count++;
-            }
-            break;
+    case AST_CALL:
+        node->data.call.arg_count = 0;
+        for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
+            node->data.call.args[i] = children[i];
+            node->data.call.arg_count++;
+        }
+        break;
 
-        case AST_CALL:
-            node->data.call.arg_count = 0;
-            for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
-                node->data.call.args[i] = children[i];
-                node->data.call.arg_count++;
-            }
-            break;
+    case AST_BINARY_OP:
+        if (child_count >= 2) {
+            node->data.binary_op.operand1 = children[0];
+            node->data.binary_op.operand2 = children[1];
+        }
+        break;
 
-        case AST_BINARY_OP:
-            if (child_count >= 2) {
-                node->data.binary_op.operand1 = children[0];
-                node->data.binary_op.operand2 = children[1];
-            }
-            break;
+    case AST_UNARY_OP:
+        if (child_count >= 1) {
+            node->data.unary_op.operand = children[0];
+        }
+        break;
 
-        case AST_UNARY_OP:
-            if (child_count >= 1) {
-                node->data.unary_op.operand = children[0];
-            }
-            break;
-        
-        case AST_IF:
-            if (child_count > 2){
-                node->data.if_stmt.condition = children[0];
-                node->data.if_stmt.then_branch = children[1];
-                node->data.if_stmt.else_branch = children[2];
-            }
-            else if (child_count > 1){
-                node->data.if_stmt.condition = children[0];
-                node->data.if_stmt.then_branch = children[1];
-            }
-            break;
+    case AST_IF:
+        if (child_count > 2) {
+            node->data.if_stmt.condition = children[0];
+            node->data.if_stmt.then_branch = children[1];
+            node->data.if_stmt.else_branch = children[2];
+        } else if (child_count > 1) {
+            node->data.if_stmt.condition = children[0];
+            node->data.if_stmt.then_branch = children[1];
+        }
+        break;
 
-        case AST_WHILE:
-            if (child_count > 1) {
-                node->data.while_stmt.condition = children[0];
-                node->data.while_stmt.body = children[1];
-            }
-            break;
-        
-        case AST_RETURN:
-            if (child_count > 0) node->data.return_stmt.expr = children[0];
-            break;
+    case AST_WHILE:
+        if (child_count > 1) {
+            node->data.while_stmt.condition = children[0];
+            node->data.while_stmt.body = children[1];
+        }
+        break;
 
-        case AST_VAR:
-            if (child_count > 0) node->data.var_decl.init_val = children[0];
-            break;
+    case AST_RETURN:
+        if (child_count > 0)
+            node->data.return_stmt.expr = children[0];
+        break;
 
-        case AST_ASSIGN:
-            if (child_count > 0) node->data.assign.body = children[0];
-            break;
-        
-        default:
-            break;
+    case AST_VAR:
+        if (child_count > 0)
+            node->data.var_decl.init_val = children[0];
+        break;
+
+    case AST_ASSIGN:
+        if (child_count > 0)
+            node->data.assign.body = children[0];
+        break;
+
+    default:
+        break;
     }
 
     return node;

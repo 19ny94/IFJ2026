@@ -128,7 +128,7 @@ typedef struct astnode {
 /**
  * @brief Creates an ast node
  * @param type What type of semantically important data we are working with
- * @param line Where is it (line) 
+ * @param line Where is it (line)
  * @param column Where is it (column)
  */
 ASTNode* ast_create_node(AstNodeType type, int line, int column);
@@ -136,7 +136,7 @@ ASTNode* ast_create_node(AstNodeType type, int line, int column);
 /**
  * @brief Helper function for ast_tree to deal with nodes that have children (Parameters in functions)
  * @param count How many children
- * @param children Pointer to an array of babies 
+ * @param children Pointer to an array of babies
  */
 void ast_free_children(int count, ASTNode** children);
 
@@ -149,20 +149,21 @@ void ast_free(ASTNode* node);
 /**
  * @brief Creates an ast node for childless nodes
  * @param type What type of semantically important data we are working with
- * @param line Where is it (line) 
+ * @param line Where is it (line)
  * @param column Where is it (column)
  * @param lit_type Used for literals, it's to determine what type of token we're working with from scanner level
- * @param value It gets the raw text data to turn it into something appropriate depending on lit_type for literals, and just the name for identifiers
+ * @param value It gets the raw text data to turn it into something appropriate depending on lit_type for literals, and
+ * just the name for identifiers
  */
 ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value);
 
 /**
  * @brief Creates an ast node for childful nodes
  * @param type What type of semantically important data we are working with
- * @param line Where is it (line) 
+ * @param line Where is it (line)
  * @param column Where is it (column)
  * @param count How many children
- * @param children Pointer to an array of babies 
+ * @param children Pointer to an array of babies
  */
 ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
 

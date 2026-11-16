@@ -40,7 +40,7 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
  */
 static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
-    ASTNode* node = ast_make_tree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
+    ASTNode* node = ast_MakeTree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
     if (node == NULL) {
         return NULL;
     }
@@ -55,7 +55,7 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
  * @param ASTNode* operand - node contain operand
  */
 static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
-    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
+    ASTNode* node = ast_MakeTree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
     if (node == NULL) {
         return NULL;
     }

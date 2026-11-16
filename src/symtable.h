@@ -13,7 +13,7 @@
 #include "adt-stack.h" // for Scope Stack
 #include <stdbool.h>
 #define PARAM_MAX 2000
-#include "ast.h" // for the datatype 
+#include "ast.h" // for the datatype
 
 typedef enum { Function_T, Variable_T } what_type_t;
 
