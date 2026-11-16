@@ -1,7 +1,7 @@
 /**
  * @file adt-stack.h
  * @brief Stack abstruct data type for syntax automata
- * @detail Implementaion of basic stack functions (IAL references)
+ * @details Implementaion of basic stack functions (IAL references)
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-09

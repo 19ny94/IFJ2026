@@ -1,7 +1,7 @@
 /**
  * @file stack-data.h
  * @brief Cell stack data definition
- * @detail Stack can store three different
+ * @details Stack can store three different
  * types of symbols (terminal, nonterminal, and marker)
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
