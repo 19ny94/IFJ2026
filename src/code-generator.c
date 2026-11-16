@@ -18,6 +18,10 @@ static void print_literals(ASTNode *node);
 static void print_string_literal(ASTNode *node);
 
 ERROR_CODE code_generator(ASTNode* node){
+    if(node == NULL){
+	return ERR_OK;
+    }
+
     switch(node->type){
 	case(AST_LITERAL):
 	    print_literals(node);
@@ -34,7 +38,17 @@ ERROR_CODE code_generator(ASTNode* node){
 	    break;
 	case(AST_UNARY_OP):
 		code_generator(node->data.unary_op.operand);
-		printf("NOTS\n");
+		/* Logical NOTS return bool type - can't be used here
+		 * To change variables sign: substruct it from 0 */
+		if(node->data.unary_op.operand->datatype == Int_t){
+		    printf("PUSHS int@0\n");
+		} else {
+		    printf("PUSHS float@0x0p+0");
+		}
+		printf("SUBS\n");
+	case(AST_UNIT):
+	    printf("PUSHS nil@nil");
+	break;
 	default:
 	break;
     }
@@ -52,9 +66,11 @@ static void print_binary_op(ASTNode *node){
 		    break;
 		case(TOKEN_PLUS):
 		    if(node->datatype == String_t){
-			printf("DEFVAR TF@concat_tmp");
-			printf("CONCAT TF@concat_tmp %s %s", code_generator(node->data.binary_op.operand1), code_generator(node->data.binary_op.operand2));
-		    } else{
+			printf("POPS GF@concat_op$2\n");
+			printf("POPS GF@concat_op$1\n");
+			printf("CONCAT GF@concat_tmp$1 GF@concat_op$1 GF@concat_op$2\n");
+			printf("PUSHS GF@concat_tmp$1\n");
+		    } else {
 			printf("ADDS\n");
 		    }
 		    break;
@@ -104,10 +120,13 @@ static void print_literals(ASTNode *node){
 		    printf("PUSHS int@%s\n", node->data.literal.value_buffer);
 		    break;
 		case(TOKEN_STRING_LITERAL):
+		    printf("PUSHS string@");
 		    print_string_literal(node);
 		    break;
 		case(TOKEN_DOUBLE_NUMBER):
-		    printf("PUSHS float@%s\n", node->data.literal.value_buffer);
+		    /* According to specification - float numbers must be print by %a 
+		     * strtod makes conversion from char* to double, where it finish i don't care - NULL */
+		    printf("PUSHS float@%a\n", strtod(node->data.literal.value_buffer, NULL));
 		    break;
 		default:
 		break;
@@ -133,4 +152,15 @@ static void print_string_literal(ASTNode *node){
 	}
     }
     printf("\n");
+}
+
+void print_header(void){
+
+	/* .IFJcode26 must be in every compilied program */
+	printf(".IFJcode26\n");
+	/* For concatenation we need extra temporary for intermediate result 
+	 * I created shared variables for every concatenation in program */
+	printf("DEFVAR GF@concat_tmp$1\n");
+	printf("DEFVAR GF@concat_op$1\n");
+	printf("DEFVAR GF@concat_op$2\n");
 }
