@@ -137,22 +137,32 @@ static void print_literals(ASTNode* node) {
 }
 
 static void print_string_literal(ASTNode* node) {
-    for (unsigned int i = 0; i < strlen(node->data.literal.value_buffer); i++) {
-        if (node->data.literal.value_buffer[i] == ' ') {
-            printf("\\032");
-        } else if (node->data.literal.value_buffer[i] == '\n') {
-            printf("\\010");
-        } else if (node->data.literal.value_buffer[i] == '\t') {
-            printf("\\009");
-        } else if (node->data.literal.value_buffer[i] == '\r') {
-            printf("\\013");
-        } else if (node->data.literal.value_buffer[i] == '\\') {
-            printf("\\092");
-        } else if (node->data.literal.value_buffer[i] == '#') {
-            printf("\\035");
-        } else {
-            printf("%c", node->data.literal.value_buffer[i]);
+    size_t counter = 0;
+    while(node->data.literal.value_buffer[counter] != '\0') {
+        switch (node->data.literal.value_buffer[counter]){
+            case ' ':
+                printf("\\032");
+                break;
+            case '\n':
+                printf("\\010");
+                break;
+            case '\t':
+                printf("\\009");
+                break;
+            case '\r':
+                printf("\\013");
+                break;
+            case '\\':
+                printf("\\092");
+                break;
+            case '#':
+                printf("\\035");
+                break;
+            default:
+                printf("%c", node->data.literal.value_buffer[counter]);
+                break;
         }
+        counter++;
     }
     printf("\n");
 }
@@ -184,7 +194,7 @@ static void print_fundef(ASTNode *node){
 }
 
 static void print_funcall(ASTNode *node){
-     for(int arg = node->data.call.arg_count; arg >= 0; arg--){
+     for(int arg = node->data.call.arg_count - 1; arg >= 0; arg--){
         /* we put all arguments on stack, so that enough to push them all */
         code_generator(node->data.call.args[arg]);
     }
