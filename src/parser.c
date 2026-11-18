@@ -42,11 +42,11 @@ static ErrorCode parse_command(ASTNode** node);
 static ErrorCode parse_command_more(ASTNode** node);
 static ErrorCode parse_other(ASTNode** node);
 static ErrorCode parse_other_more(ASTNode** node);
-static ErrorCode parse_funcs(ASTNode** node);
+static ErrorCode parse_funcs(ASTNode* node);
 static ErrorCode parse_fundef(ASTNode** node);
 static ErrorCode parse_main(void);
 static ErrorCode parse_param_list(ASTNode** node);
-static ErrorCode parse_param_more(ASTNode** node);
+static ErrorCode parse_param_more(ASTNode* node);
 static ErrorCode parse_type(void);
 static ErrorCode parse_opt_type(ASTNode* node);
 static ErrorCode parse_funbody(ASTNode** node);
@@ -135,11 +135,11 @@ static ErrorCode parse_arg_more(void) {
     return ERR_OK;
 }
 
-static ErrorCode parse_param_more(ASTNode** node) {
+static ErrorCode parse_param_more(ASTNode* node) {
     if (current_token.type == TOKEN_COMMA) {
         CHECK(advance());
         if (current_token.type == TOKEN_ID) {
-            CHECK(param_node(*node));
+            CHECK(param_node(node));
         } else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
@@ -315,29 +315,58 @@ static ErrorCode parse_command_more(ASTNode** node) {
 }
 
 static ErrorCode parse_other(ASTNode** node) {
+
     if (current_token.type == TOKEN_VAL || current_token.type == TOKEN_VAR) {
+        /* Create node for variable declaretion */
+        ASTNode* var = ast_create_node(AST_VAR, current_token.line, current_token.column);
         CHECK(advance()); // val / var
+        /* Pass name of var */
+        var->data.var_decl.name = strdup(current_token.buffer);
         CHECK(expect_token(TOKEN_ID));
-        CHECK(parse_opt_type(*node));
+        /* Fill it with a type of varible(or don't) */
+        CHECK(parse_opt_type(var));
         CHECK(expect_token(TOKEN_ASSIGN));
-        CHECK(parse_value(node));
+        /* Fill it with value of variable */
+        CHECK(parse_value(&var->data.var_decl.init_val));
+        /* Pass a pointer */
+        *node = var;
+
     } else if (current_token.type == TOKEN_RETURN) {
+        /* Create node for return */
+        ASTNode* return_node = ast_create_node(AST_RETURN, current_token.line, current_token.column);
         CHECK(advance());
         // RET_VAL :: VALUE | e
         if (current_token.type != TOKEN_SEMICOLON && current_token.type != TOKEN_EOL) {
-            CHECK(parse_value(node));
+            /* Fill it with returning expression */
+            CHECK(parse_value(&return_node->data.return_stmt.expr));
         }
     } else if (current_token.type == TOKEN_ID) {
+
+        /* At this moment we can't surely say what we assign(value or funcall)
+         * So just save name and use it later */
+        char* tmp_name_saver = strdup(current_token.buffer);
         CHECK(advance());
         if (current_token.type == TOKEN_ASSIGN) { // ASSIGN :: id = VALUE
+            /* Create node for assign*/
+            ASTNode* assign = ast_create_node(AST_ASSIGN, current_token.line, current_token.column);
+            /* Fill it with variable name (left part of assignment) */
+            assign->data.assign.name = tmp_name_saver;
             CHECK(advance());
-            CHECK(parse_value(node));
+            CHECK(parse_value(&assign->data.assign.body));
         } else if (current_token.type == TOKEN_LPAREN) { // FUNCALL
+            /* Create node for assign*/
+            ASTNode* funcall = ast_create_node(AST_CALL, current_token.line, current_token.column);
+            /* Fill it with variable name (left part of assignment) */
+            funcall->data.call.func_name = tmp_name_saver;
             CHECK(advance());
             CHECK(parse_arg());
             CHECK(expect_token(TOKEN_RPAREN));
+        } else {
+            /* Free allocated memory if it wasn't use */
+            free(tmp_name_saver);
         }
     } else {
+
         CHECK(parse_value(node));
     }
     return ERR_OK;
@@ -399,7 +428,7 @@ static ErrorCode parse_opt_type(ASTNode* node) {
  * @brief Parses the list of function definitions.
  * @details Grammar: FUNCS :: FUNDEF FUNCS | e
  */
-static ErrorCode parse_funcs(ASTNode** node) {
+static ErrorCode parse_funcs(ASTNode* node) {
     // Skip EOLs
     while (current_token.type == TOKEN_EOL) {
         CHECK(advance());
@@ -407,7 +436,8 @@ static ErrorCode parse_funcs(ASTNode** node) {
 
     // Check if the next token starts a function definition (@main or def)
     if (current_token.type == TOKEN_MAIN || current_token.type == TOKEN_DEF) {
-        CHECK(parse_fundef(node));
+        CHECK(parse_fundef(&node->data.program.functions[node->data.program.function_count]));
+        node->data.program.function_count++;
         CHECK(parse_funcs(node));
     }
     // Else: epsilon (end of function list)
@@ -430,8 +460,7 @@ ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
     CHECK(advance());
     CHECK(parse_prologue());
     /* Storage function nodes and incerement their count */
-    CHECK(parse_funcs(&program->data.program.functions[program->data.program.function_count]));
-    program->data.program.function_count++;
+    CHECK(parse_funcs(program));
 
     // Skip EOLs after functions
     while (current_token.type == TOKEN_EOL) {
@@ -444,6 +473,8 @@ ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
     if (!main_declared) {
         return error_report(ERR_UNDEFINED, current_token.line, current_token.column);
     }
+
+    *node = program;
 
     return ERR_OK;
 }
@@ -474,8 +505,8 @@ static ErrorCode param_node(ASTNode* node) {
     CHECK(advance());
     CHECK(expect_token(TOKEN_COLON));
     node->data.fundef.params[node->data.fundef.param_count]->datatype = token_to_ast_type_convert(&current_token);
-    CHECK(parse_type());
     node->data.fundef.param_count++;
-    CHECK(parse_param_more(&node));
+    CHECK(parse_type());
+    CHECK(parse_param_more(node));
     return ERR_OK;
 }
