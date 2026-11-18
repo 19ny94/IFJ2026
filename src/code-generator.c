@@ -19,6 +19,7 @@ static void print_string_literal(ASTNode* node);
 static void print_fundef(ASTNode *node);
 static void print_funcall(ASTNode *node);
 static void print_unary(ASTNode * node);
+static void print_program(ASTNode* node);
 
 ErrorCode code_generator(ASTNode* node){
     if(node == NULL){
@@ -50,6 +51,9 @@ ErrorCode code_generator(ASTNode* node){
         break;
     case (AST_CALL):
         print_funcall(node);
+        break;
+    case (AST_PROGRAM):
+        print_program(node);
         break;
     default:
         break;
@@ -139,28 +143,12 @@ static void print_literals(ASTNode* node) {
 static void print_string_literal(ASTNode* node) {
     size_t counter = 0;
     while(node->data.literal.value_buffer[counter] != '\0') {
-        switch (node->data.literal.value_buffer[counter]){
-            case ' ':
-                printf("\\032");
-                break;
-            case '\n':
-                printf("\\010");
-                break;
-            case '\t':
-                printf("\\009");
-                break;
-            case '\r':
-                printf("\\013");
-                break;
-            case '\\':
-                printf("\\092");
-                break;
-            case '#':
-                printf("\\035");
-                break;
-            default:
-                printf("%c", node->data.literal.value_buffer[counter]);
-                break;
+        unsigned char c = (unsigned char)node->data.literal.value_buffer[counter];
+        if (c <= 32 || c == 35 || c == 92) {
+            printf("\\%03d", c);
+        }
+        else {
+            printf("%c", c);
         }
         counter++;
     }
@@ -182,9 +170,9 @@ static void print_fundef(ASTNode *node){
         /* enter instruction */
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        /* pop params from stack 
+        /* pop params from stack from end to bottom
          * use something like analogue of stdcall */
-        for(int param = 0; param < node->data.fundef.param_count; param++){
+        for(int param = node->data.fundef.param_count - 1; param >= 0 ; param--){
             printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
             printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
         }
@@ -194,11 +182,16 @@ static void print_fundef(ASTNode *node){
 }
 
 static void print_funcall(ASTNode *node){
-     for(int arg = node->data.call.arg_count - 1; arg >= 0; arg--){
-        /* we put all arguments on stack, so that enough to push them all */
+     for(int arg = 0; arg < node->data.call.arg_count; arg++){
+        /* we put all arguments on stack from left to right, so that enough to push them all */
         code_generator(node->data.call.args[arg]);
     }
     printf("CALL %s\n", node->data.call.func_name);
+}
+
+static int get_label_id(void){ //Generates a unique integer identifier for assembly labels to prevent name collisions in control flow structures (if, while)
+    static int label_counter = 0;
+    return label_counter++;
 }
 
 static void print_unary(ASTNode * node){
@@ -215,4 +208,33 @@ static void print_unary(ASTNode * node){
 
     /* 0 - operand on stack top*/
     printf("SUBS\n");
+}
+/**
+ * @brief Generates complete IFJcode26 program from AST root
+ * @details Emits program header, initial jump to @main entry point, 
+ *          all defined functions, and the entry point initialization wrapper.
+ * @param node Pointer to AST_PROGRAM node
+*/
+static void print_program(ASTNode* node){
+    print_header(); // Print mandatory prologue and shared global helper variables
+    const char* main_func_name = "main";
+    for (int i = 0; i < node->data.program.function_count; i++) { //we are looking for a main function
+        ASTNode* func = node->data.program.functions[i];
+        if (func != NULL && func->data.fundef.is_main) { //we have found the main
+            main_func_name = func->data.fundef.name; //copying the name of our main function
+            break; //leaving the for loop
+        }
+    }
+    printf("JUMP $$main_start\n"); //from the start jump to main function
+    for (int i = 0; i < node->data.program.function_count; i++) { //genering every function
+        code_generator(node->data.program.functions[i]);
+    }
+
+    /* Entry point wrapper: prepares base frame and calls @main function */
+    printf("LABEL $$main_start\n");
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n");
+	printf("CALL %s\n", main_func_name);
+    printf("POPFRAME\n");
+    printf("CLEARS\n");
 }

@@ -52,6 +52,7 @@ typedef struct astnode {
             int param_count;
             struct astnode* params[MAX_CHILDREN];
             struct astnode* body;
+            bool is_main;
         } fundef;
 
         // AST_BLOCK
