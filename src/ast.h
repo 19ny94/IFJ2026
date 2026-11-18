@@ -167,4 +167,23 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
  */
 ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
 
+/* AI use:
+ * AI was used to create macro-frame based on terailed description */
+
+/* Macro to control child array capacity */
+#define CHECK_CAPACITY(count)                                                                                          \
+    do {                                                                                                               \
+        if ((count) >= MAX_CHILDREN) {                                                                                 \
+            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
+        }                                                                                                              \
+    } while (0)
+
+/* Macro to control NULL */
+#define CHECK_NULL(ptr)                                                                                                \
+    do {                                                                                                               \
+        if ((ptr) == NULL) {                                                                                           \
+            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
+        }                                                                                                              \
+    } while (0)
+
 #endif // AST_H

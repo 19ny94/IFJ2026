@@ -77,12 +77,7 @@ static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
     return node;
 }
 
-/**
- * @brief Create AST leafs
- *
- * @param Token* token - token represent identificator
- */
-static ASTNode* ast_psa_leaf(Token* token) {
+ASTNode* ast_psa_leaf(Token* token) {
     /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
      * So we can choose between two options */
     if (token->type == TOKEN_ID) {

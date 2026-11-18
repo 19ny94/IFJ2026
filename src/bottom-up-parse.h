@@ -58,4 +58,12 @@ Terminal token_to_precedence_terminal(TokenTypes token);
  */
 ErrorCode expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree);
 
+/**
+ * @brief Create AST leafs
+ * @param Token* token - token represent identificator
+ * @return Leaf with type IDENTIFIER - if token type is TOKEN_ID
+ *         Leaf with type LITERAL    - if token is any literal type
+ */
+ASTNode* ast_psa_leaf(Token* token);
+
 #endif

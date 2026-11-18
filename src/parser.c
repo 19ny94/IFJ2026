@@ -33,15 +33,15 @@ static Scanner* current_scanner = NULL;
 static bool main_declared = false;
 
 /* Forward declarations for recursive descent functions */
-static ErrorCode parse_arg(void);
-static ErrorCode parse_arg_more(void);
+static ErrorCode parse_arg(ASTNode* node);
+static ErrorCode parse_arg_more(ASTNode* node);
 static ErrorCode parse_if(ASTNode** node);
 static ErrorCode parse_while(ASTNode** node);
 static ErrorCode parse_block(ASTNode** node);
-static ErrorCode parse_command(ASTNode** node);
-static ErrorCode parse_command_more(ASTNode** node);
+static ErrorCode parse_command(ASTNode* node);
+static ErrorCode parse_command_more(ASTNode* node);
 static ErrorCode parse_other(ASTNode** node);
-static ErrorCode parse_other_more(ASTNode** node);
+static ErrorCode parse_other_more(ASTNode* node);
 static ErrorCode parse_funcs(ASTNode* node);
 static ErrorCode parse_fundef(ASTNode** node);
 static ErrorCode parse_main(void);
@@ -53,6 +53,7 @@ static ErrorCode parse_funbody(ASTNode** node);
 static ErrorCode parse_value(ASTNode** node);
 static data_t token_to_ast_type_convert(Token* token);
 static ErrorCode param_node(ASTNode* node);
+static ErrorCode arg_node(ASTNode* node);
 
 /**
  * @brief Requests the next token from the lexical analyzer (scanner).
@@ -104,12 +105,10 @@ static ErrorCode expect_token(TokenTypes type) {
  * @brief Parses function call arguments.
  * @details Grammar: ARG :: TERM ARG_MORE | e
  */
-static ErrorCode parse_arg(void) {
+static ErrorCode parse_arg(ASTNode* node) {
     if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
-        current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
-        current_token.type == TOKEN_STRING_LITERAL) {
-        CHECK(advance());
-        CHECK(parse_arg_more());
+        current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING_LITERAL) {
+        CHECK(arg_node(node));
     }
     // Else: epsilon
     return ERR_OK;
@@ -119,14 +118,12 @@ static ErrorCode parse_arg(void) {
  * @brief Parses subsequent function arguments separated by commas.
  * @details Grammar: ARG_MORE :: , ARG | e
  */
-static ErrorCode parse_arg_more(void) {
+static ErrorCode parse_arg_more(ASTNode* node) {
     if (current_token.type == TOKEN_COMMA) {
         CHECK(advance());
         if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
-            current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING ||
-            current_token.type == TOKEN_STRING_LITERAL) {
-            CHECK(advance());
-            CHECK(parse_arg_more());
+            current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING_LITERAL) {
+            CHECK(arg_node(node));
         } else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
@@ -269,13 +266,12 @@ static ErrorCode parse_param_list(ASTNode** node) {
  * @details Grammar: BLOCK :: EOL INDENT COMMAND DEDENT
  */
 static ErrorCode parse_block(ASTNode** node) {
-
     /* Create node for blocks */
     ASTNode* block = ast_create_node(AST_BLOCK, current_token.line, current_token.column);
     CHECK(expect_token(TOKEN_EOL));
     CHECK(expect_token(TOKEN_INDENT));
     /* Storage command and increment their count */
-    CHECK(parse_command(&block->data.block.statements[block->data.block.stmt_count++]));
+    CHECK(parse_command(block));
     CHECK(expect_token(TOKEN_DEDENT));
 
     /* Pass a pointer */
@@ -287,14 +283,22 @@ static ErrorCode parse_block(ASTNode** node) {
  * @brief Parses commands sequence.
  * @details Grammar: COMMAND :: COMMAND_LIST COMMAND_MORE
  */
-static ErrorCode parse_command(ASTNode** node) {
+static ErrorCode parse_command(ASTNode* node) {
 
     if (current_token.type == TOKEN_IF) {
-        CHECK(parse_if(node));
+        /* Fill command with if statement */
+        CHECK(parse_if(&node->data.block.statements[node->data.block.stmt_count]));
+        node->data.block.stmt_count++;
     } else if (current_token.type == TOKEN_WHILE) {
-        CHECK(parse_while(node));
+        /* Fill command with while statement */
+        CHECK(parse_while(&node->data.block.statements[node->data.block.stmt_count]));
+        node->data.block.stmt_count++;
     } else {
-        CHECK(parse_other(node));
+        /* Fill command with other statements */
+        CHECK(parse_other(&node->data.block.statements[node->data.block.stmt_count]));
+        /* After one command we immediately call next - without
+         * incerementation next call rewrite first commnd*/
+        node->data.block.stmt_count++;
         CHECK(parse_other_more(node));
     }
     CHECK(parse_command_more(node));
@@ -307,7 +311,7 @@ static ErrorCode parse_command(ASTNode** node) {
  */
 static ErrorCode parse_value(ASTNode** node) { return expression_parse(&current_token, current_scanner, node); }
 
-static ErrorCode parse_command_more(ASTNode** node) {
+static ErrorCode parse_command_more(ASTNode* node) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
         CHECK(parse_command(node));
     }
@@ -340,27 +344,37 @@ static ErrorCode parse_other(ASTNode** node) {
             /* Fill it with returning expression */
             CHECK(parse_value(&return_node->data.return_stmt.expr));
         }
+        /* Pass a pointer */
+        *node = return_node;
     } else if (current_token.type == TOKEN_ID) {
-
         /* At this moment we can't surely say what we assign(value or funcall)
          * So just save name and use it later */
         char* tmp_name_saver = strdup(current_token.buffer);
+        /* Save also token position, because at the moment when we can decide with way we go
+         * we read next token */
+        int token_pos_saver_line = current_token.line;
+        int token_pos_saver_column = current_token.column;
         CHECK(advance());
         if (current_token.type == TOKEN_ASSIGN) { // ASSIGN :: id = VALUE
             /* Create node for assign*/
-            ASTNode* assign = ast_create_node(AST_ASSIGN, current_token.line, current_token.column);
+            ASTNode* assign = ast_create_node(AST_ASSIGN, token_pos_saver_line, token_pos_saver_column);
             /* Fill it with variable name (left part of assignment) */
             assign->data.assign.name = tmp_name_saver;
             CHECK(advance());
             CHECK(parse_value(&assign->data.assign.body));
+            /* Pass a pointer */
+            *node = assign;
         } else if (current_token.type == TOKEN_LPAREN) { // FUNCALL
             /* Create node for assign*/
-            ASTNode* funcall = ast_create_node(AST_CALL, current_token.line, current_token.column);
+            ASTNode* funcall = ast_create_node(AST_CALL, token_pos_saver_line, token_pos_saver_column);
             /* Fill it with variable name (left part of assignment) */
             funcall->data.call.func_name = tmp_name_saver;
             CHECK(advance());
-            CHECK(parse_arg());
+            /* Fill funcall node with arguments nodes */
+            CHECK(parse_arg(funcall));
             CHECK(expect_token(TOKEN_RPAREN));
+            /* Pass a pointer */
+            *node = funcall;
         } else {
             /* Free allocated memory if it wasn't use */
             free(tmp_name_saver);
@@ -372,10 +386,12 @@ static ErrorCode parse_other(ASTNode** node) {
     return ERR_OK;
 }
 
-static ErrorCode parse_other_more(ASTNode** node) {
+static ErrorCode parse_other_more(ASTNode* node) {
     if (current_token.type == TOKEN_SEMICOLON) {
         CHECK(advance());
-        CHECK(parse_other(node));
+        CHECK(parse_other(&node->data.block.statements[node->data.block.stmt_count]));
+        /* It recursive call it self, so firstly incerement index */
+        node->data.block.stmt_count++;
         CHECK(parse_other_more(node));
     } else {
         CHECK(expect_token(TOKEN_EOL));
@@ -417,6 +433,7 @@ static ErrorCode parse_type(void) {
 static ErrorCode parse_opt_type(ASTNode* node) {
     if (current_token.type == TOKEN_COLON) {
         CHECK(advance());
+        /* Type convertation */
         node->datatype = token_to_ast_type_convert(&current_token);
         CHECK(parse_type());
     }
@@ -433,7 +450,6 @@ static ErrorCode parse_funcs(ASTNode* node) {
     while (current_token.type == TOKEN_EOL) {
         CHECK(advance());
     }
-
     // Check if the next token starts a function definition (@main or def)
     if (current_token.type == TOKEN_MAIN || current_token.type == TOKEN_DEF) {
         CHECK(parse_fundef(&node->data.program.functions[node->data.program.function_count]));
@@ -500,13 +516,27 @@ static data_t token_to_ast_type_convert(Token* token) {
 }
 
 static ErrorCode param_node(ASTNode* node) {
-    node->data.fundef.params[node->data.fundef.param_count] = ast_MakeLeaf(
-        AST_IDENTIFIER, current_token.line, current_token.column, current_token.type, current_token.buffer);
+    /* Create leaf with precedence SA function
+     * It was create for identificators and literals, but also can be used only for idents */
+    node->data.fundef.params[node->data.fundef.param_count] = ast_psa_leaf(&current_token);
     CHECK(advance());
     CHECK(expect_token(TOKEN_COLON));
+    /* Pass a data type, data type created for AST are different, so firstly convert */
     node->data.fundef.params[node->data.fundef.param_count]->datatype = token_to_ast_type_convert(&current_token);
+    /* Increment here, because all next params recursive call this function */
     node->data.fundef.param_count++;
     CHECK(parse_type());
     CHECK(parse_param_more(node));
+    return ERR_OK;
+}
+
+static ErrorCode arg_node(ASTNode* node) {
+    /* Create leaf for function arguments
+     * ast_psa_leaf return node type AST_IDENTIFIER or AST_LITERAL */
+    node->data.call.args[node->data.call.arg_count] = ast_psa_leaf(&current_token);
+    CHECK(advance());
+    /* Increment here, because all next params recursive call this function */
+    node->data.call.arg_count++;
+    CHECK(parse_arg_more(node));
     return ERR_OK;
 }
