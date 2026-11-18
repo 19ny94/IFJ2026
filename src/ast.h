@@ -167,22 +167,34 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
  */
 ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
 
+/**
+ * @brief Adds a child to the list of a parent node
+ * @details Supported parents and their lists:
+ *          AST_PROGRAM - functions, AST_FUNDEF - params,
+ *          AST_BLOCK - statements, AST_CALL - args.
+ * @param ASTNode* parent   - Node that owns the list
+ * @param ASTNode* children - Node to add
+ * @return ERR_OK on success,
+ *         ERR_INTERNAL if the list is full (MAX_CHILDREN) or parent type has no list
+ */
+ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
+
 /* AI use:
  * AI was used to create macro-frame based on terailed description */
+
+/* Macro to control NULL pointer */
+#define CHECK_NULL(ptr)                                                                                                \
+    do {                                                                                                               \
+        if ((ptr) == NULL) {                                                                                           \
+            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
+        }                                                                                                              \
+    } while (0)
 
 /* Macro to control child array capacity */
 #define CHECK_CAPACITY(count)                                                                                          \
     do {                                                                                                               \
         if ((count) >= MAX_CHILDREN) {                                                                                 \
-            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
-        }                                                                                                              \
-    } while (0)
-
-/* Macro to control NULL */
-#define CHECK_NULL(ptr)                                                                                                \
-    do {                                                                                                               \
-        if ((ptr) == NULL) {                                                                                           \
-            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);                                                         \
         }                                                                                                              \
     } while (0)
 
