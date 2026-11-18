@@ -52,6 +52,7 @@ typedef struct astnode {
             int param_count;
             struct astnode* params[MAX_CHILDREN];
             struct astnode* body;
+            bool is_main;
         } fundef;
 
         // AST_BLOCK
@@ -178,6 +179,9 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
  *         ERR_INTERNAL if the list is full (MAX_CHILDREN) or parent type has no list
  */
 ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
+
+
+void set_main_flag(ASTNode *node);
 
 /* AI use:
  * AI was used to create macro-frame based on terailed description */

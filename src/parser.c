@@ -44,7 +44,7 @@ static ErrorCode parse_other(ASTNode** node);
 static ErrorCode parse_other_more(ASTNode* node);
 static ErrorCode parse_funcs(ASTNode* node);
 static ErrorCode parse_fundef(ASTNode** node);
-static ErrorCode parse_main(void);
+static ErrorCode parse_main(ASTNode *node);
 static ErrorCode parse_param_list(ASTNode** node);
 static ErrorCode parse_param_more(ASTNode* node);
 static ErrorCode parse_type(void);
@@ -165,8 +165,10 @@ static ErrorCode parse_prologue(void) {
  * @brief Parses an optional @main annotation and ensures uniqueness.
  * @details Grammar: MAIN :: @main OPT_EOL | e
  */
-static ErrorCode parse_main(void) {
+static ErrorCode parse_main(ASTNode *node) {
     if (current_token.type == TOKEN_MAIN) {
+        // Set main flag for this function
+        set_main_flag(node);
         // Check if a main function has already been defined in the program
         if (main_declared) {
             // Error: Multiple @main entry points are not allowed
@@ -232,7 +234,7 @@ static ErrorCode parse_fundef(ASTNode** node) {
     ASTNode* fundef = ast_create_node(AST_FUNDEF, current_token.line, current_token.column);
     CHECK_NULL(fundef);
 
-    CHECK(parse_main());
+    CHECK(parse_main(fundef));
     CHECK(expect_token(TOKEN_DEF));
     /* Name of function(pass a pointer to token buffer)*/
     fundef->data.fundef.name = strdup(current_token.buffer);

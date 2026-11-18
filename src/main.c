@@ -10,6 +10,8 @@
 
 #include "error.h"
 #include "parser.h"
+#include "semantic.h"
+#include "code-generator.h"
 #include "scanner.h"
 #include <stdio.h>
 
@@ -28,9 +30,19 @@ int main(void) {
 
     /* Parser drives the whole compilation and asks scanner for tokens */
     ErrorCode result = parse_program(&scanner, &node);
+    if(result != ERR_OK){ goto finish; }
+
+    result = semantic_action(node);
+
+    if(result != ERR_OK){ goto finish; }
+
+    result = code_generator(node);
+
+finish:
 
     /* Free scanner allocated memory*/
     scanner_free(&scanner);
+    ast_free(node);
 
     /* Error codes are exit codes defined by the assignment */
     return result;
