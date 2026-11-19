@@ -77,12 +77,7 @@ static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
     return node;
 }
 
-/**
- * @brief Create AST leafs
- *
- * @param Token* token - token represent identificator
- */
-static ASTNode* ast_psa_leaf(Token* token) {
+ASTNode* ast_psa_leaf(Token* token) {
     /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
      * So we can choose between two options */
     if (token->type == TOKEN_ID) {
@@ -430,11 +425,11 @@ ErrorCode expression_parse(Token* token, Scanner* scanner, ASTNode** result_subt
         switch (marker) {
         case (M_SHIFT):
             marker_shift(&precedence_stack, &ast_nodes_stack, *token);
-            CHECK(get_next_token(token, scanner));
+            CHECK(advance());
             break;
         case (M_EQ):
             marker_equal(&precedence_stack, *token);
-            CHECK(get_next_token(token, scanner));
+            CHECK(advance());
             break;
         case (M_REDUCE):
             if (!marker_reduce(&precedence_stack, &ast_nodes_stack)) {

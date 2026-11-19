@@ -1,7 +1,7 @@
 /**
  * @file symtable.h
  * @brief AVL tree data structure
- * @detail Declaration of data types and functions needed for an AVL tree
+ * @details Declaration of data types and functions needed for an AVL tree
  *
  * @author Sydorenko Yehor <xsydory00@stud.fit.vut.cz>
  * @date 2026-10-17

@@ -1,7 +1,7 @@
 /**
  * @file ast.c
  * @brief Abstract Syntax Tree
- * @details TODO
+ * @details Generically makes a tree node or a leaf node just depending on the datatype it's working with
  *
  * @author Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
  * @date 2026-11-08
@@ -222,3 +222,28 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
 
     return node;
 }
+
+ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
+    if (parent->type == AST_FUNDEF) {
+        CHECK_CAPACITY(parent->data.fundef.param_count);
+        parent->data.fundef.params[parent->data.fundef.param_count] = children;
+        parent->data.fundef.param_count++;
+    } else if (parent->type == AST_PROGRAM) {
+        CHECK_CAPACITY(parent->data.program.function_count);
+        parent->data.program.functions[parent->data.program.function_count] = children;
+        parent->data.program.function_count++;
+    } else if (parent->type == AST_BLOCK) {
+        CHECK_CAPACITY(parent->data.block.stmt_count);
+        parent->data.block.statements[parent->data.block.stmt_count] = children;
+        parent->data.block.stmt_count++;
+    } else if (parent->type == AST_CALL) {
+        CHECK_CAPACITY(parent->data.call.arg_count);
+        parent->data.call.args[parent->data.call.arg_count] = children;
+        parent->data.call.arg_count++;
+    } else {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    return ERR_OK;
+}
+
+void set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }
