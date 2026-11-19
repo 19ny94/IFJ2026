@@ -207,7 +207,7 @@ static ErrorCode parse_param_more(ASTNode* node) {
         } else if (current_token.type == TOKEN_RPAREN && current_token.trailing_comma) {
             // Trailing comma after newline before ')': epsilon, ')' is consumed by caller
             return ERR_OK;
-	} else {
+        } else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
     }
