@@ -11,6 +11,8 @@
 #include "parser.h"
 #include "symtable.h"
 
+#define NUM_OF_BUILTIN_FUN 10
+
 typedef enum {
     SCOPE_GLOBAL,
     SCOPE_LOCAL,
@@ -35,6 +37,8 @@ static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_type);
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t function_return_type);
+static ErrorCode insert_builtin_functions(Symtable *symtbl);
+static ErrorCode builtin_fun_item(SymbolData *sym_data, BuiltinFuncion function);
 
 //clang-format off
 static const BuiltinFuncion function[] = {
@@ -63,6 +67,8 @@ ErrorCode semantic_action(ASTNode* node) {
     /* Create and init symtable stucture */
     Symtable symtbl;
     Symtable_Init(&symtbl);
+    /*Insert all built-in functions */
+    CHECK(insert_builtin_functions(&symtbl));
     /*First passing*/
     CHECK(fun_symtable_filling(&symtbl, node));
     /*Second passing*/
@@ -533,7 +539,9 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_
         CHECK(expr_treatment(symtbl, node->data.call.args[param_num], &arg_type));
 
         /* Compare types */
-        if (arg_type != UNKNOWN_t && arg_type != fun_node->data.info.func.param_list[param_num]) {
+        if (arg_type != fun_node->data.info.func.param_list[param_num] &&
+            /* Type needn't exactly match - any type is allowed */
+            fun_node->data.info.func.param_list[param_num] != UNKNOWN_t) {
             return error_report(ERR_CALL_ARGS, node->line, node->column);
         }
     }
@@ -583,5 +591,33 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t expect
     if (function_return_type != expected_return_type) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
+    return ERR_OK;
+}
+
+
+static ErrorCode insert_builtin_functions(Symtable *symtbl){
+
+    for(int i = 0; i < NUM_OF_BUILTIN_FUN; i++){
+        SymbolData symdata;
+        builtin_fun_item(&symdata, function[i]);
+        /*(char*) because origin type is const */
+        if(Symtable_Insert(symtbl, (char*)function[i].name, symdata) == false){
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+        }
+
+    }
+    return ERR_OK;
+}
+
+static ErrorCode builtin_fun_item(SymbolData *sym_data, BuiltinFuncion function){
+
+    /* Pass all built-in function attributes to symdata item */
+    sym_data->type = Function_T;
+    sym_data->info.func.param_count = function.param_count;
+    for(int param_num = 0; param_num < function.param_count; param_num++){
+        sym_data->info.func.param_list[param_num] = function.params_type[param_num];
+    }
+    sym_data->info.func.return_type = function.return_type;
+
     return ERR_OK;
 }
