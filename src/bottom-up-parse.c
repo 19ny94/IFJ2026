@@ -5,6 +5,12 @@
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-15
  */
+
+/* AI use:
+ * After look_ahead() added in parser.c Danil provide two tokens: current and next
+ * PSA used function get_next_token(), but after this change PSA start work badly
+ * Final solution: use parser's advance() function
+ * Used prompt:  «Why does the parser fail after the lookahead commit, and can PSA just use advance()?»*/
 #include "bottom-up-parse.h"
 #include "adt-stack.h"
 #include "error.h"
@@ -371,7 +377,7 @@ static const PrecedenceMarker precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
  *              PRECEDENCE SA                   *
  ************************************************/
 
-ErrorCode expression_parse(Token* token, Scanner* scanner, ASTNode** result_subtree) {
+ErrorCode expression_parse(Token* token, ASTNode** result_subtree) {
 
     /* Creat stack, doesn't use in SA except expressions*/
     ADTStack precedence_stack;

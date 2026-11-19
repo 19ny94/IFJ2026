@@ -20,6 +20,9 @@
  */
 ErrorCode parse_program(Scanner* scanner, ASTNode** node);
 
+/* AI use:
+ * Used prompt: «Write a comment for ErrorCode advance(void)»*/
+
 /**
  * @brief Moves parser to the next token.
  * @details Parser keeps two tokens: current_token and next_token (lookahead).
