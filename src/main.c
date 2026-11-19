@@ -17,10 +17,8 @@
 
 int main(void) {
 
-    /* Scanner keeps only a pointer to its buffer, so the buffer must live here */
-    DynamicBuffer buffer;
+    /* Scanner structure */
     Scanner scanner;
-    scanner.buffer = buffer;
 
     /* Source program comes from stdin, e.g. ./ifj26 < program.scala */
     scanner_init(&scanner, stdin);

@@ -182,7 +182,9 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
 void set_main_flag(ASTNode* node);
 
 /* AI use:
- * AI was used to create macro-frame based on terailed description */
+ * AI was used to create macro-frame based on terailed description
+ * Used prompt: «Can you show how macros for checking NULL after node creation and for children capacity would look?
+ *               As it Danil do in his parser.h»*/
 
 /* Macro to control NULL pointer */
 #define CHECK_NULL(ptr)                                                                                                \

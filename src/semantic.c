@@ -3,6 +3,7 @@
  * @brief Implementation semantic actions
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
+ * @coauthor Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
  * @date 2026-11-18
  */
 #include "semantic.h"
@@ -11,6 +12,7 @@
 #include "parser.h"
 #include "symtable.h"
 
+/* Number of functions built-in IFJ26*/
 #define NUM_OF_BUILTIN_FUN 10
 
 typedef enum {
@@ -24,7 +26,6 @@ static ErrorCode main_fun_treatment(ASTNode* node);
 static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node);
 static ErrorCode create_symdata_param(ASTNode* node, SymbolData* symdata);
 static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node);
-static ErrorCode create_symdata_var(ASTNode* node, SymbolData* symdata);
 static ErrorCode redefinition_check(Symtable* symtbl, char* key, bool scope);
 static bool is_numeric(data_t t);
 static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, data_t* type);
@@ -37,29 +38,44 @@ static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_type);
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t function_return_type);
-static ErrorCode insert_builtin_functions(Symtable *symtbl);
-static ErrorCode builtin_fun_item(SymbolData *sym_data, BuiltinFuncion function);
+static ErrorCode insert_builtin_functions(Symtable* symtbl);
+static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function);
 
-//clang-format off
+// clang-format off
+
+/* AI use:
+ * AI was used to start this structure.
+ * Used prompt: «Show how to declare and initialize an array of structures (table of built-in functions),
+ *               do it abstructly, so that this might serve as advice»
+ *
+ *              «How to handle the Any parameter type of print/toStr in call_treatment?» */
+
 static const BuiltinFuncion function[] = {
     /* Print exactly one value
      * UNKNOWN_t because can get any type as parametr*/
-    {"print", 1, {UNKNOWN_t}, Unit_t}, {"readLine", 0, {0}, String_t},      
-    {"readInt", 0, {0}, Int_t},
-    {"readDouble", 0, {0}, Double_t},  
-    {"toStr", 1, {UNKNOWN_t}, String_t},
-    {"toInt", 1, {Double_t}, Int_t},
-    {"strLength", 1, {String_t}, Int_t},
-    {"subStr", 3, {String_t, Int_t, Int_t}, String_t},
-    {"ord", 2, {String_t, Int_t}, Int_t},
-    {"chr", 1, {Int_t}, String_t}
+    {"print",      1, {UNKNOWN_t},              Unit_t},
+    {"readLine",   0, {0},                      String_t},
+    {"readInt",    0, {0},                      Int_t},
+    {"readDouble", 0, {0},                      Double_t},
+    {"toStr",      1, {UNKNOWN_t},              String_t},
+    {"toInt",      1, {Double_t},               Int_t},
+    {"strLength",  1, {String_t},               Int_t},
+    {"subStr",     3, {String_t, Int_t, Int_t}, String_t},
+    {"ord",        2, {String_t, Int_t},        Int_t},
+    {"chr",        1, {Int_t},                  String_t}
 
 };
-//clang-format on
+// clang-format on
 
 /* AI use:
- * AI purpose create global variable to storage current function return type to compare */
-data_t current_return_type;
+ * AI purpose create global variable to storage current function return type to compare
+ * Used prompt: «What should be the third argument of return_treatment — how to get the return type of the current
+ * function?»
+ *
+ * static here for two reason:
+ * 1.prevence "multiple definition" error
+ * 2. Obviosly, who change and work with them */
+static data_t current_return_type;
 static bool is_math_or_concat_op(TokenTypes op);
 static bool is_relational_op(TokenTypes op);
 
@@ -265,26 +281,20 @@ static ErrorCode redefinition_check(Symtable* symtbl, char* key, bool scope) {
 }
 
 /*Are the operators we're working with numbers here*/
-static bool is_numeric(data_t t){
-    return t == Int_t || t == Double_t;
-}
+static bool is_numeric(data_t t) { return t == Int_t || t == Double_t; }
 
 /*Is the operator we're working with one of relation*/
 static bool is_relational_op(TokenTypes op) {
-    return op == TOKEN_LESS || op == TOKEN_LESS_EQUAL ||
-           op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL ||
+    return op == TOKEN_LESS || op == TOKEN_LESS_EQUAL || op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL ||
            op == TOKEN_EQ || op == TOKEN_NEQ;
 }
 /* or **maths** */
 static bool is_math_or_concat_op(TokenTypes op) {
-    return op == TOKEN_PLUS || op == TOKEN_MINUS ||
-           op == TOKEN_MUL || op == TOKEN_SLASH;
+    return op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_SLASH;
 }
 
 /* Is the big one gotta eat the small one */
-static data_t numeric_result_type(data_t a, data_t b) {
-    return (a == Double_t || b == Double_t) ? Double_t : Int_t;
-}
+static data_t numeric_result_type(data_t a, data_t b) { return (a == Double_t || b == Double_t) ? Double_t : Int_t; }
 
 /*Helper function: working with literal*/
 static ErrorCode literal_expr_treatment(ASTNode* node, data_t* type) {
@@ -343,16 +353,14 @@ static ErrorCode binary_expr_treatment(Symtable* symtl, ASTNode* node, data_t* t
     }
 
     /* Concatenation */
-    if (node->data.binary_op.op_type == TOKEN_PLUS &&
-        left == String_t && right == String_t) {
+    if (node->data.binary_op.op_type == TOKEN_PLUS && left == String_t && right == String_t) {
         *type = String_t;
         node->datatype = *type;
         return ERR_OK;
     }
 
     /* Normal maths */
-    if (is_math_or_concat_op(node->data.binary_op.op_type) &&
-        is_numeric(left) && is_numeric(right)) {
+    if (is_math_or_concat_op(node->data.binary_op.op_type) && is_numeric(left) && is_numeric(right)) {
         *type = numeric_result_type(left, right);
         node->datatype = *type;
         return ERR_OK;
@@ -393,7 +401,6 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, data_t* type
     node->datatype = Bool_t;
     *type = Bool_t;
     return ERR_OK;
-
 }
 
 /* Post-Order expression treatment */
@@ -594,27 +601,25 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t expect
     return ERR_OK;
 }
 
+static ErrorCode insert_builtin_functions(Symtable* symtbl) {
 
-static ErrorCode insert_builtin_functions(Symtable *symtbl){
-
-    for(int i = 0; i < NUM_OF_BUILTIN_FUN; i++){
+    for (int i = 0; i < NUM_OF_BUILTIN_FUN; i++) {
         SymbolData symdata;
         builtin_fun_item(&symdata, function[i]);
         /*(char*) because origin type is const */
-        if(Symtable_Insert(symtbl, (char*)function[i].name, symdata) == false){
+        if (Symtable_Insert(symtbl, (char*)function[i].name, symdata) == false) {
             return error_report(ERR_INTERNAL, NO_POS, NO_POS);
         }
-
     }
     return ERR_OK;
 }
 
-static ErrorCode builtin_fun_item(SymbolData *sym_data, BuiltinFuncion function){
+static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function) {
 
     /* Pass all built-in function attributes to symdata item */
     sym_data->type = Function_T;
     sym_data->info.func.param_count = function.param_count;
-    for(int param_num = 0; param_num < function.param_count; param_num++){
+    for (int param_num = 0; param_num < function.param_count; param_num++) {
         sym_data->info.func.param_list[param_num] = function.params_type[param_num];
     }
     sym_data->info.func.return_type = function.return_type;

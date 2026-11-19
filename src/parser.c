@@ -5,6 +5,7 @@
  *          for control structures and the mandatory program prologue.
  *
  * @author Daniil Bulgar <MER0WN>
+ * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-31
  */
 
@@ -403,7 +404,7 @@ static ErrorCode parse_value(ASTNode** node) {
         return ERR_OK;
     }
     // Otherwise delegate expression to PSA and refresh lookahead token
-    CHECK(expression_parse(&current_token, current_scanner, node));
+    CHECK(expression_parse(&current_token, node));
     return ERR_OK;
 }
 
@@ -411,23 +412,6 @@ static ErrorCode parse_command_more(ASTNode* node) {
     if (current_token.type != TOKEN_DEDENT && current_token.type != TOKEN_EOF) {
         CHECK(parse_command(node));
     }
-    return ERR_OK;
-}
-
-/**
- * @brief Parses a function call node starting at current_token (TOKEN_ID) followed by TOKEN_LPAREN.
- * @details Grammar: FUNCALL :: id ( ARG )
- */
-static ErrorCode parse_funcall(ASTNode** node) {
-    ASTNode* funcall = ast_create_node(AST_CALL, current_token.line, current_token.column);
-    CHECK_NULL(funcall);
-    funcall->data.call.func_name = strdup(current_token.buffer);
-    CHECK_NULL(funcall->data.call.func_name);
-    CHECK(expect_token(TOKEN_ID));
-    CHECK(expect_token(TOKEN_LPAREN));
-    CHECK(parse_arg(funcall));
-    CHECK(expect_token(TOKEN_RPAREN));
-    *node = funcall;
     return ERR_OK;
 }
 
