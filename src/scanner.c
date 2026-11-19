@@ -21,6 +21,7 @@
 static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
     token->type = TOKEN;
     token->buffer = scanner->buffer.data;
+    token->trailing_comma = scanner->ends_trailing_comma;
 }
 
 /* Functions for handle indentation, to make code much more readable*/

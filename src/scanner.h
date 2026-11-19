@@ -123,6 +123,7 @@ typedef struct {
     char* buffer;
     int line;
     int column;
+    bool trailing_comma;
 } Token;
 // Declaring the structure of the token itself, which must contain all the information required by
 // the parser

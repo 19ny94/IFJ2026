@@ -188,6 +188,9 @@ static ErrorCode parse_arg_more(ASTNode* node) {
         if (current_token.type == TOKEN_ID || current_token.type == TOKEN_INT_NUMBER ||
             current_token.type == TOKEN_DOUBLE_NUMBER || current_token.type == TOKEN_STRING_LITERAL) {
             CHECK(arg_node(node));
+        } else if (current_token.type == TOKEN_RPAREN && current_token.trailing_comma) {
+            // Trailing comma after newline before ')': epsilon, ')' is consumed by caller
+            return ERR_OK;
         } else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
@@ -201,7 +204,10 @@ static ErrorCode parse_param_more(ASTNode* node) {
         CHECK(advance());
         if (current_token.type == TOKEN_ID) {
             CHECK(param_node(node));
-        } else {
+        } else if (current_token.type == TOKEN_RPAREN && current_token.trailing_comma) {
+            // Trailing comma after newline before ')': epsilon, ')' is consumed by caller
+            return ERR_OK;
+	} else {
             return error_report(ERR_SYNTAX, current_token.line, current_token.column);
         }
     }
