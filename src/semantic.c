@@ -39,8 +39,15 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t functi
 static const BuiltinFuncion function[] = {
     /* Print exactly one value
      * UNKNOWN_t because can get any type as parametr*/
-    {"print", 1, {UNKNOWN_t}, Unit_t}, {"readLine", 0, {0}, String_t},      {"readInt", 0, {0}, Int_t},
-    {"readDouble", 0, {0}, Double_t},  {"toStr", 1, {UNKNOWN_t}, String_t},
+    {"print", 1, {UNKNOWN_t}, Unit_t}, {"readLine", 0, {0}, String_t},      
+    {"readInt", 0, {0}, Int_t},
+    {"readDouble", 0, {0}, Double_t},  
+    {"toStr", 1, {UNKNOWN_t}, String_t},
+    {"toInt", 1, {Double_t}, Int_t},
+    {"strLength", 1, {String_t}, Int_t},
+    {"subStr", 3, {String_t, Int_t, Int_t}, String_t},
+    {"ord", 2, {String_t, Int_t}, Int_t},
+    {"chr", 1, {Int_t}, String_t}
 
 };
 //clang-format on
