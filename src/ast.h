@@ -1,7 +1,7 @@
 /**
  * @file ast.h
  * @brief Abstract Syntax Tree
- * @details TODO
+ * @details Parses code into a tree structure, taking only semantically important data
  *
  * @author Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
  * @date 2026-11-08
@@ -38,7 +38,6 @@ typedef struct astnode {
     int column;
     data_t datatype;
 
-    // TODO: fill this with THINGS!!!!!!!!
     union {
         // AST_PROGRAM
         struct {

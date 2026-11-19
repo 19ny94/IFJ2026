@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int max(int a, int b) { return (a > b) ? a : b; }
+int avl_max(int a, int b) { return (a > b) ? a : b; }
 
 // AVL Functions
 
@@ -26,7 +26,7 @@ int AVL_Height(AVLnode* root) {
 // Balance factor
 int AVL_Balance(AVLnode* root) {
     if (root == NULL) {
-        return -1;
+        return 0;
     }
     return AVL_Height(root->right) - AVL_Height(root->left);
 }

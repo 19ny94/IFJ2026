@@ -1,7 +1,7 @@
 /**
  * @file ast.c
  * @brief Abstract Syntax Tree
- * @details TODO
+ * @details Generically makes a tree node or a leaf node just depending on the datatype it's working with
  *
  * @author Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
  * @date 2026-11-08
