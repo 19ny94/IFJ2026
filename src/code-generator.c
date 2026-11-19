@@ -6,6 +6,8 @@
  * @coauthor Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
  * @date 2026-11-15
  */
+
+/*AI use: AI help was used to generate doxygen comments to functions*/
 #include "code-generator.h"
 #include "ast.h"
 #include "error.h"
@@ -181,9 +183,9 @@ static void print_string_literal(ASTNode* node) {
     int counter = 0;
     while (node->data.literal.value_buffer[counter] != '\0') {
         unsigned char c = (unsigned char)node->data.literal.value_buffer[counter];
-        if (c <= 32 || c == 35 || c == 92) {
+        if (c <= 32 || c == 35 || c == 92) { // if it's an escape sequence- we have to write it in the form of \xyz
             printf("\\%03d", c);
-        } else {
+        } else { // else just writing this symbol
             printf("%c", c);
         }
         counter++;
@@ -195,7 +197,13 @@ void print_header(void) {
     /* .IFJcode26 must be in every compilied program */
     printf(".IFJcode26\n");
     /* For concatenation we need extra temporary for intermediate result
-     * I created shared variables for every concatenation in program */
+     * I created shared variables for every concatenation in program
+     *
+     * AI use:
+     * I used to create local variables to provide concatenation, AI proposed to make them global
+     * I should have done it with local variables,
+     * but it would have required creating local variables each individual time
+     */
     printf("DEFVAR GF@concat_tmp$1\n");
     printf("DEFVAR GF@concat_op$1\n");
     printf("DEFVAR GF@concat_op$2\n");
@@ -207,8 +215,11 @@ static void print_fundef(ASTNode* node) {
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     /* pop params from stack from end to bottom
-     * use something like analogue of stdcall */
-    for (int param = node->data.fundef.param_count - 1; param >= 0; param--) {
+     * use something like analogue of Pascal convention
+     * AI use:
+        After code review got recommended from AI to change into Pascal convention, but after closer look to a
+     specification It doesn't matter a lot, so we have decided to remain Pascal*/
+    for (int param = node->data.fundef.param_count - 1; param >= 0; param--) { //
         printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
         printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
     }
@@ -227,6 +238,8 @@ static void print_funcall(ASTNode* node) {
 
 static int get_label_id(void) { // Generates a unique integer identifier for assembly labels to prevent name collisions
                                 // in control flow structures (if, while)
+                                // AI use:
+                                // after code review AI recommended to add this func to prevent name collisions
     static int label_counter = 0;
     return label_counter++;
 }
