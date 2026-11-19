@@ -5,6 +5,7 @@
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-11-18
  */
+#include "semantic.h"
 #include "ast.h"
 #include "error.h"
 #include "parser.h"
@@ -32,6 +33,21 @@ static ErrorCode fun_body_check(Symtable* symtbl, ASTNode* node);
 static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_type);
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node);
+static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t function_return_type);
+
+//clang-format off
+static const BuiltinFuncion function[] = {
+    /* Print exactly one value
+     * UNKNOWN_t because can get any type as parametr*/
+    {"print", 1, {UNKNOWN_t}, Unit_t}, {"readLine", 0, {0}, String_t},      {"readInt", 0, {0}, Int_t},
+    {"readDouble", 0, {0}, Double_t},  {"toStr", 1, {UNKNOWN_t}, String_t},
+
+};
+//clang-format on
+
+/* AI use:
+ * AI purpose create global variable to storage current function return type to compare */
+data_t current_return_type;
 
 ErrorCode semantic_action(ASTNode* node) {
     /* Create and init symtable stucture */
@@ -138,6 +154,8 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node) {
                 CHECK(call_treatment(symtbl, current_stmt, &fun_call_return_type));
             } else if (current_stmt->type == AST_WHILE) {
                 CHECK(while_treatment(symtbl, current_stmt));
+            } else if (current_stmt->type == AST_RETURN) {
+                CHECK(return_treatment(symtbl, current_stmt, current_return_type));
             }
         }
         /* clean current scope */
@@ -171,6 +189,7 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
             }
         }
 
+        current_return_type = node->datatype;
         if (node->data.fundef.body != NULL) {
 
             ErrorCode err = block_symtable_filling(symtbl, node->data.fundef.body);
@@ -412,5 +431,31 @@ static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node) {
     /* Recursive control other branch */
     CHECK(block_symtable_filling(symtbl, node->data.while_stmt.body));
 
+    return ERR_OK;
+}
+
+static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t expected_return_type) {
+
+    data_t function_return_type = UNKNOWN_t;
+    /* If function node with return is null - return Unit*/
+    if (node->data.return_stmt.expr == NULL) {
+        /* If return is empty */
+        if (expected_return_type != Unit_t && expected_return_type != UNKNOWN_t) {
+            return error_report(ERR_TYPE, node->line, node->column);
+        }
+        return ERR_OK;
+    }
+    CHECK(expr_treatment(symtbl, node->data.return_stmt.expr, &function_return_type));
+    /* Without extension we don't have Bool type*/
+    if (function_return_type == Bool_t) {
+        return error_report(ERR_TYPE, node->line, node->column);
+    }
+    /* If return type can't be derived now, just delay it */
+    if (expected_return_type == UNKNOWN_t) {
+        return ERR_OK;
+    }
+    if (function_return_type != expected_return_type) {
+        return error_report(ERR_TYPE, node->line, node->column);
+    }
     return ERR_OK;
 }
