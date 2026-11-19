@@ -15,11 +15,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct LocalVar{
+    const char* name;
+    struct LocalVar* next;
+} LocalVar;
+
 /* Declarations of functions before use */
 static void print_binary_op(ASTNode* node);
 static void print_literals(ASTNode* node);
 static void print_string_literal(ASTNode* node);
-static void print_fundef(ASTNode* node);
+static bool print_fundef(ASTNode* node);
 static void print_funcall(ASTNode* node);
 static void print_unary(ASTNode* node);
 static void print_program(ASTNode* node);
@@ -40,7 +45,35 @@ static void print_builtin_toInt(void);
 static void print_builtin_ord(void);
 static void print_builtin_toStr(void);
 static void print_builtin_subStr(void);
+static bool declare_local_vars(ASTNode* node, LocalVar** head);
 
+static bool is_var_in_list(LocalVar* head, const char* name){
+    while (head != NULL) {
+        if (strcmp(head->name, name) == 0) {
+            return true;
+        }
+        head = head->next;
+    }
+    return false;
+}
+static bool add_var(LocalVar** head, const char* name){
+    LocalVar* tmp = malloc(sizeof(LocalVar));
+    if (tmp == NULL) {
+        return false;
+    }
+    tmp->name = name;
+    tmp->next = *head;
+    *head = tmp;
+    return true;
+}
+static void free_var_list(LocalVar* head){
+    while (head != NULL) {
+        LocalVar* tmp = head;
+        head = head->next;
+        free(tmp);
+    }
+    return;
+}
 ErrorCode code_generator(ASTNode* node) {
     if (node == NULL) {
         return ERR_OK;
@@ -67,7 +100,9 @@ ErrorCode code_generator(ASTNode* node) {
         printf("PUSHS nil@nil\n");
         break;
     case (AST_FUNDEF):
-        print_fundef(node);
+        if(!print_fundef(node)){
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+        }
         break;
     case (AST_CALL):
         print_funcall(node);
@@ -209,23 +244,33 @@ void print_header(void) {
     printf("DEFVAR GF@concat_op$2\n");
 }
 
-static void print_fundef(ASTNode* node) {
+static bool print_fundef(ASTNode* node) {
     printf("LABEL %s\n", node->data.fundef.name);
     /* enter instruction */
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
+    LocalVar* declared_vars = NULL;
     /* pop params from stack from end to bottom
      * use something like analogue of Pascal convention
      * AI use:
         After code review got recommended from AI to change into Pascal convention, but after closer look to a
      specification It doesn't matter a lot, so we have decided to remain Pascal*/
     for (int param = node->data.fundef.param_count - 1; param >= 0; param--) { //
+        if(!add_var(&declared_vars, node->data.fundef.params[param]->data.identifier.name)){
+            return false;
+        }
         printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
         printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
+    }
+    if (!declare_local_vars(node->data.fundef.body, &declared_vars)) {
+        free_var_list(declared_vars);
+        return false;
     }
     code_generator(node->data.fundef.body);
     printf("POPFRAME\n");
     printf("RETURN\n");
+    free_var_list(declared_vars);
+    return true;
 }
 
 static void print_funcall(ASTNode* node) {
@@ -359,7 +404,6 @@ static void print_return(ASTNode* node) {
  * @param node Pointer to AST_VAR node
  */
 static void print_var(ASTNode* node) {
-    printf("DEFVAR LF@%s\n", node->data.var_decl.name);
     if (node->data.var_decl.init_val != NULL) {
         code_generator(node->data.var_decl.init_val);
         printf("POPS LF@%s\n", node->data.var_decl.name);
@@ -643,4 +687,34 @@ static void print_builtins(void) {
     print_builtin_ord();
     print_builtin_toStr();
     print_builtin_subStr();
+}
+static bool declare_local_vars(ASTNode* node, LocalVar** head){
+    if (node == NULL) {
+        return true;
+    }
+    switch (node->type) {
+        case AST_WHILE:
+            declare_local_vars(node->data.while_stmt.body, head);
+            break;
+        case AST_IF:
+            declare_local_vars(node->data.if_stmt.then_branch, head);
+            declare_local_vars(node->data.if_stmt.else_branch, head);
+            break;
+        case AST_BLOCK:
+            for (int i = 0; i < node->data.block.stmt_count; i++) {
+                declare_local_vars(node->data.block.statements[i], head);
+            }
+            break;
+        case AST_VAR:
+            if (!is_var_in_list(*head, node->data.var_decl.name)) {
+                printf("DEFVAR LF@%s\n", node->data.var_decl.name);
+                if(!add_var(head, node->data.var_decl.name)){
+                    return false;
+                }
+            }
+            break;
+        default:
+            break;
+    }
+    return true;
 }
