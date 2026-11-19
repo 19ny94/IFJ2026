@@ -61,14 +61,52 @@ static ErrorCode param_node(ASTNode* node);
 static ErrorCode arg_node(ASTNode* node);
 
 /**
+ * @brief frees token buffer from memory
+ */
+static void free_token_buffer(Token* token) {
+    if (token != NULL && token->buffer != NULL) {
+        free(token->buffer);
+        token->buffer = NULL;
+    }
+}
+
+/**
+ * @brief Copies token from buffer
+ */
+static ErrorCode copy_token_buffer(Token* dst, const Token* src) {
+    dst->buffer = NULL;
+    if (src->buffer != NULL) {
+        dst->buffer = strdup(src->buffer);
+        if (dst->buffer == NULL) {
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+        }
+    }
+    return ERR_OK;
+}
+
+/**
  * @brief Initializes current_token and next_token from the scanner.
  */
 static ErrorCode init_tokens(void) {
+    Token raw_cur = {0};
+    Token raw_next = {0};
+
     if (current_scanner == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
-    CHECK(get_next_token(&current_token, current_scanner));
-    CHECK(get_next_token(&next_token, current_scanner));
+
+    CHECK(get_next_token(&raw_cur, current_scanner));
+    CHECK(get_next_token(&raw_next, current_scanner));
+
+    free_token_buffer(&current_token);
+    free_token_buffer(&next_token);
+
+    current_token = raw_cur;
+    CHECK(copy_token_buffer(&current_token, &raw_cur));
+
+    next_token = raw_next;
+    CHECK(copy_token_buffer(&next_token, &raw_next));
+
     return ERR_OK;
 }
 
@@ -76,11 +114,22 @@ static ErrorCode init_tokens(void) {
  * @brief Advances by one token using the 1-token lookahead buffer.
  */
 static ErrorCode advance(void) {
+    Token raw_next = {0};
+
     if (current_scanner == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
+
+    // Fetch next token before overwriting current_token's owned buffer
+    CHECK(get_next_token(&raw_next, current_scanner));
+
+    free_token_buffer(&current_token);
     current_token = next_token;
-    return get_next_token(&next_token, current_scanner);
+
+    next_token = raw_next;
+    CHECK(copy_token_buffer(&next_token, &raw_next));
+
+    return ERR_OK;
 }
 
 /**
