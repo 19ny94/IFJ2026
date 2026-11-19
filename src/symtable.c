@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int avl_max(int a, int b) { return (a > b) ? a : b; }
+int max(int a, int b) { return (a > b) ? a : b; }
 
 // AVL Functions
 
