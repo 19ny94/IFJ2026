@@ -425,11 +425,11 @@ ErrorCode expression_parse(Token* token, Scanner* scanner, ASTNode** result_subt
         switch (marker) {
         case (M_SHIFT):
             marker_shift(&precedence_stack, &ast_nodes_stack, *token);
-            CHECK(get_next_token(token, scanner));
+            CHECK(advance());
             break;
         case (M_EQ):
             marker_equal(&precedence_stack, *token);
-            CHECK(get_next_token(token, scanner));
+            CHECK(advance());
             break;
         case (M_REDUCE):
             if (!marker_reduce(&precedence_stack, &ast_nodes_stack)) {

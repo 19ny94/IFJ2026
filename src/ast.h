@@ -179,8 +179,7 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
  */
 ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
 
-
-void set_main_flag(ASTNode *node);
+void set_main_flag(ASTNode* node);
 
 /* AI use:
  * AI was used to create macro-frame based on terailed description */

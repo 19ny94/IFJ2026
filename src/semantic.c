@@ -5,28 +5,28 @@
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-11-18
  */
-#include"ast.h"
-#include"symtable.h"
-#include"parser.h"
-#include"error.h"
+#include "ast.h"
+#include "error.h"
+#include "parser.h"
+#include "symtable.h"
 
-typedef enum{
+typedef enum {
     SCOPE_GLOBAL,
     SCOPE_LOCAL,
 } ScopeType;
 
-static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode *node);
-static ErrorCode create_symdata_fun(ASTNode *node, SymbolData* symdata);
-static ErrorCode main_fun_treatment(ASTNode *node);
-static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode *node);
-static ErrorCode create_symdata_param(ASTNode *node, SymbolData* symdata);
-static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode *node);
-static ErrorCode create_symdata_var(ASTNode *node, SymbolData *symdata);
-static ErrorCode redefinition_check(Symtable *symtbl, char *key, bool scope);
-static ErrorCode expr_treatment(Symtable *symtl, ASTNode *node, data_t *type);
+static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node);
+static ErrorCode create_symdata_fun(ASTNode* node, SymbolData* symdata);
+static ErrorCode main_fun_treatment(ASTNode* node);
+static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node);
+static ErrorCode create_symdata_param(ASTNode* node, SymbolData* symdata);
+static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node);
+static ErrorCode create_symdata_var(ASTNode* node, SymbolData* symdata);
+static ErrorCode redefinition_check(Symtable* symtbl, char* key, bool scope);
+static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, data_t* type);
 static data_t token_to_symtable_type_convert(TokenTypes token);
 
-ErrorCode semantic_action(ASTNode *node){
+ErrorCode semantic_action(ASTNode* node) {
     /* Create and init symtable stucture */
     Symtable symtbl;
     Symtable_Init(&symtbl);
@@ -36,12 +36,12 @@ ErrorCode semantic_action(ASTNode *node){
     return ERR_OK;
 }
 
-static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode *node){
+static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node) {
 
-    if(node->type == AST_PROGRAM){
+    if (node->type == AST_PROGRAM) {
         /* Fill symtable with functions from AST */
-        for(int fun_num = 0; fun_num < node->data.program.function_count; fun_num++){
-            ASTNode *current_fun = node->data.program.functions[fun_num];
+        for (int fun_num = 0; fun_num < node->data.program.function_count; fun_num++) {
+            ASTNode* current_fun = node->data.program.functions[fun_num];
             /* Funciton redefinition check */
             CHECK(redefinition_check(symtbl, current_fun->data.fundef.name, SCOPE_GLOBAL));
 
@@ -50,11 +50,11 @@ static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode *node){
             CHECK(create_symdata_fun(current_fun, &symdata));
 
             /* if insert unsuccess for some reason */
-            if(Symtable_Insert(symtbl, current_fun->data.fundef.name, symdata) == false){
+            if (Symtable_Insert(symtbl, current_fun->data.fundef.name, symdata) == false) {
                 return ERR_INTERNAL;
             }
             /* if funcion main at the same time - do main treamemt */
-            if(current_fun->data.fundef.is_main == true){
+            if (current_fun->data.fundef.is_main == true) {
                 CHECK(main_fun_treatment(current_fun));
             }
         }
@@ -64,26 +64,26 @@ static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode *node){
 }
 
 /* Main return type and parametrs treatment */
-static ErrorCode main_fun_treatment(ASTNode *node){
+static ErrorCode main_fun_treatment(ASTNode* node) {
     /* Main function according to specification must hasn't any arguments*/
-    if(node->data.fundef.param_count != 0){
+    if (node->data.fundef.param_count != 0) {
         return error_report(ERR_CALL_ARGS, NO_POS, NO_POS);
-    /* Main function according to specification must has an Unit return type*/
-    } else if(node->datatype != Unit_t){
+        /* Main function according to specification must has an Unit return type*/
+    } else if (node->datatype != Unit_t) {
         return error_report(ERR_TYPE, NO_POS, NO_POS);
     }
     return ERR_OK;
 }
 
-static ErrorCode create_symdata_fun(ASTNode *node, SymbolData* symdata){
-    if(node->type == AST_FUNDEF){
+static ErrorCode create_symdata_fun(ASTNode* node, SymbolData* symdata) {
+    if (node->type == AST_FUNDEF) {
         /* Pass a param_count */
         symdata->info.func.param_count = node->data.fundef.param_count;
         /* Pass a return type */
         symdata->info.func.return_type = node->datatype;
         /* Pass a node type(in symtable only function or variable type) */
         symdata->type = Function_T;
-        for(int param_num = 0; param_num < symdata->info.func.param_count; param_num++){
+        for (int param_num = 0; param_num < symdata->info.func.param_count; param_num++) {
             /* Pass param types */
             symdata->info.func.param_list[param_num] = node->data.fundef.params[param_num]->datatype;
         }
@@ -91,8 +91,8 @@ static ErrorCode create_symdata_fun(ASTNode *node, SymbolData* symdata){
     return ERR_OK;
 }
 
-static ErrorCode create_symdata_param(ASTNode *node, SymbolData* symdata){
-    if (node != NULL){
+static ErrorCode create_symdata_param(ASTNode* node, SymbolData* symdata) {
+    if (node != NULL) {
         /*Parameters are constants at the highest level of the scope*/
         symdata->type = Variable_T;
         symdata->info.var.is_constant = true;
@@ -101,22 +101,22 @@ static ErrorCode create_symdata_param(ASTNode *node, SymbolData* symdata){
     return ERR_OK;
 }
 
-static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode *node){
-    if(node != NULL && node->type == AST_BLOCK){
+static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node) {
+    if (node != NULL && node->type == AST_BLOCK) {
 
-        /* From Leo's feedback: 
+        /* From Leo's feedback:
          * Every block can have its' own scope */
         Symtable_EnterBlock(symtbl);
 
-        for(int stmt_num = 0; stmt_num < node->data.block.stmt_count; stmt_num++){
-            ASTNode *current_stmt = node->data.block.statements[stmt_num];
+        for (int stmt_num = 0; stmt_num < node->data.block.stmt_count; stmt_num++) {
+            ASTNode* current_stmt = node->data.block.statements[stmt_num];
 
-            if(current_stmt == NULL){
+            if (current_stmt == NULL) {
                 continue;
             }
 
             /* variable declaration */
-            if(current_stmt->type == AST_VAR){
+            if (current_stmt->type == AST_VAR) {
                 /* search variable in current scope */
                 CHECK(redefinition_check(symtbl, current_stmt->data.var_decl.name, SCOPE_LOCAL));
 
@@ -127,7 +127,7 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode *node){
                 symdata.info.var.datatype = current_stmt->datatype;
 
                 /* if insert is unsuccess for some reason */
-                if(Symtable_Insert(symtbl, current_stmt->data.var_decl.name, symdata) == false){
+                if (Symtable_Insert(symtbl, current_stmt->data.var_decl.name, symdata) == false) {
                     return ERR_INTERNAL;
                 }
             }
@@ -140,34 +140,34 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode *node){
     return ERR_OK;
 }
 
-static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode *node){
+static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 
-    if(node != NULL && node->type == AST_FUNDEF){
+    if (node != NULL && node->type == AST_FUNDEF) {
 
         /* Create scope for parametrs of function */
         Symtable_EnterBlock(symtbl);
-        for(int param_num = 0; param_num < node->data.fundef.param_count; param_num++){
-            ASTNode *current_param = node->data.fundef.params[param_num];
-            if(current_param == NULL){
+        for (int param_num = 0; param_num < node->data.fundef.param_count; param_num++) {
+            ASTNode* current_param = node->data.fundef.params[param_num];
+            if (current_param == NULL) {
                 return ERR_INTERNAL;
             }
             /* If function was declarated before */
-           CHECK(redefinition_check(symtbl, current_param->data.identifier.name, SCOPE_LOCAL));
+            CHECK(redefinition_check(symtbl, current_param->data.identifier.name, SCOPE_LOCAL));
 
             /* Create item in symtable for every function parametr */
             SymbolData symdata;
             CHECK(create_symdata_param(current_param, &symdata));
 
             /* if insert is unsuccess for some reason */
-            if(Symtable_Insert(symtbl, current_param->data.identifier.name, symdata) == false){
+            if (Symtable_Insert(symtbl, current_param->data.identifier.name, symdata) == false) {
                 return ERR_INTERNAL;
             }
         }
 
-        if(node->data.fundef.body != NULL){
+        if (node->data.fundef.body != NULL) {
 
             ErrorCode err = block_symtable_filling(symtbl, node->data.fundef.body);
-            if(err != ERR_OK){
+            if (err != ERR_OK) {
                 return err;
             }
         }
@@ -177,26 +177,26 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode *node){
     return ERR_OK;
 }
 
-static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode *node){
+static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode* node) {
 
     /* If current node is variable */
-    if(node != NULL && node->type == AST_VAR){
+    if (node != NULL && node->type == AST_VAR) {
 
         /*if it was declarated in current scope */
         CHECK(redefinition_check(symtbl, node->data.var_decl.name, SCOPE_LOCAL));
 
-        if(node->data.var_decl.init_val == NULL){
+        if (node->data.var_decl.init_val == NULL) {
             return error_report(ERR_TYPE, NO_POS, NO_POS);
         }
 
         data_t init_type = UNKNOWN_t;
         CHECK(expr_treatment(symtbl, node->data.var_decl.init_val, &init_type));
 
-        if(init_type == UNKNOWN_t || init_type == Unit_t){
+        if (init_type == UNKNOWN_t || init_type == Unit_t) {
             return error_report(ERR_TYPE, NO_POS, NO_POS);
         }
 
-        if(node->datatype != UNKNOWN_t && node->datatype != init_type){
+        if (node->datatype != UNKNOWN_t && node->datatype != init_type) {
             return error_report(ERR_TYPE, NO_POS, NO_POS);
         }
 
@@ -207,7 +207,7 @@ static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode *node){
         symdata.info.var.is_constant = node->data.var_decl.is_const;
         symdata.info.var.datatype = init_type;
 
-        if(Symtable_Insert(symtbl, node->data.var_decl.name, symdata) == false){
+        if (Symtable_Insert(symtbl, node->data.var_decl.name, symdata) == false) {
             return ERR_INTERNAL;
         }
     }
@@ -216,24 +216,24 @@ static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode *node){
 }
 
 /* Check if in current scope item with same name was already declarete */
-static ErrorCode redefinition_check(Symtable *symtbl, char *key, bool scope){
+static ErrorCode redefinition_check(Symtable* symtbl, char* key, bool scope) {
     /* Search global or in current scope */
-    if(scope == SCOPE_GLOBAL){
-        if(Symtable_Search(symtbl, key) != NULL){
+    if (scope == SCOPE_GLOBAL) {
+        if (Symtable_Search(symtbl, key) != NULL) {
             return error_report(ERR_REDEFINITION, NO_POS, NO_POS);
         }
     } else {
-        if(Symtable_Search_CurrentScope(symtbl, key) != NULL){
-        return error_report(ERR_REDEFINITION, NO_POS, NO_POS);
+        if (Symtable_Search_CurrentScope(symtbl, key) != NULL) {
+            return error_report(ERR_REDEFINITION, NO_POS, NO_POS);
         }
     }
     return ERR_OK;
 }
 
 /* Post-Order expression treatment */
-static ErrorCode expr_treatment(Symtable *symtl, ASTNode *node, data_t *type){
+static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, data_t* type) {
 
-    if(node->type == AST_BINARY_OP){
+    if (node->type == AST_BINARY_OP) {
         /* Type of first operand */
         data_t first_operand;
         /* Type of second operand */
@@ -243,35 +243,35 @@ static ErrorCode expr_treatment(Symtable *symtl, ASTNode *node, data_t *type){
         CHECK(expr_treatment(symtl, node->data.binary_op.operand2, &second_operand));
 
         /* Control types */
-        if(first_operand != second_operand){
+        if (first_operand != second_operand) {
             return error_report(ERR_TYPE, NO_POS, NO_POS);
         }
         /* Pass a type of this node*/
         *type = first_operand;
 
-    } else if(node->type == AST_UNARY_OP){
+    } else if (node->type == AST_UNARY_OP) {
         data_t operand;
         /* Get type of operand*/
         CHECK(expr_treatment(symtl, node->data.unary_op.operand, &operand));
         /* Pass a type of this node*/
         *type = operand;
-    } else if(node->type == AST_LITERAL) {
+    } else if (node->type == AST_LITERAL) {
         /* Get literal type*/
         data_t literal = token_to_symtable_type_convert(node->data.literal.literal_type);
         /* It must to be easy define literal type - in other cases that's error */
-        if(literal == UNKNOWN_t){
+        if (literal == UNKNOWN_t) {
             return error_report(ERR_TYPE, NO_POS, NO_POS);
         }
         *type = literal;
-    } else if(node->type == AST_IDENTIFIER){
-        AVLnode *node_treatment = NULL;
+    } else if (node->type == AST_IDENTIFIER) {
+        AVLnode* node_treatment = NULL;
         /* Search node with variable name */
         node_treatment = Symtable_Search(symtl, node->data.identifier.name);
         /* If null - that means that variable is undefined*/
-        if(node_treatment == NULL){
+        if (node_treatment == NULL) {
             return error_report(ERR_UNDEFINED, NO_POS, NO_POS);
-        /* If function - that means that's not a variable */
-        } else if(node_treatment->data.type == Function_T){
+            /* If function - that means that's not a variable */
+        } else if (node_treatment->data.type == Function_T) {
             return error_report(ERR_UNDEFINED, NO_POS, NO_POS);
         } else {
             /*Pass a type of variable*/
@@ -283,15 +283,17 @@ static ErrorCode expr_treatment(Symtable *symtl, ASTNode *node, data_t *type){
     node->datatype = *(type);
 
     return ERR_OK;
-
 }
 
 /* Token literals type to data_t types */
-static data_t token_to_symtable_type_convert(TokenTypes token){
-    switch(token){
-        case(TOKEN_INT_NUMBER): return Int_t;
-        case(TOKEN_DOUBLE_NUMBER): return Double_t;
-        case(TOKEN_STRING_LITERAL): return String_t;
+static data_t token_to_symtable_type_convert(TokenTypes token) {
+    switch (token) {
+    case (TOKEN_INT_NUMBER):
+        return Int_t;
+    case (TOKEN_DOUBLE_NUMBER):
+        return Double_t;
+    case (TOKEN_STRING_LITERAL):
+        return String_t;
     default:
         return UNKNOWN_t;
     }

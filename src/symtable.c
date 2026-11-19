@@ -358,5 +358,3 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
 
     return false;
 }
-
-

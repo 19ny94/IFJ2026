@@ -8,13 +8,13 @@
 #ifndef SEMANTIC_H
 #define SEMANTIC_H
 
-#include"error.h"
-#include"ast.h"
+#include "ast.h"
+#include "error.h"
 
 /**
  * @brief semantic actions
  *
  * */
-ErrorCode semantic_action(ASTNode *node);
+ErrorCode semantic_action(ASTNode* node);
 
 #endif

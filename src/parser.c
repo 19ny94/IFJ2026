@@ -113,7 +113,7 @@ static ErrorCode init_tokens(void) {
 /**
  * @brief Advances by one token using the 1-token lookahead buffer.
  */
-static ErrorCode advance(void) {
+ErrorCode advance(void) {
     Token raw_next = {0};
 
     if (current_scanner == NULL) {
@@ -396,10 +396,9 @@ static ErrorCode parse_value(ASTNode** node) {
         *node = funcall;
         return ERR_OK;
     }
-
     // Otherwise delegate expression to PSA and refresh lookahead token
     CHECK(expression_parse(&current_token, current_scanner, node));
-    return get_next_token(&next_token, current_scanner);
+    return ERR_OK;
 }
 
 static ErrorCode parse_command_more(ASTNode* node) {

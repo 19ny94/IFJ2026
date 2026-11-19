@@ -8,11 +8,11 @@
  * @date 2026-11-09
  */
 
+#include "code-generator.h"
 #include "error.h"
 #include "parser.h"
-#include "semantic.h"
-#include "code-generator.h"
 #include "scanner.h"
+#include "semantic.h"
 #include <stdio.h>
 
 int main(void) {
@@ -30,11 +30,15 @@ int main(void) {
 
     /* Parser drives the whole compilation and asks scanner for tokens */
     ErrorCode result = parse_program(&scanner, &node);
-    if(result != ERR_OK){ goto finish; }
+    if (result != ERR_OK) {
+        goto finish;
+    }
 
     result = semantic_action(node);
 
-    if(result != ERR_OK){ goto finish; }
+    if (result != ERR_OK) {
+        goto finish;
+    }
 
     result = code_generator(node);
 

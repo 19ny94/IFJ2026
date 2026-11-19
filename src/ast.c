@@ -246,6 +246,4 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
     return ERR_OK;
 }
 
-void set_main_flag(ASTNode *node){
-    node->data.fundef.is_main = true;
-}
+void set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }
