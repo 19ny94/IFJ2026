@@ -240,14 +240,14 @@ static bool is_numeric(data_t t){
 
 /*Is the operator we're working with one of relation*/
 static bool is_relational_op(TokenTypes op) {
-    return op == TOKEN_LT || op == TOKEN_LE ||
-           op == TOKEN_GT || op == TOKEN_GE ||
+    return op == TOKEN_LESS || op == TOKEN_LESS_EQUAL ||
+           op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL ||
            op == TOKEN_EQ || op == TOKEN_NEQ;
 }
 /* or **maths** */
 static bool is_math_or_concat_op(TokenTypes op) {
     return op == TOKEN_PLUS || op == TOKEN_MINUS ||
-           op == TOKEN_MUL || op == TOKEN_DIV;
+           op == TOKEN_MUL || op == TOKEN_SLASH;
 }
 
 /* Is the big one gotta eat the small one */
@@ -380,9 +380,6 @@ static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, data_t* type) {
         }
         if (is_relational_op(op)) {
             return rel_expr_treatment(symtl, node, type);
-        }
-        if (is_logical_binary_op(op)) {
-            return logical_binary_expr_treatment(symtl, node, type);
         }
         return error_report(ERR_TYPE, NO_POS, NO_POS);
     }
