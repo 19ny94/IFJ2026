@@ -69,3 +69,10 @@ __pycache__
 
 # Executable file
 ifj26
+
+# Logs
+*.log
+
+# Zip name
+xandreo00.zip
+interpret/
