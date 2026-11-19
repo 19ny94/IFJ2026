@@ -543,7 +543,6 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch); // and adding number to buffer
             } else if (ch == '_') {
                 current_state = STATE_UNDERLINE_INT; // going to security check state
-                APPEND_CHAR(scanner_context, ch);
             } else if (ch == '.') {
                 current_state = STATE_DOT_CHECK; // going to double values state
                 APPEND_CHAR(scanner_context, ch);
@@ -559,8 +558,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_UNDERLINE_INT:         // here we check if we don't have int like 1__000_0
             if (ch >= '0' && ch <= '9') { // if it number- we just return to int state
-                APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_INT;
+                APPEND_CHAR(scanner_context, ch);
             } else { // if not- error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
@@ -595,7 +594,6 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == '_') {
                 current_state = STATE_UNDERLINE_DOUBLE;
-                APPEND_CHAR(scanner_context, ch);
             } else {
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
@@ -629,7 +627,6 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == '_') { // going on security state for underlines
                 current_state = STATE_UNDERLINE_EXPONENT;
-                APPEND_CHAR(scanner_context, ch);
             } else if (ch == 'd' || ch == 'D') { // end of double
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
