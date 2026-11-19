@@ -178,7 +178,7 @@ static void print_literals(ASTNode* node) {
 }
 
 static void print_string_literal(ASTNode* node) {
-    size_t counter = 0;
+    int counter = 0;
     while (node->data.literal.value_buffer[counter] != '\0') {
         unsigned char c = (unsigned char)node->data.literal.value_buffer[counter];
         if (c <= 32 || c == 35 || c == 92) {
@@ -450,7 +450,13 @@ static void print_builtin_readDouble(void) {
 /**
  * @brief Generates IFJcode26 implementation for built-in toInt() function
  * @details Converts floating-point number to integer by truncating decimal part
- *          using FLOAT2INT instruction.
+ *          using FLOAT2INT instruction.feat(code-generator): added toStr() and subStr() built-in functions
+
+    Added print_builtin_toStr() to convert int, float, Unit, and string to string
+    Added print_builtin_subStr() with boundary verification, runtime error 40, and character concatenation loop
+    Registered toStr and subStr in print_builtins()
+
+    Signed-off-by: Illia Kuzmichov <xkuzmii00@stud.fit.vut.cz>
  */
 static void print_builtin_toInt(void) {
     printf("LABEL toInt\n"); // same opening as at the print_builtit_print()
