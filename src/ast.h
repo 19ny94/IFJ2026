@@ -1,7 +1,7 @@
 /**
  * @file ast.h
  * @brief Abstract Syntax Tree
- * @details TODO
+ * @details Parses code into a tree structure, taking only semantically important data
  *
  * @author Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
  * @date 2026-11-08
@@ -38,7 +38,6 @@ typedef struct astnode {
     int column;
     data_t datatype;
 
-    // TODO: fill this with THINGS!!!!!!!!
     union {
         // AST_PROGRAM
         struct {
@@ -167,5 +166,38 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
  * @param children Pointer to an array of babies
  */
 ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
+
+/**
+ * @brief Adds a child to the list of a parent node
+ * @details Supported parents and their lists:
+ *          AST_PROGRAM - functions, AST_FUNDEF - params,
+ *          AST_BLOCK - statements, AST_CALL - args.
+ * @param ASTNode* parent   - Node that owns the list
+ * @param ASTNode* children - Node to add
+ * @return ERR_OK on success,
+ *         ERR_INTERNAL if the list is full (MAX_CHILDREN) or parent type has no list
+ */
+ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
+
+void set_main_flag(ASTNode* node);
+
+/* AI use:
+ * AI was used to create macro-frame based on terailed description */
+
+/* Macro to control NULL pointer */
+#define CHECK_NULL(ptr)                                                                                                \
+    do {                                                                                                               \
+        if ((ptr) == NULL) {                                                                                           \
+            return error_report(ERR_INTERNAL, current_token.line, current_token.column);                               \
+        }                                                                                                              \
+    } while (0)
+
+/* Macro to control child array capacity */
+#define CHECK_CAPACITY(count)                                                                                          \
+    do {                                                                                                               \
+        if ((count) >= MAX_CHILDREN) {                                                                                 \
+            return error_report(ERR_INTERNAL, NO_POS, NO_POS);                                                         \
+        }                                                                                                              \
+    } while (0)
 
 #endif // AST_H
