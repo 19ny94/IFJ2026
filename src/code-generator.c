@@ -36,6 +36,8 @@ static void print_builtin_chr(void);
 static void print_builtin_strLength(void);
 static void print_builtin_toInt(void);
 static void print_builtin_ord(void);
+static void print_builtin_toStr(void);
+static void print_builtin_subStr(void);
 
 ErrorCode code_generator(ASTNode* node) {
     if (node == NULL) {
@@ -264,7 +266,7 @@ static void print_program(ASTNode* node) {
     for (int i = 0; i < node->data.program.function_count; i++) { // genering every function
         code_generator(node->data.program.functions[i]);
     }
-    print_builtins();   
+    print_builtins();
     /* Entry point wrapper: prepares base frame and calls @main function */
     printf("LABEL $$main_start\n");
     printf("CREATEFRAME\n");
@@ -343,7 +345,7 @@ static void print_return(ASTNode* node) {
  *          if present, and pops the resulting value into the variable
  * @param node Pointer to AST_VAR node
  */
-static void print_var(ASTNode* node){
+static void print_var(ASTNode* node) {
     printf("DEFVAR LF@%s\n", node->data.var_decl.name);
     if (node->data.var_decl.init_val != NULL) {
         code_generator(node->data.var_decl.init_val);
@@ -356,7 +358,7 @@ static void print_var(ASTNode* node){
  *          and stores the result into the local variable using POPS
  * @param node Pointer to AST_ASSIGN node
  */
-static void print_assign(ASTNode* node){
+static void print_assign(ASTNode* node) {
     code_generator(node->data.assign.body);
     printf("POPS LF@%s\n", node->data.assign.name);
 }
@@ -366,42 +368,43 @@ static void print_assign(ASTNode* node){
  *          If argument is Unit (nil@nil), prints "()", otherwise prints
  *          value via WRITE instruction. Returns Unit (nil@nil).
  */
-static void print_builtin_print(void){
-    printf("LABEL print\n"); //label, so we can jump here
-    printf("CREATEFRAME\n"); //creating local frame to initialize variables only in this frame
-    printf("PUSHFRAME\n"); //pushing frame to stack
-    printf("DEFVAR LF@val\n"); //defining value we want to print
-    printf("POPS LF@val\n"); //initializating value from stack
-    printf("DEFVAR LF@type\n"); //defining type variable
-    printf("TYPE LF@type LF@val\n"); //checking what type our val has
-    printf("JUMPIFNEQ $$print_value LF@type string@nil\n"); //if our print type Unit. If not - jumping to another state
-    printf("WRITE string@()\n"); //printing ()
-    printf("JUMP $$print_end\n"); //and jumping to end
-    printf("LABEL $$print_value\n"); //we are at another state
-    printf("WRITE LF@val\n"); //printing every other from Unit value
-    printf("LABEL $$print_end\n"); //we are at the end
-    printf("PUSHS nil@nil\n"); //print returning Unit value
-    printf("POPFRAME\n"); //closing frame
-    printf("RETURN\n"); //returning
+static void print_builtin_print(void) {
+    printf("LABEL print\n");         // label, so we can jump here
+    printf("CREATEFRAME\n");         // creating local frame to initialize variables only in this frame
+    printf("PUSHFRAME\n");           // pushing frame to stack
+    printf("DEFVAR LF@val\n");       // defining value we want to print
+    printf("POPS LF@val\n");         // initializating value from stack
+    printf("DEFVAR LF@type\n");      // defining type variable
+    printf("TYPE LF@type LF@val\n"); // checking what type our val has
+    printf("JUMPIFNEQ $$print_value LF@type string@nil\n"); // if our print type Unit. If not - jumping to another state
+    printf("WRITE string@()\n");                            // printing ()
+    printf("JUMP $$print_end\n");                           // and jumping to end
+    printf("LABEL $$print_value\n");                        // we are at another state
+    printf("WRITE LF@val\n");                               // printing every other from Unit value
+    printf("LABEL $$print_end\n");                          // we are at the end
+    printf("PUSHS nil@nil\n");                              // print returning Unit value
+    printf("POPFRAME\n");                                   // closing frame
+    printf("RETURN\n");                                     // returning
 }
 /**
  * @brief Generates IFJcode26 implementation for built-in readLine() function
  * @details Reads line from standard input using READ. If EOF is reached (nil),
  *          replaces result with empty string (string@). Returns string to data stack.
  */
-static void print_builtin_readLine(void){
-    printf("LABEL readLine\n"); //start same as at print_builtin_print()
-    printf("CREATEFRAME\n"); 
+static void print_builtin_readLine(void) {
+    printf("LABEL readLine\n"); // start same as at print_builtin_print()
+    printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("DEFVAR LF@res\n"); //same val, but res(result)
-    printf("READ LF@res string\n"); //reading the line
-    printf("DEFVAR LF@type\n"); //same as at print_builtin_print()
+    printf("DEFVAR LF@res\n");      // same val, but res(result)
+    printf("READ LF@res string\n"); // reading the line
+    printf("DEFVAR LF@type\n");     // same as at print_builtin_print()
     printf("TYPE LF@type LF@res\n");
-    printf("JUMPIFNEQ $$readLine_end LF@type string@nil\n"); //if our line is Unit, returning empty string, If not- just returning what we have read
-    printf("MOVE LF@res string@\n"); //if our line is Unit, returning empty string
+    printf("JUMPIFNEQ $$readLine_end LF@type string@nil\n"); // if our line is Unit, returning empty string, If not-
+                                                             // just returning what we have read
+    printf("MOVE LF@res string@\n");                         // if our line is Unit, returning empty string
     printf("LABEL $$readLine_end\n");
-    printf("PUSHS LF@res\n"); //pushing our result
-    printf("POPFRAME\n"); //same exiting
+    printf("PUSHS LF@res\n"); // pushing our result
+    printf("POPFRAME\n");     // same exiting
     printf("RETURN\n");
 }
 /**
@@ -409,19 +412,19 @@ static void print_builtin_readLine(void){
  * @details Reads integer from standard input using READ. If input is invalid
  *          or EOF is reached (nil), replaces result with int@0 per IFJ26 spec.
  */
-static void print_builtin_readInt(void){
-    printf("LABEL readInt\n"); //start same as at print_builtin_print()
+static void print_builtin_readInt(void) {
+    printf("LABEL readInt\n"); // start same as at print_builtin_print()
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("DEFVAR LF@res\n"); //same val, but res(result)
-    printf("READ LF@res int\n"); //reading the int value
+    printf("DEFVAR LF@res\n");   // same val, but res(result)
+    printf("READ LF@res int\n"); // reading the int value
     printf("DEFVAR LF@type\n");
-    printf("TYPE LF@type LF@res\n"); //same as at print_builtin_print()
-    printf("JUMPIFNEQ $$readInt_end LF@type string@nil\n"); //same as in write_builtin_readLine()
-    printf("MOVE LF@res int@0\n"); //but if we have read Unit value(empty or EOF or error) - returning zero
+    printf("TYPE LF@type LF@res\n");                        // same as at print_builtin_print()
+    printf("JUMPIFNEQ $$readInt_end LF@type string@nil\n"); // same as in write_builtin_readLine()
+    printf("MOVE LF@res int@0\n"); // but if we have read Unit value(empty or EOF or error) - returning zero
     printf("LABEL $$readInt_end\n");
-    printf("PUSHS LF@res\n"); //pushing our result
-    printf("POPFRAME\n"); //same closing
+    printf("PUSHS LF@res\n"); // pushing our result
+    printf("POPFRAME\n");     // same closing
     printf("RETURN\n");
 }
 /**
@@ -429,18 +432,18 @@ static void print_builtin_readInt(void){
  * @details Reads float from standard input using READ. If input is invalid
  *          or EOF is reached (nil), replaces result with float@0x0p+0 (0.0).
  */
-static void print_builtin_readDouble(void){
-    printf("LABEL readDouble\n"); //same as at print_builtin_print()
+static void print_builtin_readDouble(void) {
+    printf("LABEL readDouble\n"); // same as at print_builtin_print()
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@res\n");
-    printf("READ LF@res float\n"); //reading the float value
+    printf("READ LF@res float\n"); // reading the float value
     printf("DEFVAR LF@type\n");
-    printf("TYPE LF@type LF@res\n"); //same as at the print_builtin_readLine()
+    printf("TYPE LF@type LF@res\n"); // same as at the print_builtin_readLine()
     printf("JUMPIFNEQ $$readDouble_end LF@type string@nil\n");
-    printf("MOVE LF@res float@0x0p+0\n"); //if we have Unit value- we have to return 0x0p+0(zero, but for floats)
+    printf("MOVE LF@res float@0x0p+0\n"); // if we have Unit value- we have to return 0x0p+0(zero, but for floats)
     printf("LABEL $$readDouble_end\n");
-    printf("PUSHS LF@res\n"); //same closing and pushing of the result
+    printf("PUSHS LF@res\n"); // same closing and pushing of the result
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -449,15 +452,15 @@ static void print_builtin_readDouble(void){
  * @details Converts floating-point number to integer by truncating decimal part
  *          using FLOAT2INT instruction.
  */
-static void print_builtin_toInt(void){
-    printf("LABEL toInt\n"); //same opening as at the print_builtit_print()
+static void print_builtin_toInt(void) {
+    printf("LABEL toInt\n"); // same opening as at the print_builtit_print()
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@val\n");
-    printf("POPS LF@val\n"); //initialization of val with double value we want to turn into Int
-    printf("DEFVAR LF@res\n"); //defining variable where we would save our result
-    printf("FLOAT2INT LF@res LF@val\n"); //turning into Int and saving to res variable
-    printf("PUSHS LF@res\n"); //same closing and pushing the result
+    printf("POPS LF@val\n");             // initialization of val with double value we want to turn into Int
+    printf("DEFVAR LF@res\n");           // defining variable where we would save our result
+    printf("FLOAT2INT LF@res LF@val\n"); // turning into Int and saving to res variable
+    printf("PUSHS LF@res\n");            // same closing and pushing the result
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -465,15 +468,15 @@ static void print_builtin_toInt(void){
  * @brief Generates IFJcode26 implementation for built-in strLength() function
  * @details Calculates string length in characters using STRLEN instruction.
  */
-static void print_builtin_strLength(void){
+static void print_builtin_strLength(void) {
     printf("LABEL strLength\n");
     printf("CREATEFRAME\n");
-    printf("PUSHFRAME\n"); //same opening as at the print_builtint_print()
-    printf("DEFVAR LF@s\n"); //same val, but s(string)
-    printf("POPS LF@s\n"); //initialization of s with string, which we want to use
-    printf("DEFVAR LF@res\n"); //defining variable where we would save our result
-    printf("STRLEN LF@res LF@s\n"); //counting strlen and saving to our res variable
-    printf("PUSHS LF@res\n"); //same closing and pushing the result
+    printf("PUSHFRAME\n");          // same opening as at the print_builtint_print()
+    printf("DEFVAR LF@s\n");        // same val, but s(string)
+    printf("POPS LF@s\n");          // initialization of s with string, which we want to use
+    printf("DEFVAR LF@res\n");      // defining variable where we would save our result
+    printf("STRLEN LF@res LF@s\n"); // counting strlen and saving to our res variable
+    printf("PUSHS LF@res\n");       // same closing and pushing the result
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -482,15 +485,15 @@ static void print_builtin_strLength(void){
  * @details Converts ASCII code (0-127) to a single-character string using INT2CHAR.
  *          Values outside range trigger runtime error 58 in interpreter.
  */
-static void print_builtin_chr(void){
+static void print_builtin_chr(void) {
     printf("LABEL chr\n");
     printf("CREATEFRAME\n");
-    printf("PUSHFRAME\n");  //same opening as at the print_builtin_print()
-    printf("DEFVAR LF@code\n"); //same val, but code value to return into char
-    printf("POPS LF@code\n");   //initialization of code with int, which we want to turn into char
-    printf("DEFVAR LF@res\n");  //defining variable where we would save our result
-    printf("INT2CHAR LF@res LF@code\n"); //turning int to char and saving to our res variable
-    printf("PUSHS LF@res\n"); //same closing and pushing the result
+    printf("PUSHFRAME\n");               // same opening as at the print_builtin_print()
+    printf("DEFVAR LF@code\n");          // same val, but code value to return into char
+    printf("POPS LF@code\n");            // initialization of code with int, which we want to turn into char
+    printf("DEFVAR LF@res\n");           // defining variable where we would save our result
+    printf("INT2CHAR LF@res LF@code\n"); // turning int to char and saving to our res variable
+    printf("PUSHS LF@res\n");            // same closing and pushing the result
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -500,29 +503,114 @@ static void print_builtin_chr(void){
  *          Performs boundary checks (index < 0 or index >= length); returns -1
  *          if index is out of bounds or string is empty.
  */
-static void print_builtin_ord(void){
+static void print_builtin_ord(void) {
     printf("LABEL ord\n");
     printf("CREATEFRAME\n");
-    printf("PUSHFRAME\n");  //same opening as at the print_builtin_print()
+    printf("PUSHFRAME\n"); // same opening as at the print_builtin_print()
     printf("DEFVAR LF@index\n");
-    printf("POPS LF@index\n");   //initialization of index with index, of char we want to turn into Int
+    printf("POPS LF@index\n"); // initialization of index with index, of char we want to turn into Int
     printf("DEFVAR LF@val\n");
-    printf("POPS LF@val\n");   //initialization of value with string, which we want to use
-    printf("DEFVAR LF@isneg\n"); //defining helping variable to chech if our index < 0
-    printf("DEFVAR LF@res\n");
-    printf("LT LF@isneg LF@index int@0\n"); //isneg = if(index < 0)
-    printf("JUMPIFEQ $$ord_invalid LF@isneg bool@true\n"); //if index < 0- going to ord_invalid label, if no- continue
-    printf("DEFVAR LF@len\n"); //defining helping variable to check if index > strlen
-    printf("STRLEN LF@len LF@val\n"); //len = strlen(val), val- our string value
-    printf("DEFVAR LF@is_inbound\n"); //helping variable to check if it index is in bound or not
-    printf("LT LF@is_inbound LF@index LF@len\n"); //is_inbound = if(index > len)
-    printf("JUMPIFEQ $$ord_invalid LF@is_inbound bool@false\n"); //if index < 0- going to ord_invalid label, if no- continue
-    printf("STRI2INT LF@res LF@val LF@index\n"); //res = str2int(val, index)
-    printf("JUMP $$ord_end\n"); //and going to end, because here is everything OK
-    printf("LABEL $$ord_invalid\n"); //if something fails
-    printf("MOVE LF@res int@-1\n"); //res = -1
+    printf("POPS LF@val\n");                               // initialization of value with string, which we want to use
+    printf("DEFVAR LF@isneg\n");                           // defining helping variable to chech if our index < 0
+    printf("DEFVAR LF@res\n");                             // defining variable where we would save our result
+    printf("LT LF@isneg LF@index int@0\n");                // isneg = if(index < 0)
+    printf("JUMPIFEQ $$ord_invalid LF@isneg bool@true\n"); // if index < 0- going to ord_invalid label, if no- continue
+    printf("DEFVAR LF@len\n");                             // defining helping variable to check if index > strlen
+    printf("STRLEN LF@len LF@val\n");                      // len = strlen(val), val- our string value
+    printf("DEFVAR LF@is_inbound\n");                      // helping variable to check if it index is in bound or not
+    printf("LT LF@is_inbound LF@index LF@len\n");          // is_inbound = if(index < len)
+    printf("JUMPIFEQ $$ord_invalid LF@is_inbound bool@false\n"); // if index > len- going to ord_invalid label, if no-
+                                                                 // continue
+    printf("STRI2INT LF@res LF@val LF@index\n");                 // res = str2int(val, index)
+    printf("JUMP $$ord_end\n");                                  // and going to end, because here is everything OK
+    printf("LABEL $$ord_invalid\n");                             // if something fails
+    printf("MOVE LF@res int@-1\n");                              // res = -1
     printf("LABEL $$ord_end\n");
-    printf("PUSHS LF@res\n"); //same closing and pushing the result
+    printf("PUSHS LF@res\n"); // same closing and pushing the result
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+}
+/**
+ * @brief Generates IFJcode26 implementation for built-in toStr() function
+ * @details Converts any value to string using TYPE inspection:
+ *          int via INT2STR, float via FLOAT2STR (%.2f format),
+ *          Unit to "()", and copies string values as-is.
+ */
+static void print_builtin_toStr(void) {
+    printf("LABEL toStr\n");
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n"); // same opening as at the print_builtin_print()
+    printf("DEFVAR LF@val\n");
+    printf("POPS LF@val\n");                           // initialization of value, which we want to transform to string
+    printf("DEFVAR LF@res\n");                         // defining variable where we would save our result
+    printf("DEFVAR LF@type\n");                        // defining variable where we will put type
+    printf("TYPE LF@type LF@val\n");                   // looking what type we have
+    printf("JUMPIFEQ $$Int2Str LF@type string@int\n"); // if int
+    printf("JUMPIFEQ $$Float2Str LF@type string@float\n"); // if float
+    printf("JUMPIFEQ $$Unit2Str LF@type string@nil\n");    // if string
+    printf("MOVE LF@res LF@val\n");                        // just copying the string to result
+    printf("JUMP $$toStr_end\n");                          // going to the end
+    printf("LABEL $$Int2Str\n");                           // we are at int to string part
+    printf("INT2STR LF@res LF@val\n");                     // just int to string and saving to result
+    printf("JUMP $$toStr_end\n");                          // going to the end
+    printf("LABEL $$Float2Str\n");                         // we are at float to string part
+    printf("FLOAT2STR LF@res LF@val\n");                   // just float to str and saving to result
+    printf("JUMP $$toStr_end\n");                          // going to the end
+    printf("LABEL $$Unit2Str\n");                          // we are at Unit to string part
+    printf("MOVE LF@res string@()\n");                     // moving into our res "()""
+    printf("LABEL $$toStr_end\n");
+    printf("PUSHS LF@res\n"); // same closing and pushing the result
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+}
+/**
+ * @brief Generates IFJcode26 implementation for built-in subStr() function
+ * @details Extracts substring from start up to end index using a GETCHAR/CONCAT loop.
+ *          Terminates program with runtime error 40 (EXIT int@40) if indices are
+ *          negative, start > end, start >= length, or end > length.
+ */
+static void print_builtin_subStr(void) {
+    printf("LABEL subStr\n");
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n"); // same opening as at the print_builtin_print()
+    printf("DEFVAR LF@end\n");
+    printf("POPS LF@end\n");
+    printf("DEFVAR LF@start\n");
+    printf("POPS LF@start\n");
+    printf("DEFVAR LF@val\n");
+    printf("POPS LF@val\n");
+    printf("DEFVAR LF@cond\n");            // defining helping variable to chech if our start or end are wrong
+    printf("DEFVAR LF@res\n");             // defining variable where we would save our result
+    printf("MOVE LF@res string@\n");       // res = ""
+    printf("DEFVAR LF@char\n");            // defining helping variable to copy from val to res
+    printf("LT LF@cond LF@start int@0\n"); // cond = if(start < 0)
+    printf("JUMPIFEQ $$subStr_invalid LF@cond bool@true\n"); // if start < 0- going to subStr_invalid label, if no-
+                                                             // continue
+    printf("LT LF@cond LF@end int@0\n");                     // cond = if(end < 0)
+    printf(
+        "JUMPIFEQ $$subStr_invalid LF@cond bool@true\n"); // if end < 0- going to subStr_invalid label, if no- continue
+    printf("GT LF@cond LF@start LF@end\n");               // cond = if(start > end);
+    printf("JUMPIFEQ $$subStr_invalid LF@cond bool@true\n");  // if start > end going to subStr_invalid label, if no-
+                                                              // continue
+    printf("DEFVAR LF@len\n");                                // defining helping variable to check if index > strlen
+    printf("STRLEN LF@len LF@val\n");                         // len = strlen(val), val- our string value
+    printf("LT LF@cond LF@start LF@len\n");                   // cond = if(start < len)
+    printf("JUMPIFEQ $$subStr_invalid LF@cond bool@false\n"); // if !(start < len)- going to subStr_invalid label, if
+                                                              // no- continue
+    printf("GT LF@cond LF@end LF@len\n");                     // cond= if(end > len)
+    printf("JUMPIFEQ $$subStr_invalid LF@cond bool@true\n");  // if end > len- going to subStr_invalid label, if no-
+                                                              // continue
+    printf("LABEL $$subStr_loop\n");
+    printf("LT LF@cond LF@start LF@end\n");               // cond = start < end
+    printf("JUMPIFEQ $$substr_end LF@cond bool@false\n"); // if start == end, time to stop
+    printf("GETCHAR LF@char LF@val LF@start\n");          // getting our char
+    printf("CONCAT LF@res LF@res LF@char\n");             // res = res + char
+    printf("ADD LF@start LF@start int@1\n");              // start++
+    printf("JUMP $$subStr_loop\n");                       // going to start of the loop
+    printf("LABEL $$subStr_invalid\n");                   // we are at the subStr error part
+    printf("EXIT int@40\n");                              // returning error code
+    printf("LABEL $$substr_end\n");
+    printf("PUSHS LF@res\n"); // same closing and pushing the result
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -531,7 +619,7 @@ static void print_builtin_ord(void){
  * @details Placed before $$main_start entry point so built-in subroutines
  *          are accessible via CALL from anywhere in the program.
  */
-static void print_builtins(void){
+static void print_builtins(void) {
     print_builtin_print();
     print_builtin_readLine();
     print_builtin_readInt();
@@ -540,4 +628,6 @@ static void print_builtins(void){
     print_builtin_chr();
     print_builtin_strLength();
     print_builtin_ord();
+    print_builtin_toStr();
+    print_builtin_subStr();
 }
