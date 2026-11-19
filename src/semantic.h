@@ -17,4 +17,11 @@
  * */
 ErrorCode semantic_action(ASTNode* node);
 
+typedef struct {
+    const char* name;      // function name
+    int param_count;       // num of params
+    data_t params_type[3]; // parametrs type
+    data_t return_type;    // return type
+} BuiltinFuncion;
+
 #endif
