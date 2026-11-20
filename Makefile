@@ -45,7 +45,7 @@ $(TARGET): $(OBJ_FILES)
 # Build the compiler first, then run all tests from tests/
 # -v - print every test with its result
 test: $(TARGET)
-	pytest -v test.py
+	pytest -v run_test.py
 
 # In-place format file with chosen style
 # -i - in-place(instant) format

@@ -1,6 +1,6 @@
 import ifj26.*
 
 @main def add(): Unit =
-  val y = (x +
+  val y = (2 +
     1)
   y
