@@ -415,11 +415,11 @@ static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, data_
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
     /* Pointer to function - no variable with this name */
-    if (entry->data.type == Function_T) {
+    if (symtable_is_function(entry)) {
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
     /* Variable without deribed type */
-    if (entry->data.info.var.datatype == UNKNOWN_t) {
+    if (symtable_return_var_type(entry) == UNKNOWN_t) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
     /* Pass the type */
@@ -577,12 +577,12 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
     var_node = Symtable_Search(symtbl, node->data.assign.name);
 
     /* If not found - assignment to undefined variable*/
-    if (var_node == NULL || var_node->data.type == Function_T) {
+    if (var_node == NULL || symtable_is_function(var_node)) {
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
 
     /* variable can't be modified */
-    if (var_node->data.info.var.is_constant == true) {
+    if (symtable_is_constant(var_node)) {
         return error_report(ERR_READONLY_WRITE, node->line, node->column);
     }
 
@@ -664,25 +664,25 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_
 
     AVLnode* fun_node = Symtable_Search(symtbl, node->data.call.func_name);
     /* If not found or found variable*/
-    if (fun_node == NULL || fun_node->data.type == Variable_T) {
+    if (fun_node == NULL || symtable_is_variable(fun_node)) {
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
     /* If number of arguments don't equal number of parameters */
-    if (fun_node->data.info.func.param_count != node->data.call.arg_count) {
+    if (symtable_return_fun_param_num(fun_node) != node->data.call.arg_count) {
         return error_report(ERR_CALL_ARGS, node->line, node->column);
     }
 
     /* For each function argument control parameter type */
-    for (int param_num = 0; param_num < fun_node->data.info.func.param_count; param_num++) {
+    for (int param_num = 0; param_num < symtable_return_fun_param_num(fun_node); param_num++) {
 
         /* Get type of argument*/
         data_t arg_type = UNKNOWN_t;
         CHECK(expr_treatment(symtbl, node->data.call.args[param_num], &arg_type));
 
         /* Compare types */
-        if (arg_type != fun_node->data.info.func.param_list[param_num] &&
+        if (arg_type != symtable_return_param_type(fun_node, param_num) &&
             /* Type needn't exactly match - any type is allowed */
-            fun_node->data.info.func.param_list[param_num] != UNKNOWN_t) {
+            symtable_return_param_type(fun_node, param_num) != UNKNOWN_t) {
             return error_report(ERR_CALL_ARGS, node->line, node->column);
         }
     }

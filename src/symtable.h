@@ -177,4 +177,34 @@ void AVL_FreeTree(AVLnode* root); // Destruction of the tree
  */
 int max(int a, int b);
 
+/**
+ * @brief Indicates whether variable is contant
+ * @param node - AVL node structure
+ * @return true - if variable is contant
+ *         false - if vatiable isn't constant
+ */
+bool symtable_is_constant(AVLnode* node);
+
+/**
+ * @brief Indicates whether symbol is function
+ * @param node - AVL node structure
+ * @return true  - if symbol is function
+ *         false - else
+ */
+bool symtable_is_function(AVLnode* node);
+
+/**
+ * @brief Indicates whether symbol is variable
+ * @param node - AVL node structure
+ * @return true  - if symbol is variable
+ *         false - else
+ */
+bool symtable_is_variable(AVLnode* node);
+
+data_t symtable_return_var_type(AVLnode* node);
+
+int symtable_return_fun_param_num(AVLnode* node);
+
+data_t symtable_return_param_type(AVLnode* node, int index);
+
 #endif

@@ -358,3 +358,50 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
 
     return false;
 }
+
+/*Here are the following functions that were developed
+ * as needed while working with symtable */
+bool symtable_is_constant(AVLnode* node) {
+    if (symtable_is_variable(node)) {
+        return node->data.info.var.is_constant;
+    } else {
+        return false;
+    }
+}
+
+bool symtable_is_function(AVLnode* node) {
+    if (node->data.type == Function_T) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+bool symtable_is_variable(AVLnode* node) {
+    if (node->data.type == Variable_T) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+data_t symtable_return_var_type(AVLnode* node) {
+    if (node != NULL) {
+        return node->data.info.var.datatype;
+    }
+    return UNKNOWN_t;
+}
+
+int symtable_return_fun_param_num(AVLnode* node) {
+    if (node != NULL) {
+        return node->data.info.func.param_count;
+    }
+    return 0;
+}
+
+data_t symtable_return_param_type(AVLnode* node, int index) {
+    if (node != NULL) {
+        return node->data.info.func.param_list[index];
+    }
+    return UNKNOWN_t;
+}
