@@ -15,6 +15,9 @@
 /* Number of functions built-in IFJ26*/
 #define NUM_OF_BUILTIN_FUN 10
 
+/* Macro for symtable function */
+#define CONSTANT 1
+
 /* Scope parametr
  * SCOPE_GLOBAL - search in all symtable *
  * SCOPE_LOCAL - search in current scope */
@@ -24,10 +27,8 @@ typedef enum {
 } ScopeType;
 
 static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node);
-static ErrorCode create_symdata_fun(ASTNode* node, SymbolData* symdata);
 static ErrorCode main_fun_treatment(ASTNode* node);
 static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, data_t* return_type);
-static ErrorCode create_symdata_param(ASTNode* node, SymbolData* symdata);
 static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node);
 static ErrorCode redefinition_check(Symtable* symtbl, char* key, bool scope);
 static bool is_numeric(data_t t);
@@ -43,6 +44,7 @@ static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t function_return_type);
 static ErrorCode insert_builtin_functions(Symtable* symtbl);
 static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function);
+static ErrorCode param_add(ASTNode* node, SymbolData* symdata);
 
 // clang-format off
 
@@ -123,14 +125,12 @@ static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node) {
             ASTNode* current_fun = node->data.program.functions[fun_num];
             /* Funciton redefinition check */
             CHECK(redefinition_check(symtbl, current_fun->data.fundef.name, SCOPE_GLOBAL));
-
             /*Create symtable item with function */
             SymbolData symdata;
-            CHECK(create_symdata_fun(current_fun, &symdata));
-
+            CHECK(param_add(current_fun, &symdata));
             /* if insert unsuccess for some reason */
             if (Symtable_Insert(symtbl, current_fun->data.fundef.name, symdata) == false) {
-                return ERR_INTERNAL;
+                return error_report(ERR_INTERNAL, NO_POS, NO_POS);
             }
         }
     }
@@ -154,33 +154,6 @@ static ErrorCode main_fun_treatment(ASTNode* node) {
         /* Main function according to specification must has an Unit return type*/
     } else if (node->datatype != Unit_t) {
         return error_report(ERR_TYPE, node->line, node->column);
-    }
-    return ERR_OK;
-}
-
-/* Create SymbolData stucture for insert functions with parameters */
-static ErrorCode create_symdata_fun(ASTNode* node, SymbolData* symdata) {
-    if (node->type == AST_FUNDEF) {
-        /* Pass a param_count */
-        symdata->info.func.param_count = node->data.fundef.param_count;
-        /* Pass a return type */
-        symdata->info.func.return_type = node->datatype;
-        /* Pass a node type(in symtable only function or variable type) */
-        symdata->type = Function_T;
-        for (int param_num = 0; param_num < symdata->info.func.param_count; param_num++) {
-            /* Pass param types */
-            symdata->info.func.param_list[param_num] = node->data.fundef.params[param_num]->datatype;
-        }
-    }
-    return ERR_OK;
-}
-
-static ErrorCode create_symdata_param(ASTNode* node, SymbolData* symdata) {
-    if (node != NULL) {
-        /*Parameters are constants at the highest level of the scope*/
-        symdata->type = Variable_T;
-        symdata->info.var.is_constant = true;
-        symdata->info.var.datatype = node->datatype;
     }
     return ERR_OK;
 }
@@ -210,7 +183,6 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, data_t*
             if (current_stmt == NULL) {
                 continue;
             }
-
             /* variable declaration */
             if (current_stmt->type == AST_VAR) {
                 CHECK(var_decl_treatment(symtbl, current_stmt));
@@ -266,18 +238,17 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 
             /* Null pointer control */
             if (current_param == NULL) {
-                return ERR_INTERNAL;
+                return error_report(ERR_INTERNAL, node->line, node->column);
             }
 
             /* If function was declarated before */
             CHECK(redefinition_check(symtbl, current_param->data.identifier.name, SCOPE_LOCAL));
             /* Create item in symtable for every function parametr */
-            SymbolData symdata;
-            CHECK(create_symdata_param(current_param, &symdata));
+            SymbolData symdata = symtable_create_symdata_param(current_param->datatype, CONSTANT);
 
             /* if insert is unsuccess for some reason */
             if (Symtable_Insert(symtbl, current_param->data.identifier.name, symdata) == false) {
-                return ERR_INTERNAL;
+                return error_report(ERR_INTERNAL, node->line, node->column);
             }
         }
 
@@ -305,6 +276,7 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
         /* If return type is unknown - we derived it */
         if (current_return_type == UNKNOWN_t) {
             node->datatype = return_type;
+            CHECK(rewrite_fun_type(symtbl, node->data.fundef.name, return_type));
         }
 
         /* if funcion main at the same time - do main treamemt */
@@ -393,12 +365,10 @@ static ErrorCode literal_expr_treatment(ASTNode* node, data_t* type) {
 
     /*Detect the datatype*/
     data_t lit_type = token_to_symtable_type_convert(node->data.literal.literal_type);
-
     /* With literals we always can derive type */
     if (lit_type == UNKNOWN_t) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
-
     /* Pass the type */
     *type = lit_type;
     node->datatype = *type;
@@ -423,7 +393,8 @@ static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, data_
         return error_report(ERR_TYPE, node->line, node->column);
     }
     /* Pass the type */
-    *type = entry->data.info.var.datatype;
+    *type = symtable_return_var_type(entry);
+
     node->datatype = *type;
     return ERR_OK;
 }
@@ -517,7 +488,7 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, data_t* type
 /* Post-Order expression treatment */
 static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, data_t* type) {
     if (node == NULL || type == NULL) {
-        return ERR_INTERNAL;
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
     *type = UNKNOWN_t;
@@ -595,7 +566,7 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
     }
 
     /* If we do assign with different types */
-    if (var_node->data.info.var.datatype != init_type) {
+    if (symtable_return_var_type(var_node) != init_type) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
@@ -604,14 +575,11 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
 
 static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
     /* Create Symtable object */
-    SymbolData symdata;
-    symdata.type = Variable_T;
-    symdata.info.var.is_constant = current_stmt->data.var_decl.is_const;
-    symdata.info.var.datatype = current_stmt->datatype;
+    SymbolData symdata = symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const);
 
     /* if insert is unsuccess for some reason */
     if (Symtable_Insert(symtbl, current_stmt->data.var_decl.name, symdata) == false) {
-        return ERR_INTERNAL;
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
     return ERR_OK;
 }
@@ -688,7 +656,7 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_
     }
 
     /* Pass return type */
-    *return_type = fun_node->data.info.func.return_type;
+    *return_type = symtable_fun_return_type(fun_node);
 
     return ERR_OK;
 }
@@ -755,5 +723,15 @@ static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function)
     }
     sym_data->info.func.return_type = function.return_type;
 
+    return ERR_OK;
+}
+
+static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
+
+    data_t param_array[node->data.fundef.param_count];
+    for (int i = 0; i < node->data.fundef.param_count; i++) {
+        param_array[i] = node->data.fundef.params[i]->datatype;
+    }
+    *symdata = create_symdata_fun(node->data.fundef.param_count, node->datatype, param_array);
     return ERR_OK;
 }

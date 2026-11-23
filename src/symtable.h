@@ -178,10 +178,10 @@ void AVL_FreeTree(AVLnode* root); // Destruction of the tree
 int max(int a, int b);
 
 /**
- * @brief Indicates whether variable is contant
+ * @brief Indicates whether variable is constant
  * @param node - AVL node structure
- * @return true - if variable is contant
- *         false - if vatiable isn't constant
+ * @return true  - if variable is constant
+ *         false - if variable isn't constant or node is NULL
  */
 bool symtable_is_constant(AVLnode* node);
 
@@ -201,10 +201,60 @@ bool symtable_is_function(AVLnode* node);
  */
 bool symtable_is_variable(AVLnode* node);
 
+/**
+ * @brief Returns type of variable
+ * @param node - AVL node structure
+ * @return type of variable, UNKNOWN_t if node is NULL
+ */
 data_t symtable_return_var_type(AVLnode* node);
 
+/**
+ * @brief Returns number of function parameters
+ * @param node - AVL node structure
+ * @return number of parameters, 0 if node is NULL
+ */
 int symtable_return_fun_param_num(AVLnode* node);
 
+/**
+ * @brief Returns type of function parameter
+ * @param node  - AVL node structure
+ * @param index - index of parameter
+ * @return type of parameter, UNKNOWN_t if node is NULL
+ */
 data_t symtable_return_param_type(AVLnode* node, int index);
+
+/**
+ * @brief Returns return type of function
+ * @param node - AVL node structure
+ * @return return type of function, UNKNOWN_t if node is NULL
+ */
+data_t symtable_fun_return_type(AVLnode* node);
+
+/**
+ * @brief Creates symtable item for variable
+ * @param data_type   - type of variable
+ * @param is_constant - true if variable can't be modified (val, parameter)
+ * @return SymbolData structure of variable
+ */
+SymbolData symtable_create_symdata_param(data_t data_type, bool is_constant);
+
+/**
+ * @brief Creates symtable item for function
+ * @param param_count - number of parameters
+ * @param data_type   - return type of function
+ * @param param_type  - array of parameter types
+ * @return SymbolData structure of function
+ */
+SymbolData create_symdata_fun(int param_count, data_t data_type, data_t* param_type);
+
+/**
+ * @brief Rewrites return type of function (after type inference)
+ * @param symtbl   - Symtable structure
+ * @param fun_name - name of function
+ * @param new_type - derived return type
+ * @return ERR_OK       - if success
+ *         ERR_INTERNAL - if function wasn't found
+ */
+ErrorCode rewrite_fun_type(Symtable* symtbl, char* fun_name, data_t new_type);
 
 #endif

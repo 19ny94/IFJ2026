@@ -4,6 +4,7 @@
  * @detail Implementations of AVL tree functions in context of symtable
  *
  * @author Sydorenko Yehor <xsydory00@stud.fit.vut.cz>
+ * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-17
  */
 
@@ -362,19 +363,25 @@ bool Symtable_Insert(Symtable* table, char* key, SymbolData d) {
 /*Here are the following functions that were developed
  * as needed while working with symtable */
 bool symtable_is_constant(AVLnode* node) {
-    if (symtable_is_variable(node)) {
-        return node->data.info.var.is_constant;
-    } else {
-        return false;
+    if (node != NULL) {
+        if (symtable_is_variable(node)) {
+            return node->data.info.var.is_constant;
+        } else {
+            return false;
+        }
     }
+    return false;
 }
 
 bool symtable_is_function(AVLnode* node) {
-    if (node->data.type == Function_T) {
-        return true;
-    } else {
-        return false;
+    if (node != NULL) {
+        if (node->data.type == Function_T) {
+            return true;
+        } else {
+            return false;
+        }
     }
+    return false;
 }
 
 bool symtable_is_variable(AVLnode* node) {
@@ -404,4 +411,47 @@ data_t symtable_return_param_type(AVLnode* node, int index) {
         return node->data.info.func.param_list[index];
     }
     return UNKNOWN_t;
+}
+
+data_t symtable_fun_return_type(AVLnode* node) {
+    if (node != NULL) {
+        return node->data.info.func.return_type;
+    }
+    return UNKNOWN_t;
+}
+
+SymbolData symtable_create_symdata_param(data_t data_type, bool is_contant) {
+    /* Create symtable data element */
+    SymbolData variable;
+    /*Parameters are constants at the highest level of the scope*/
+    variable.type = Variable_T;
+    variable.info.var.is_constant = is_contant;
+    variable.info.var.datatype = data_type;
+
+    return variable;
+}
+
+SymbolData create_symdata_fun(int param_count, data_t data_type, data_t* param_type) {
+    /* Create symtable data element */
+    SymbolData function;
+    /* Pass a param_count */
+    function.info.func.param_count = param_count;
+    /* Pass a return type */
+    function.info.func.return_type = data_type;
+    /* Pass a node type(in symtable only function or variable type) */
+    function.type = Function_T;
+    for (int param_num = 0; param_num < param_count; param_num++) {
+        /* Pass param types */
+        function.info.func.param_list[param_num] = param_type[param_num];
+    }
+    return function;
+}
+
+ErrorCode rewrite_fun_type(Symtable* symtbl, char* fun_name, data_t new_type) {
+    AVLnode* element = Symtable_Search(symtbl, fun_name);
+    if (element == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+    element->data.info.func.return_type = new_type;
+    return ERR_OK;
 }
