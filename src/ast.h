@@ -29,7 +29,8 @@ typedef enum {
     AST_UNARY_OP,
     AST_LITERAL,
     AST_IDENTIFIER,
-    AST_UNIT
+    AST_UNIT,
+    AST_CONVERT,
 } AstNodeType;
 
 typedef struct astnode {
@@ -121,6 +122,11 @@ typedef struct astnode {
         struct {
             char* name;
         } identifier;
+
+        // AST_CONVERT
+        struct {
+            struct astnode* body;
+        } convert;
 
     } data;
 } ASTNode;

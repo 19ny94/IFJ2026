@@ -107,6 +107,10 @@ void ast_free(ASTNode* node) {
         free(node->data.identifier.name);
         break;
 
+    case AST_CONVERT:
+        ast_free(node->data.convert.body);
+        break;
+
     default:
         break;
     }
@@ -214,6 +218,11 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
     case AST_ASSIGN:
         if (child_count > 0)
             node->data.assign.body = children[0];
+        break;
+
+    case AST_CONVERT:
+        if (child_count > 0)
+            node->data.convert.body = children[0];
         break;
 
     default:
