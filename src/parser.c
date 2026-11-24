@@ -60,6 +60,7 @@ static ErrorCode parse_value(ASTNode** node);
 static data_t token_to_ast_type_convert(Token* token);
 static ErrorCode param_node(ASTNode* node);
 static ErrorCode arg_node(ASTNode* node);
+static ErrorCode set_as_constant(ASTNode* node);
 
 /**
  * @brief frees token buffer from memory
@@ -428,6 +429,10 @@ static ErrorCode parse_other(ASTNode** node) {
 
     if (current_token.type == TOKEN_VAL || current_token.type == TOKEN_VAR) {
         ASTNode* var = ast_create_node(AST_VAR, current_token.line, current_token.column);
+        /* If type TOKEN_VAL - declarated variable is constant */
+        if (current_token.type == TOKEN_VAL) {
+            CHECK(set_as_constant(var));
+        }
         CHECK_NULL(var);
         CHECK(advance());
         var->data.var_decl.name = strdup(current_token.buffer);
@@ -621,5 +626,11 @@ static ErrorCode arg_node(ASTNode* node) {
     CHECK(advance());
     CHECK(ast_add_children(node, arg_leaf));
     CHECK(parse_arg_more(node));
+    return ERR_OK;
+}
+
+static ErrorCode set_as_constant(ASTNode* node) {
+    /* set node parameter that it's a constant */
+    node->data.var_decl.is_const = true;
     return ERR_OK;
 }
