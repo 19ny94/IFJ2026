@@ -111,6 +111,7 @@ typedef enum {
     STATE_COMMENT_BLOCK_STAR,
     STATE_COMMENT_BLOCK,
     STATE_ZERO,
+    STATE_BAD_SUFFIX,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
