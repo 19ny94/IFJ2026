@@ -79,12 +79,12 @@ static ErrorCode send_dedent(Token* token, Scanner* scanner) {
     return ERR_OK;
 }
 
-const Keyword keyword_def[] = {
-    {"def", TOKEN_DEF},       {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE}, {"else", TOKEN_ELSE},
-    {"if", TOKEN_IF},         {"import", TOKEN_IMPORT}, {"Int", TOKEN_INT},       {"return", TOKEN_RETURN},
-    {"String", TOKEN_STRING}, {"then", TOKEN_THEN},     {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
-};
+const Keyword keyword_def[] = {{"def", TOKEN_DEF},   {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE},
+                               {"else", TOKEN_ELSE}, {"if", TOKEN_IF},         {"import", TOKEN_IMPORT},
+                               {"Int", TOKEN_INT},   {"return", TOKEN_RETURN}, {"String", TOKEN_STRING},
+                               {"then", TOKEN_THEN}, {"Unit", TOKEN_UNIT},     {"val", TOKEN_VAL},
+                               {"var", TOKEN_VAR},   {"while", TOKEN_WHILE},   {"Boolean", TOKEN_BOOLEAN},
+                               {"true", TOKEN_TRUE}, {"false", TOKEN_FALSE}};
 
 void is_keyword(Token* token) {
 
@@ -436,6 +436,12 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             case '!':
                 current_state = STATE_NOT_EQ;
                 break;
+            case '&':
+                current_state = STATE_AND;
+                break;
+            case '|':
+                current_state = STATE_OR;
+                break;
             case '=':
                 current_state = STATE_EQ;
                 break;
@@ -704,11 +710,30 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_NEQ);
                 return ERR_OK;
-            } else { // or a mistake
+            } else { // or just a !
+                prev_char(scanner_context, ch);
+                scanner_to_token(token, scanner_context, TOKEN_UNARY_NEGATION);
+                return ERR_OK;
+            }
+            break;
+        case STATE_AND:
+            if (ch == '&') {
+                APPEND_CHAR(scanner_context, ch);
+                scanner_to_token(token, scanner_context, TOKEN_AND);
+                return ERR_OK;
+            } else { // or just a mistake
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-
+        case STATE_OR:
+            if (ch == '|') {
+                APPEND_CHAR(scanner_context, ch);
+                scanner_to_token(token, scanner_context, TOKEN_OR);
+                return ERR_OK;
+            } else { // or just a mistake
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            }
+            break;
         case STATE_SLASH:
             if (ch == '*') { // if it a start of block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;

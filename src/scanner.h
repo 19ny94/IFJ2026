@@ -41,20 +41,23 @@ typedef enum {
     TOKEN_SEMICOLON,
 
     /* TOKENS FOR OPERATIONS */
-    TOKEN_MUL,           // *
-    TOKEN_SLASH,         // /
-    TOKEN_PLUS,          // +
-    TOKEN_MINUS,         // -
-    TOKEN_UNARY_MINUS,   // unary-
-    TOKEN_LESS,          // <
-    TOKEN_LESS_EQUAL,    // <=
-    TOKEN_GREATER,       // >
-    TOKEN_GREATER_EQUAL, // >=
-    TOKEN_ASSIGN,        // =
-    TOKEN_EQ,            // ==
-    TOKEN_NEQ,           // !=
-    TOKEN_LPAREN,        // (
-    TOKEN_RPAREN,        //  )
+    TOKEN_MUL,            // *
+    TOKEN_SLASH,          // /
+    TOKEN_PLUS,           // +
+    TOKEN_MINUS,          // -
+    TOKEN_UNARY_MINUS,    // unary-
+    TOKEN_LESS,           // <
+    TOKEN_LESS_EQUAL,     // <=
+    TOKEN_GREATER,        // >
+    TOKEN_GREATER_EQUAL,  // >=
+    TOKEN_ASSIGN,         // =
+    TOKEN_EQ,             // ==
+    TOKEN_NEQ,            // !=
+    TOKEN_LPAREN,         // (
+    TOKEN_RPAREN,         //  )
+    TOKEN_UNARY_NEGATION, // !
+    TOKEN_AND,            // &&
+    TOKEN_OR,             // ||
 
     /* TOKENS FOR INDENTATION */
     TOKEN_INDENT,
@@ -75,6 +78,9 @@ typedef enum {
     TOKEN_VAL,
     TOKEN_VAR,
     TOKEN_WHILE,
+    TOKEN_BOOLEAN,
+    TOKEN_TRUE,
+    TOKEN_FALSE,
 } TokenTypes;
 // An enum that describes token types for subsequent transmission to the parser automat
 typedef enum {
@@ -112,6 +118,8 @@ typedef enum {
     STATE_COMMENT_BLOCK,
     STATE_ZERO,
     STATE_BAD_SUFFIX,
+    STATE_AND,
+    STATE_OR,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
