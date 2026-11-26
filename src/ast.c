@@ -152,6 +152,7 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
 
     case AST_FUNDEF:
         node->data.fundef.param_count = 0;
+        node->data.fundef.status = NON_CHECKED;
         for (int i = 0; i < child_count && i < MAX_CHILDREN; i++) {
             node->data.fundef.params[i] = children[i];
             node->data.fundef.param_count++;
@@ -253,6 +254,33 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
     return ERR_OK;
+}
+
+/**
+ * @brief Find ASTNode of function by its' name
+ * @param ASTNode *node
+ * @param char *key
+ * @returns ASTNode * compare_node - ASTNode pointer
+ * */
+ASTNode* find_ast_function(ASTNode* node, char* key) {
+
+    ASTNode* compare_node;
+    if (node != NULL && node->type == AST_PROGRAM) {
+        /* For every function node */
+        for (int i = 0; i < node->data.program.function_count; i++) {
+            compare_node = node->data.program.functions[i];
+            /* Null pointer control*/
+            if (compare_node == NULL) {
+                return NULL;
+            }
+            /* Their names are the same */
+            if (strcmp(key, compare_node->data.fundef.name) == 0) {
+                /* Return found node */
+                return compare_node;
+            }
+        }
+    }
+    return NULL;
 }
 
 void set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }

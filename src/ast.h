@@ -33,6 +33,14 @@ typedef enum {
     AST_CONVERT,
 } AstNodeType;
 
+/* For marker function as already checked or not
+ * PROGRESS is case when function recurisive call itself */
+typedef enum {
+    NON_CHECKED,
+    PROGRESS,
+    CHECKED,
+} FunctionStatus;
+
 typedef struct astnode {
     AstNodeType type;
     int line;
@@ -53,6 +61,7 @@ typedef struct astnode {
             struct astnode* params[MAX_CHILDREN];
             struct astnode* body;
             bool is_main;
+            FunctionStatus status;
         } fundef;
 
         // AST_BLOCK
@@ -186,6 +195,14 @@ ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, A
 ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
 
 void set_main_flag(ASTNode* node);
+
+/**
+ * @brief Find ASTNode of function by its name
+ * @param ASTNode *node - Root node of the program
+ * @param char *key - Name of the function
+ * @returns ASTNode * compare_node - ASTNode pointer, or NULL if function wasn't found
+ * */
+ASTNode* find_ast_function(ASTNode* node, char* key);
 
 /* AI use:
  * AI was used to create macro-frame based on terailed description
