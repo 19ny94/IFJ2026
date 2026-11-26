@@ -45,6 +45,7 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t functi
 static ErrorCode insert_builtin_functions(Symtable* symtbl);
 static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function);
 static ErrorCode param_add(ASTNode* node, SymbolData* symdata);
+static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl, data_t* return_type);
 
 // clang-format off
 
@@ -81,10 +82,18 @@ static const BuiltinFuncion function[] = {
  * 1.prevence "multiple definition" error
  * 2. Obviosly, who change and work with them */
 static data_t current_return_type;
+/* Root node of the program (AST_PROGRAM)
+ * Set once in semantic_action, before both passes
+ * Used to find function definition by name, when a function without
+ * declared return type is called before its body was checked */
+static ASTNode* program_node;
 static bool is_math_or_concat_op(TokenTypes op);
 static bool is_relational_op(TokenTypes op);
 
 ErrorCode semantic_action(ASTNode* node) {
+
+    /* Pass a pointer, which point to program node */
+    program_node = node;
     /* Create and init symtable stucture */
     Symtable symtbl;
     Symtable_Init(&symtbl);
@@ -169,6 +178,7 @@ static ErrorCode main_fun_treatment(ASTNode* node) {
  *
  * */
 static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, data_t* return_type) {
+
     if (node != NULL && node->type == AST_BLOCK) {
 
         /* From Leo's feedback:
@@ -232,6 +242,10 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 
         /* Create scope for parametrs of function */
         Symtable_EnterBlock(symtbl);
+
+        /* Function status is PROGRESS */
+        node->data.fundef.status = PROGRESS;
+
         /* For each parametr in function */
         for (int param_num = 0; param_num < node->data.fundef.param_count; param_num++) {
             ASTNode* current_param = node->data.fundef.params[param_num];
@@ -283,6 +297,9 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
         if (node->data.fundef.is_main == true) {
             CHECK(main_fun_treatment(node));
         }
+
+        /* Function status is CHECKED */
+        node->data.fundef.status = CHECKED;
 
         /* clean current scope */
         Symtable_LeaveBlock(symtbl);
@@ -587,7 +604,10 @@ static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
 static ErrorCode fun_body_check(Symtable* symtbl, ASTNode* node) {
     /* Provide call filling function for every functins */
     for (int fun_num = 0; fun_num < node->data.program.function_count; fun_num++) {
-        CHECK(fun_body_filling(symtbl, node->data.program.functions[fun_num]));
+        /* if function wasn't being controlled before */
+        if (node->data.program.functions[fun_num]->data.fundef.status == NON_CHECKED) {
+            CHECK(fun_body_filling(symtbl, node->data.program.functions[fun_num]));
+        }
     }
     return ERR_OK;
 }
@@ -631,9 +651,15 @@ static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node, data_t* return_ty
 static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_type) {
 
     AVLnode* fun_node = Symtable_Search(symtbl, node->data.call.func_name);
+
     /* If not found or found variable*/
     if (fun_node == NULL || symtable_is_variable(fun_node)) {
         return error_report(ERR_UNDEFINED, node->line, node->column);
+    }
+
+    /* Type wasn't indicated, that means, that we need to derive it from function body */
+    if (symtable_fun_return_type(fun_node) == UNKNOWN_t) {
+        CHECK(derive_funcall_type(node, fun_node, symtbl, return_type));
     }
     /* If number of arguments don't equal number of parameters */
     if (symtable_return_fun_param_num(fun_node) != node->data.call.arg_count) {
@@ -733,5 +759,30 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
         param_array[i] = node->data.fundef.params[i]->datatype;
     }
     *symdata = create_symdata_fun(node->data.fundef.param_count, node->datatype, param_array);
+    return ERR_OK;
+}
+
+static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl, data_t* return_type) {
+
+    ASTNode* find_function = find_ast_function(program_node, fun_node->key);
+    if (find_function == NULL) {
+        return error_report(ERR_INTERNAL, node->line, node->column);
+    }
+
+    /* A circular dependency arises
+     * The function calls itself and tries to determine its own type. Example:
+     * def foo() =
+     *  foo()
+     */
+    if (find_function->data.fundef.status == PROGRESS) {
+        return error_report(ERR_TYPE, node->line, node->column);
+    }
+
+    /* fun_body_filling changes current_return_type to type of called function
+     * Save type of caller function and put it back after check */
+    data_t tmp_type_saver = current_return_type;
+    CHECK(fun_body_filling(symtbl, find_function));
+    current_return_type = tmp_type_saver;
+
     return ERR_OK;
 }
