@@ -24,7 +24,7 @@ ASTNode* ast_create_node(AstNodeType type, int line, int column) {
     node->type = type;
     node->line = line;
     node->column = column;
-    node->datatype = UNKNOWN_t;
+    node->datatype = UNKNOWN_TYPE;
 
     return node;
 }
@@ -118,7 +118,7 @@ void ast_free(ASTNode* node) {
     free(node);
 }
 
-ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value) {
+ASTNode* ast_make_leaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value) {
     ASTNode* node = ast_create_node(type, line, column);
     if (!node)
         return NULL;
@@ -133,7 +133,7 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
     return node;
 }
 
-ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children) {
+ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, ASTNode** children) {
     ASTNode* node = ast_create_node(type, line, column);
     if (!node)
         return NULL;
@@ -258,11 +258,11 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
 
 /**
  * @brief Find ASTNode of function by its' name
- * @param ASTNode *node
- * @param char *key
+ * @param node
+ * @param key
  * @returns ASTNode * compare_node - ASTNode pointer
  * */
-ASTNode* find_ast_function(ASTNode* node, char* key) {
+ASTNode* ast_find_function(ASTNode* node, char* key) {
 
     ASTNode* compare_node;
     if (node != NULL && node->type == AST_PROGRAM) {
@@ -283,4 +283,4 @@ ASTNode* find_ast_function(ASTNode* node, char* key) {
     return NULL;
 }
 
-void set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }
+void ast_set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }

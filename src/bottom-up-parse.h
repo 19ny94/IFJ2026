@@ -60,7 +60,7 @@ ErrorCode expression_parse(Token* token, ASTNode** result_subtree);
 
 /**
  * @brief Create AST leafs
- * @param Token* token - token represent identificator
+ * @param token - token represent identificator
  * @return Leaf with type IDENTIFIER - if token type is TOKEN_ID
  *         Leaf with type LITERAL    - if token is any literal type
  */

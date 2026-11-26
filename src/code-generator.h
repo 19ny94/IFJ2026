@@ -14,7 +14,7 @@
 
 /**
  * @brief Code generator reсursive function
- * @param ASTNode *node - AST node, which
+ * @param node - AST node, which
  * */
 ErrorCode code_generator(ASTNode* node);
 
