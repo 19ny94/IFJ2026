@@ -39,7 +39,7 @@ static ErrorCode fun_body_check(Symtable* symtbl, ASTNode* node);
 static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node, DataType* return_type);
 static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, DataType* return_type);
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node);
-static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, DataType function_return_type);
+static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node);
 static ErrorCode insert_builtin_functions(Symtable* symtbl);
 static ErrorCode param_add(ASTNode* node, SymbolData* symdata);
 static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl);
@@ -89,21 +89,7 @@ static ASTNode* program_node;
 static bool is_math_or_concat_op(TokenTypes op);
 static bool is_relational_op(TokenTypes op);
 
-/**
- * @brief Main semantic analyse function
- * @details Function call first and second passing, initialization
- *          symtable structure and free it after use. Also insert
- *          built-in function in symtable
- *  @param node - ASTNode structure
- *  @return ERR_OK              - if success
- *          ERR_UNDEFINED       - variable doesn't exist
- *          ERR_TYPE            - wrong type
- *          ERR_INTERNAL        - internal error
- *          ERR_REDEFINITION    - insert a function that is already present in the table
- *          ERR_READONLY_WRITE  - assigment to val
- * */
 ErrorCode semantic_action(ASTNode* node) {
-
     /* Pass a pointer, which point to program node */
     program_node = node;
     /* Create and init symtable stucture */
@@ -222,7 +208,7 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
                 *return_type = UNIT_TYPE;
                 /* return statment */
             } else if (current_stmt->type == AST_RETURN) {
-                CHECK(return_treatment(symtbl, current_stmt, current_return_type));
+                CHECK(return_treatment(symtbl, current_stmt));
                 *return_type = current_return_type;
                 /* For expressions in block */
             } else {
@@ -746,6 +732,17 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, DataType* retur
     return ERR_OK;
 }
 
+/**
+ * @brief While statement treatment
+ * @details Condition must be Bool type
+ *
+ * @param symtbl - Symtable structure
+ * @param node - AST_WHILE structure
+ *
+ * @return ERR_OK - if success
+ *         ERR_TYPE - condition is not bool type
+ *         else - error from block branch
+ */
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node) {
 
     DataType init_data = UNKNOWN_TYPE;
@@ -762,13 +759,27 @@ static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node) {
     return ERR_OK;
 }
 
-static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, DataType expected_return_type) {
+/**
+ * @brief Return statement treatment
+ * @details return body must corresponding to declared function type.
+ *          If return body is empty - function return type must be Unit
+ *          If return type wasn't declarate - error
+ *          Bool type expression can't be returned
+ *
+ * @param symtbl - Symtable structure
+ * @param node - AST_RETURN structure
+ *
+ * @return ERR_OK - if success
+ *         ERR_TYPE - not correspoding return type
+ *         else - error from block branch
+ */
+static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node) {
 
     DataType function_return_type = UNKNOWN_TYPE;
     /* If function node with return is null - return Unit*/
     if (node->data.return_stmt.expr == NULL) {
         /* If return is empty - function return type must be Unit */
-        if (expected_return_type != UNIT_TYPE) {
+        if (current_return_type != UNIT_TYPE) {
             return error_report(ERR_TYPE, node->line, node->column);
         }
         return ERR_OK;
@@ -777,12 +788,19 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, DataType expe
     CHECK(expr_treatment(symtbl, node->data.return_stmt.expr, &function_return_type));
 
     /* Without extension we don't have Bool type*/
-    if (function_return_type != expected_return_type || function_return_type == BOOL_TYPE) {
+    if (function_return_type != current_return_type || function_return_type == BOOL_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
     return ERR_OK;
 }
 
+/**
+ * @brief Insert built-in IFJ26 functions in symtable
+ * @param symtbl - Symtable structure
+ *
+ * @return ERR_OK - if success
+ *         ERR_INTERNAL - insert error
+ */
 static ErrorCode insert_builtin_functions(Symtable* symtbl) {
 
     for (int i = 0; i < NUM_OF_BUILTIN_FUN; i++) {
@@ -796,6 +814,13 @@ static ErrorCode insert_builtin_functions(Symtable* symtbl) {
     return ERR_OK;
 }
 
+/**
+ * @brief Create symtable data of function parametrs
+ * @param symdata - Symdata structure(symtable object)
+ * @param node   - AST_FUNDEF structure
+ *
+ * @return ERR_OK - if success
+ */
 static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
 
     DataType param_array[node->data.fundef.param_count];
@@ -806,6 +831,20 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
     return ERR_OK;
 }
 
+/**
+ * @brief Derive return type of called function without declared type
+ * @details Function has UNKNOWN_TYPE, because its body wasn't checked yet.
+ *          Body is checked immediately, return type is derived and saved
+ *          to symtable, function becomes CHECKED.
+ *          current_return_type of caller is saved and restored around check
+ * @param node     - AST_CALL node
+ * @param fun_node - symtable node of called function
+ * @param symtbl   - Symtable structure
+ * @return ERR_OK - if success
+ *         ERR_TYPE - circular dependency (recursion without declared type)
+ *         ERR_INTERNAL - called function not found in AST
+ *         else - error from body check of called function
+ */
 static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl) {
 
     ASTNode* find_function = ast_find_function(program_node, fun_node->key);
@@ -832,12 +871,11 @@ static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable*
 }
 
 /**
- * @brief Set type for DataType pointer and ASTNode
- * @param node  - ASTNode structure
- * @param type  - pointer to DataType
- * @param value - DataType stucture
+ * @brief Save derived type of expression to output pointer and ASTNode
+ * @param node  - ASTNode expression structure
+ * @param type  - caller output
+ * @param value - derived type
  * @return ERR_OK
- *
  */
 static ErrorCode set_expr_type(ASTNode* node, DataType* type, DataType value) {
     *type = value;
