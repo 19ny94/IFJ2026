@@ -237,6 +237,47 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     if (!string_init(&scanner->buffer)) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
+    scanner->comment_depth = 0;
+    return ERR_OK;
+}
+static ErrorCode check_and_handle_indent(Token* token, Scanner* scanner, int whitespaces, bool tab_start_line,
+                                         bool* token_emitted) {
+    *token_emitted = false;
+    scanner->start_of_line = false;
+
+    // 1. Tab on the start of line
+    if (tab_start_line) {
+        return error_report(ERR_LEXICAL, scanner->line, scanner->column);
+    }
+
+    // 2. Inside parentheses: indentation must be greater than base level, but NO tokens emitted
+    if (scanner->inside_parentheses != 0) {
+        if (whitespaces <= top_indent(scanner)) {
+            return error_report(ERR_LEXICAL, scanner->line, scanner->column);
+        }
+        return ERR_OK;
+    }
+
+    // 3. New block (INDENT)
+    if (whitespaces > top_indent(scanner)) {
+        push_indent(scanner, whitespaces);
+        scanner_to_token(token, scanner, TOKEN_INDENT);
+        *token_emitted = true;
+        return ERR_OK;
+    }
+
+    // 4. End of block(s) (DEDENT)
+    if (whitespaces < top_indent(scanner)) {
+        if (pop_indent(scanner, whitespaces) == ERR_LEXICAL) {
+            return ERR_LEXICAL;
+        }
+        scanner_to_token(token, scanner, TOKEN_DEDENT);
+        scanner->dedents_num--;
+        *token_emitted = true;
+        return ERR_OK;
+    }
+
+    // whitespaces == top_indent, normal code on same level
     return ERR_OK;
 }
 ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
@@ -246,6 +287,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
     /* EOF in type char can be confused */
     int ch;
     int whitespaces = 0;         // num of white spaces from line begin
+    bool in_indent = true;       // we are at start indent of a line
     bool tab_start_line = false; // if line starts with tabulator
     /* We handle trailing comma in one cykle:
      * Firtly we get EOL, but as a white sign in parentheses, set end_trailing_coma as true
@@ -274,7 +316,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             /* For indentation handle we need only spaces from line begin*/
-            if (ch == ' ' && scanner_context->start_of_line == true) {
+            if (ch == ' ' && scanner_context->start_of_line == true && in_indent) {
                 whitespaces++;
                 break;
             }
@@ -289,6 +331,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 /* Reset our counting and bool variables */
                 whitespaces = 0;
                 tab_start_line = false;
+                in_indent = true; // new line- new start indent
                 if (scanner_context->start_of_line) {
                     /* empty line - skip it, no EOL */
                     break;
@@ -338,49 +381,24 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             if (scanner_context->start_of_line == true) {
-
-                /* Next symbol isn't whitespace */
-                scanner_context->start_of_line = false;
-
-                /* Tab on start of not empty line is lexical error according to specification
-                 * Variable tab_start_line gets value "true" in begin of STATE_START
-                 * At this moment scanner checked all white signs - following only symbols*/
-                if (tab_start_line) {
-                    return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+                if (ch == '/') {       // it can be comment, so we need to doublecheck
+                    in_indent = false; // start indent ended
+                    string_append(&scanner_context->buffer, ch);
+                    current_state = STATE_SLASH;
+                    break;
                 }
 
-                /* There new rule and i have chance to forget about it while defense
-                 * if we inside parentheses - there everywhere can be new lines
-                 * But it also must be more spases, than in last logical line
-                 * So if only compare with indentation stack top
-                 * Early i had it in PSA, but it easier to impelement here.
-                 * */
-                if (scanner_context->inside_parentheses != 0) {
-                    if (whitespaces <= top_indent(scanner_context)) {
-                        return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-                    }
+                bool token_emitted = false;
+                ErrorCode err =
+                    check_and_handle_indent(token, scanner_context, whitespaces, tab_start_line, &token_emitted);
+                if (err != ERR_OK) {
+                    return err;
+                }
 
-                    /* Current level(num of whitespaces) greater then previous(on a stack top)*/
-                } else if (whitespaces > top_indent(scanner_context)) {
-                    /* We roll back to previous symbol */
+                if (token_emitted) {
+                    // rolling back our ch, because we are returning INDENT/DEDENT
+                    // and this symbol we will process at next get_next_token()
                     prev_char(scanner_context, ch);
-                    /* And push current level - that a new maximum */
-                    push_indent(scanner_context, whitespaces);
-                    /* Send INDENT token*/
-                    scanner_to_token(token, scanner_context, TOKEN_INDENT);
-                    return ERR_OK;
-
-                } else if (whitespaces < top_indent(scanner_context)) {
-                    /* We roll back to previous symbol */
-                    prev_char(scanner_context, ch);
-                    /* Pop all level that greater, than current, increment num_of_dedent*/
-                    if (pop_indent(scanner_context, whitespaces) == ERR_LEXICAL) {
-                        return ERR_LEXICAL;
-                    }
-                    /* Send DEDENT token*/
-                    scanner_to_token(token, scanner_context, TOKEN_DEDENT);
-                    /* Cause we want to send DEDENT TOKEN right now */
-                    scanner_context->dedents_num--;
                     return ERR_OK;
                 }
             }
@@ -397,8 +415,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 scanner_to_token(token, scanner_context, TOKEN_MUL);
                 return ERR_OK;
             case '/':
-                current_state =
-                    STATE_SLASH; // going to slash state, because we have more options how to deal with this symbol
+                current_state = STATE_SLASH; // going to slash state because we have more options how to deal with it
                 break;
             case '0':
                 current_state = STATE_ZERO;
@@ -715,11 +732,29 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             if (ch == '*') { // if it a start of block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;
                 APPEND_CHAR(scanner_context, ch);
+                scanner_context->comment_depth++;
             } else if (ch == '/') { // if it a start of line comment
                 current_state = STATE_COMMENT_LINE;
                 APPEND_CHAR(scanner_context, ch);
-            } else { // if its deviding
-                prev_char(scanner_context, ch);
+            } else {                            // if its deviding
+                prev_char(scanner_context, ch); // returning char after '/' back to stream
+
+                if (scanner_context->start_of_line) { // if '/' was the first token on the line
+                    bool token_emitted = false;
+                    ErrorCode err =
+                        check_and_handle_indent(token, scanner_context, whitespaces, tab_start_line, &token_emitted);
+                    if (err != ERR_OK) {
+                        return err;
+                    }
+
+                    if (token_emitted) {
+                        // Внимание: если сгенерировался INDENT/DEDENT, нужно не потерять сам '/'!
+                        // Для этого откатываем и сам '/':
+                        prev_char(scanner_context, '/');
+                        return ERR_OK;
+                    }
+                }
+
                 scanner_to_token(token, scanner_context, TOKEN_SLASH);
                 return ERR_OK;
             }
@@ -835,6 +870,21 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
             if (ch == '\n' || ch == EOF) {
                 string_clear(&scanner_context->buffer);
+
+                /* If on this line was only comment- ignoring the line */
+                if (scanner_context->start_of_line) {
+                    whitespaces = 0;
+                    tab_start_line = false;
+                    in_indent = true;
+                    // start_of_line remains true
+                    if (ch == EOF) {
+                        prev_char(scanner_context, ch);
+                    }
+                    current_state = STATE_START;
+                    break;
+                }
+
+                /* if there was some code- returning EOL or EOF for scanner to send it */
                 prev_char(scanner_context, ch);
                 current_state = STATE_START;
             }
@@ -842,20 +892,41 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_COMMENT_BLOCK_STAR: // we have opened the block comment, we just waiting for
                                        // closing symbol
+            if (ch == '\n') {
+                whitespaces = 0;
+                in_indent = true; // reading from new line, so we again in start indent
+            }
             if (ch == '*') {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
+            } else if (ch == '/') {
+                current_state = STATE_BLOCK_INSIDE_BLOCK;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-
+        case STATE_BLOCK_INSIDE_BLOCK:
+            if (ch == '*') { // we have opened another block comment inside other block comment
+                scanner_context->comment_depth++;
+                current_state = STATE_COMMENT_BLOCK_STAR;
+            } else if (ch == '/') {
+                // stay in STATE_BLOCK_INSIDE_BLOCK because another slash was read (e.g. //*)
+                break;
+            } else if (ch == EOF) {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            } else {
+                current_state = STATE_COMMENT_BLOCK_STAR;
+            }
+            break;
         case STATE_COMMENT_BLOCK: // and hope that is will be a second closing symbol
             if (ch == '/') {
                 string_clear(&scanner_context->buffer); // yes, its second closing symbol, we
                                                         // clearing our buffer from comment
-                current_state = STATE_START;            // going to start state
-                token->line = scanner_context->line;
-                token->column = scanner_context->column;
+                scanner_context->comment_depth--;
+                if (scanner_context->comment_depth > 0) {
+                    current_state = STATE_COMMENT_BLOCK_STAR;
+                } else {
+                    current_state = STATE_START; // going to start state
+                }
             } else if (ch == '*') {
                 break;
             } else if (ch == EOF) {

@@ -112,6 +112,7 @@ typedef enum {
     STATE_COMMENT_BLOCK,
     STATE_ZERO,
     STATE_BAD_SUFFIX,
+    STATE_BLOCK_INSIDE_BLOCK,
 } States;
 // An enum that describes states based on which we will classify the received character(s) by type
 typedef struct {
@@ -144,6 +145,8 @@ typedef struct Scanner {
     int inside_parentheses;
     /* handle trailing comma */
     bool ends_trailing_comma;
+    /* counts how many block comments are inside*/
+    int comment_depth;
 } Scanner;
 
 /**
