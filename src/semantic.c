@@ -45,7 +45,7 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node, data_t functi
 static ErrorCode insert_builtin_functions(Symtable* symtbl);
 static ErrorCode builtin_fun_item(SymbolData* sym_data, BuiltinFuncion function);
 static ErrorCode param_add(ASTNode* node, SymbolData* symdata);
-static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl, data_t* return_type);
+static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl);
 
 // clang-format off
 
@@ -659,7 +659,7 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, data_t* return_
 
     /* Type wasn't indicated, that means, that we need to derive it from function body */
     if (symtable_fun_return_type(fun_node) == UNKNOWN_t) {
-        CHECK(derive_funcall_type(node, fun_node, symtbl, return_type));
+        CHECK(derive_funcall_type(node, fun_node, symtbl));
     }
     /* If number of arguments don't equal number of parameters */
     if (symtable_return_fun_param_num(fun_node) != node->data.call.arg_count) {
@@ -762,7 +762,7 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
     return ERR_OK;
 }
 
-static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl, data_t* return_type) {
+static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl) {
 
     ASTNode* find_function = find_ast_function(program_node, fun_node->key);
     if (find_function == NULL) {

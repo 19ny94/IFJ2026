@@ -1,0 +1,8 @@
+import ifj26.*
+
+@main def main(): Unit =
+  var x = 1
+  x = later()
+  print(x)
+
+def later() = 2
