@@ -258,8 +258,8 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
 
 /**
  * @brief Find ASTNode of function by its' name
- * @param ASTNode *node
- * @param char *key
+ * @param node
+ * @param key
  * @returns ASTNode * compare_node - ASTNode pointer
  * */
 ASTNode* ast_find_function(ASTNode* node, char* key) {

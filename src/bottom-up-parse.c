@@ -54,9 +54,9 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
 /**
  * @brief Create binary AST node for operators
  *
- * @param TokenTypes operator -> Type of operation( binary_+, bnary_-, *, / etc.)
- * @param ASTNode* operand_1 -> node contain first operand
- * @param ASTNode* operand_2 -> node contain second operand
+ * @param operator -> Type of operation( binary_+, bnary_-, *, / etc.)
+ * @param operand_1 -> node contain first operand
+ * @param operand_2 -> node contain second operand
  */
 static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
@@ -71,8 +71,8 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
 /**
  * @brief Create unary AST node
  *
- * @param TokenTypes operation - unary operation type
- * @param ASTNode* operand - node contain operand
+ * @param operation - unary operation type
+ * @param operand - node contain operand
  */
 static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
     ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
@@ -479,7 +479,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
 
 /**
  * @brief Equal marker action(routine)
- * @param ADTStack *precedence_stack - Stack structure for precedence SA
+ * @param precedence_stack - Stack structure for precedence SA
  * @param token - Input token from scanner
  */
 static void marker_equal(ADTStack* precedence_stack, Token token) {
@@ -489,8 +489,8 @@ static void marker_equal(ADTStack* precedence_stack, Token token) {
 
 /**
  * @brief Reduce marker action
- * @param ADTStack* precedence_stack - Stack structure for precedence SA
- * @param ADTStack* ast_node_stack - Stack structure for AST build
+ * @param precedence_stack - Stack structure for precedence SA
+ * @param ast_node_stack - Stack structure for AST build
  *
  * Use of AI:
  * AI suggested how to "brute force" rules as a concept
@@ -571,10 +571,10 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
 /**
  * @brief Conducts AST subtree build operation
  *
- * @param ADTStack *precedence_stack - Stack structure for precedence SA. Contain binary operators
- * @param ADTStack *ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
- * @param int rule_index - num of rule of applicated rule
- * @param int handle_start - stack index of handle start
+ * @param precedence_stack - Stack structure for precedence SA. Contain binary operators
+ * @param ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
+ * @param rule_index - num of rule of applicated rule
+ * @param handle_start - stack index of handle start
  */
 static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, RuleIndex rule_index,
                           int handle_start) {

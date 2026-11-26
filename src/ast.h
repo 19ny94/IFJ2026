@@ -187,8 +187,8 @@ ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, 
  * @details Supported parents and their lists:
  *          AST_PROGRAM - functions, AST_FUNDEF - params,
  *          AST_BLOCK - statements, AST_CALL - args.
- * @param ASTNode* parent   - Node that owns the list
- * @param ASTNode* children - Node to add
+ * @param parent   - Node that owns the list
+ * @param children - Node to add
  * @return ERR_OK on success,
  *         ERR_INTERNAL if the list is full (MAX_CHILDREN) or parent type has no list
  */
@@ -198,8 +198,8 @@ void ast_set_main_flag(ASTNode* node);
 
 /**
  * @brief Find ASTNode of function by its name
- * @param ASTNode *node - Root node of the program
- * @param char *key - Name of the function
+ * @param node - Root node of the program
+ * @param key - Name of the function
  * @returns ASTNode * compare_node - ASTNode pointer, or NULL if function wasn't found
  * */
 ASTNode* ast_find_function(ASTNode* node, char* key);

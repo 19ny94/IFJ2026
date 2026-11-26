@@ -169,8 +169,8 @@ static ErrorCode main_fun_treatment(ASTNode* node) {
  * @brief Fill symtable with block content and do treatment
  * @details Depending on the ASTNode type do corresponding contols
  *
- * @param Symtable* symtbl - Symtable structure
- * @param ASTNode* node - ASTNode structure
+ * @param symtbl - Symtable structure
+ * @param node - ASTNode structure
  * @returns ERR_OK - if success
  *          else - in error cases
  *
@@ -225,8 +225,8 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
  * @brief Symtable filling with function body contant
  * @details Insert function parameters to Symtable, derive function return type
  *          Depending on the function body(block, call/expr) - do corresponding controls
- * @param Symtable *symtbl - Symtable structure
- * @param ASTNode *node    - ASTNode stucture
+ * @param symtbl - Symtable structure
+ * @param node    - ASTNode stucture
  * @return ERR_OK - if success
  *         else - in error cases
  * */
@@ -296,8 +296,8 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 
 /**
  * @brief Variable declaration treaments
- * @parma Symtable *symtbl - Symtable structure
- * @parma ASTNode *node    - ASTNode structure
+ * @parma symtbl - Symtable structure
+ * @parma node    - ASTNode structure
  * @return ERR_OK - if success
  *         ERR_TYPE - in error type cases
  * */

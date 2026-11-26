@@ -136,7 +136,7 @@ ErrorCode code_generator(ASTNode* node) {
 
 /**
  * @brief Print binary operators
- * @param ASTNode* node - AST nodes with binary operator tpye*/
+ * @param node - AST nodes with binary operator tpye*/
 static void print_binary_op(ASTNode* node) {
     switch (node->data.binary_op.op_type) {
     case (TOKEN_MUL):
