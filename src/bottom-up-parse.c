@@ -60,7 +60,7 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
  */
 static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
-    ASTNode* node = ast_MakeTree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
+    ASTNode* node = ast_make_tree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
     if (node == NULL) {
         return NULL;
     }
@@ -75,7 +75,7 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
  * @param ASTNode* operand - node contain operand
  */
 static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
-    ASTNode* node = ast_MakeTree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
+    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
     if (node == NULL) {
         return NULL;
     }
@@ -87,9 +87,9 @@ ASTNode* ast_psa_leaf(Token* token) {
     /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
      * So we can choose between two options */
     if (token->type == TOKEN_ID) {
-        return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
+        return ast_make_leaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
     } else {
-        return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
+        return ast_make_leaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
     }
 }
 
@@ -581,7 +581,7 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
     switch (rule_index) {
     case RULE_UNIT: {
         /* Create leaf with UNIT value */
-        push_node(ast_node_stack, ast_MakeLeaf(AST_UNIT, NO_POS, NO_POS, TOKEN_UNIT, ""));
+        push_node(ast_node_stack, ast_make_leaf(AST_UNIT, NO_POS, NO_POS, TOKEN_UNIT, ""));
         break;
     }
     case RULE_UNARY: {

@@ -143,7 +143,7 @@ static void print_binary_op(ASTNode* node) {
         printf("MULS\n");
         break;
     case (TOKEN_PLUS):
-        if (node->datatype == String_t) {
+        if (node->datatype == STRING_TYPE) {
             /* All literals and variables we put on stack top (it's easy further to work with them)
              * Due to absence instruction for stack concatenation - we need temporary variables for intermediate result
              */
@@ -160,7 +160,7 @@ static void print_binary_op(ASTNode* node) {
         break;
     case (TOKEN_SLASH):
         /* 2 types of div: IDIV - i(nteger)div, else - div*/
-        if (node->datatype == Int_t) {
+        if (node->datatype == INT_TYPE) {
             printf("IDIVS\n");
         } else {
             printf("DIVS\n");
@@ -293,7 +293,7 @@ static void print_unary(ASTNode* node) {
     /* Logical NOTS return bool type - can't be used here
      * To change variables sign: substruct it from 0
      * Firstly we put 0 on stack*/
-    if (node->data.unary_op.operand->datatype == Int_t) {
+    if (node->data.unary_op.operand->datatype == INT_TYPE) {
         printf("PUSHS int@0\n");
     } else {
         printf("PUSHS float@0x0p+0\n");
