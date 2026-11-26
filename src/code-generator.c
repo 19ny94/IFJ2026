@@ -128,6 +128,12 @@ ErrorCode code_generator(ASTNode* node) {
     case (AST_ASSIGN):
         print_assign(node);
         break;
+    case (AST_CONVERT):
+        /* Push converted value on stack first,
+         * then convert it (Int -> Double) on stack top */
+        code_generator(node->data.convert.body);
+        printf("INT2FLOATS\n");
+        break;
     default:
         break;
     }
