@@ -170,13 +170,6 @@ AVLnode* avl_rotate_left(AVLnode* root);
 void avl_free_tree(AVLnode* root); // Destruction of the tree
 
 /**
- * @brief Returns bigger number of the two
- * @param a first number
- * @param b second number
- */
-int max(int a, int b);
-
-/**
  * @brief Indicates whether variable is constant
  * @param node - AVL node structure
  * @return true  - if variable is constant
@@ -205,14 +198,14 @@ bool symtable_is_variable(AVLnode* node);
  * @param node - AVL node structure
  * @return type of variable, UNKNOWN_TYPE if node is NULL
  */
-DataType symtable_return_var_type(AVLnode* node);
+DataType symtable_get_var_type(AVLnode* node);
 
 /**
  * @brief Returns number of function parameters
  * @param node - AVL node structure
  * @return number of parameters, 0 if node is NULL
  */
-int symtable_return_fun_param_num(AVLnode* node);
+int symtable_get_fun_param_num(AVLnode* node);
 
 /**
  * @brief Returns type of function parameter
@@ -220,14 +213,14 @@ int symtable_return_fun_param_num(AVLnode* node);
  * @param index - index of parameter
  * @return type of parameter, UNKNOWN_TYPE if node is NULL
  */
-DataType symtable_return_param_type(AVLnode* node, int index);
+DataType symtable_get_param_type(AVLnode* node, int index);
 
 /**
  * @brief Returns return type of function
  * @param node - AVL node structure
  * @return return type of function, UNKNOWN_TYPE if node is NULL
  */
-DataType symtable_fun_return_type(AVLnode* node);
+DataType symtable_get_return_type(AVLnode* node);
 
 /**
  * @brief Creates symtable item for variable
@@ -244,7 +237,7 @@ SymbolData symtable_create_symdata_param(DataType data_type, bool is_constant);
  * @param param_type  - array of parameter types
  * @return SymbolData structure of function
  */
-SymbolData create_symdata_fun(int param_count, DataType data_type, DataType* param_type);
+SymbolData symtable_create_symdata_fun(int param_count, DataType data_type, DataType* param_type);
 
 /**
  * @brief Rewrites return type of function (after type inference)
@@ -254,6 +247,6 @@ SymbolData create_symdata_fun(int param_count, DataType data_type, DataType* par
  * @return ERR_OK       - if success
  *         ERR_INTERNAL - if function wasn't found
  */
-ErrorCode rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType new_type);
+ErrorCode symtable_rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType new_type);
 
 #endif

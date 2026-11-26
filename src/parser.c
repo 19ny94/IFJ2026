@@ -240,7 +240,7 @@ static ErrorCode parse_prologue(void) {
 static ErrorCode parse_main(ASTNode* node) {
     if (current_token.type == TOKEN_MAIN) {
         // Set main flag for this function
-        set_main_flag(node);
+        ast_set_main_flag(node);
         // Check if a main function has already been defined in the program
         if (main_declared) {
             // Error: Multiple @main entry points are not allowed

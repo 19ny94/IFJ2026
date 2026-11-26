@@ -262,7 +262,7 @@ ErrorCode ast_add_children(ASTNode* parent, ASTNode* children) {
  * @param char *key
  * @returns ASTNode * compare_node - ASTNode pointer
  * */
-ASTNode* find_ast_function(ASTNode* node, char* key) {
+ASTNode* ast_find_function(ASTNode* node, char* key) {
 
     ASTNode* compare_node;
     if (node != NULL && node->type == AST_PROGRAM) {
@@ -283,4 +283,4 @@ ASTNode* find_ast_function(ASTNode* node, char* key) {
     return NULL;
 }
 
-void set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }
+void ast_set_main_flag(ASTNode* node) { node->data.fundef.is_main = true; }

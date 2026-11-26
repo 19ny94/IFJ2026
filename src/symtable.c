@@ -13,6 +13,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * @brief Returns bigger number of the two
+ * @param a first number
+ * @param b second number
+ */
 int max(int a, int b) { return (a > b) ? a : b; }
 
 // AVL Functions
@@ -389,28 +394,28 @@ bool symtable_is_variable(AVLnode* node) {
     }
 }
 
-DataType symtable_return_var_type(AVLnode* node) {
+DataType symtable_get_var_type(AVLnode* node) {
     if (node != NULL) {
         return node->data.info.var.datatype;
     }
     return UNKNOWN_TYPE;
 }
 
-int symtable_return_fun_param_num(AVLnode* node) {
+int symtable_get_fun_param_num(AVLnode* node) {
     if (node != NULL) {
         return node->data.info.func.param_count;
     }
     return 0;
 }
 
-DataType symtable_return_param_type(AVLnode* node, int index) {
+DataType symtable_get_param_type(AVLnode* node, int index) {
     if (node != NULL) {
         return node->data.info.func.param_list[index];
     }
     return UNKNOWN_TYPE;
 }
 
-DataType symtable_fun_return_type(AVLnode* node) {
+DataType symtable_get_return_type(AVLnode* node) {
     if (node != NULL) {
         return node->data.info.func.return_type;
     }
@@ -428,7 +433,7 @@ SymbolData symtable_create_symdata_param(DataType data_type, bool is_contant) {
     return variable;
 }
 
-SymbolData create_symdata_fun(int param_count, DataType data_type, DataType* param_type) {
+SymbolData symtable_create_symdata_fun(int param_count, DataType data_type, DataType* param_type) {
     /* Create symtable data element */
     SymbolData function;
     /* Pass a param_count */
@@ -444,7 +449,7 @@ SymbolData create_symdata_fun(int param_count, DataType data_type, DataType* par
     return function;
 }
 
-ErrorCode rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType new_type) {
+ErrorCode symtable_rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType new_type) {
     AVLnode* element = symtable_search(symtbl, fun_name);
     if (element == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);

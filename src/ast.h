@@ -194,7 +194,7 @@ ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, 
  */
 ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
 
-void set_main_flag(ASTNode* node);
+void ast_set_main_flag(ASTNode* node);
 
 /**
  * @brief Find ASTNode of function by its name
@@ -202,7 +202,7 @@ void set_main_flag(ASTNode* node);
  * @param char *key - Name of the function
  * @returns ASTNode * compare_node - ASTNode pointer, or NULL if function wasn't found
  * */
-ASTNode* find_ast_function(ASTNode* node, char* key);
+ASTNode* ast_find_function(ASTNode* node, char* key);
 
 /* AI use:
  * AI was used to create macro-frame based on terailed description
