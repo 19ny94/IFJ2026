@@ -247,6 +247,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
     /* EOF in type char can be confused */
     int ch;
     int whitespaces = 0;         // num of white spaces from line begin
+    bool in_indent = true;       // we are at start indent of a line
     bool tab_start_line = false; // if line starts with tabulator
     /* We handle trailing comma in one cykle:
      * Firtly we get EOL, but as a white sign in parentheses, set end_trailing_coma as true
@@ -275,7 +276,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             /* For indentation handle we need only spaces from line begin*/
-            if (ch == ' ' && scanner_context->start_of_line == true) {
+            if (ch == ' ' && scanner_context->start_of_line == true && in_indent) {
                 whitespaces++;
                 break;
             }
@@ -290,6 +291,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 /* Reset our counting and bool variables */
                 whitespaces = 0;
                 tab_start_line = false;
+                in_indent = true; // new line- new start indent
                 if (scanner_context->start_of_line) {
                     /* empty line - skip it, no EOL */
                     break;
@@ -339,7 +341,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             if (scanner_context->start_of_line == true) {
-                if (ch == '/') { // it can be comment, so we need to doublecheck
+                if (ch == '/') {       // it can be comment, so we need to doublecheck
+                    in_indent = false; // start indent ended
                     string_append(&scanner_context->buffer, ch);
                     current_state = STATE_SLASH;
                     break;
@@ -860,6 +863,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 if (scanner_context->start_of_line) {
                     whitespaces = 0;
                     tab_start_line = false;
+                    in_indent = true;
                     // start_of_line remains true
                     if (ch == EOF) {
                         prev_char(scanner_context, ch);
@@ -876,6 +880,10 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
 
         case STATE_COMMENT_BLOCK_STAR: // we have opened the block comment, we just waiting for
                                        // closing symbol
+            if (ch == '\n') {
+                whitespaces = 0;
+                in_indent = true; // reading from new line, so we again in start indent
+            }
             if (ch == '*') {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
             } else if (ch == '/') {
@@ -906,9 +914,6 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                     current_state = STATE_COMMENT_BLOCK_STAR;
                 } else {
                     current_state = STATE_START; // going to start state
-                    if (scanner_context->start_of_line) {
-                        whitespaces = 0;
-                    }
                 }
             } else if (ch == '*') {
                 break;
