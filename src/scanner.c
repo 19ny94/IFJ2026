@@ -339,8 +339,12 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             if (scanner_context->start_of_line == true) {
-
-                /* Next symbol isn't whitespace */
+                if (ch == '/') { // it can be comment, so we need to doublecheck
+                    string_append(&scanner_context->buffer, ch);
+                    current_state = STATE_SLASH;
+                    break;
+                }
+                /* Next symbol isn't whitespace or comment*/
                 scanner_context->start_of_line = false;
 
                 /* Tab on start of not empty line is lexical error according to specification
@@ -398,8 +402,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 scanner_to_token(token, scanner_context, TOKEN_MUL);
                 return ERR_OK;
             case '/':
-                current_state =
-                    STATE_SLASH; // going to slash state, because we have more options how to deal with this symbol
+                current_state = STATE_SLASH; // going to slash state because we have more options how to deal with it
                 break;
             case '0':
                 current_state = STATE_ZERO;
@@ -720,8 +723,23 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == '/') { // if it a start of line comment
                 current_state = STATE_COMMENT_LINE;
                 APPEND_CHAR(scanner_context, ch);
-            } else { // if its deviding
-                prev_char(scanner_context, ch);
+            } else {                                  // if its deviding
+                prev_char(scanner_context, ch);       // returning something that is not comment
+                if (scanner_context->start_of_line) { // if it was a first token on the line
+                    scanner_context->start_of_line = false;
+                    if (whitespaces > top_indent(scanner_context)) {            // we going deeper into the depth
+                        push_indent(scanner_context, whitespaces);              // adding whitespace
+                        scanner_to_token(token, scanner_context, TOKEN_INDENT); // returning indent
+                        return ERR_OK;
+                    } else if (whitespaces < top_indent(scanner_context)) {
+                        if (pop_indent(scanner_context, whitespaces) == ERR_LEXICAL) {
+                            return ERR_LEXICAL;
+                        }
+                        scanner_to_token(token, scanner_context, TOKEN_DEDENT);
+                        scanner_context->dedents_num--;
+                        return ERR_OK;
+                    }
+                }
                 scanner_to_token(token, scanner_context, TOKEN_SLASH);
                 return ERR_OK;
             }
@@ -837,6 +855,20 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
         case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
             if (ch == '\n' || ch == EOF) {
                 string_clear(&scanner_context->buffer);
+
+                /* If on this line was only comment- ignoring the line */
+                if (scanner_context->start_of_line) {
+                    whitespaces = 0;
+                    tab_start_line = false;
+                    // start_of_line remains true
+                    if (ch == EOF) {
+                        prev_char(scanner_context, ch);
+                    }
+                    current_state = STATE_START;
+                    break;
+                }
+
+                /* if there was some code- returning EOL or EOF for scanner to send it */
                 prev_char(scanner_context, ch);
                 current_state = STATE_START;
             }
@@ -848,7 +880,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
             } else if (ch == '/') {
                 current_state = STATE_BLOCK_INSIDE_BLOCK;
-            }else if (ch == EOF) {
+            } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
@@ -873,9 +905,10 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 if (scanner_context->comment_depth > 0) {
                     current_state = STATE_COMMENT_BLOCK_STAR;
                 } else {
-                    current_state = STATE_START;            // going to start state
-                    token->line = scanner_context->line;
-                    token->column = scanner_context->column;
+                    current_state = STATE_START; // going to start state
+                    if (scanner_context->start_of_line) {
+                        whitespaces = 0;
+                    }
                 }
             } else if (ch == '*') {
                 break;
