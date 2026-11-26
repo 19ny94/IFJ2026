@@ -237,6 +237,7 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     if (!string_init(&scanner->buffer)) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
+    scanner->comment_depth = 0;
     return ERR_OK;
 }
 ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
@@ -715,6 +716,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             if (ch == '*') { // if it a start of block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;
                 APPEND_CHAR(scanner_context, ch);
+                scanner_context->comment_depth++;
             } else if (ch == '/') { // if it a start of line comment
                 current_state = STATE_COMMENT_LINE;
                 APPEND_CHAR(scanner_context, ch);
@@ -844,18 +846,37 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                                        // closing symbol
             if (ch == '*') {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
-            } else if (ch == EOF) {
+            } else if (ch == '/') {
+                current_state = STATE_BLOCK_INSIDE_BLOCK;
+            }else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-
+        case STATE_BLOCK_INSIDE_BLOCK:
+            if (ch == '*') { // we have opened another block comment inside other block comment
+                scanner_context->comment_depth++;
+                current_state = STATE_COMMENT_BLOCK_STAR;
+            } else if (ch == '/') {
+                // stay in STATE_BLOCK_INSIDE_BLOCK because another slash was read (e.g. //*)
+                break;
+            } else if (ch == EOF) {
+                return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
+            } else {
+                current_state = STATE_COMMENT_BLOCK_STAR;
+            }
+            break;
         case STATE_COMMENT_BLOCK: // and hope that is will be a second closing symbol
             if (ch == '/') {
                 string_clear(&scanner_context->buffer); // yes, its second closing symbol, we
                                                         // clearing our buffer from comment
-                current_state = STATE_START;            // going to start state
-                token->line = scanner_context->line;
-                token->column = scanner_context->column;
+                scanner_context->comment_depth--;
+                if (scanner_context->comment_depth > 0) {
+                    current_state = STATE_COMMENT_BLOCK_STAR;
+                } else {
+                    current_state = STATE_START;            // going to start state
+                    token->line = scanner_context->line;
+                    token->column = scanner_context->column;
+                }
             } else if (ch == '*') {
                 break;
             } else if (ch == EOF) {
