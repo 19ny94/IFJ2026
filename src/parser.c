@@ -57,7 +57,7 @@ static ErrorCode parse_type(void);
 static ErrorCode parse_opt_type(ASTNode* node);
 static ErrorCode parse_funbody(ASTNode** node);
 static ErrorCode parse_value(ASTNode** node);
-static data_t token_to_ast_type_convert(Token* token);
+static DataType token_to_ast_type_convert(Token* token);
 static ErrorCode param_node(ASTNode* node);
 static ErrorCode arg_node(ASTNode* node);
 static ErrorCode set_as_constant(ASTNode* node);
@@ -240,7 +240,7 @@ static ErrorCode parse_prologue(void) {
 static ErrorCode parse_main(ASTNode* node) {
     if (current_token.type == TOKEN_MAIN) {
         // Set main flag for this function
-        set_main_flag(node);
+        ast_set_main_flag(node);
         // Check if a main function has already been defined in the program
         if (main_declared) {
             // Error: Multiple @main entry points are not allowed
@@ -316,7 +316,7 @@ static ErrorCode parse_fundef(ASTNode** node) {
     CHECK(expect_token(TOKEN_RPAREN));
     /* When type is optional - stay unknown
      * in other cases - change by parse_opt_type*/
-    fundef->datatype = UNKNOWN_t;
+    fundef->datatype = UNKNOWN_TYPE;
     CHECK(parse_opt_type(fundef));
     CHECK(expect_token(TOKEN_ASSIGN)); // '='
     CHECK(parse_funbody(&fundef->data.fundef.body));
@@ -583,22 +583,22 @@ ErrorCode parse_program(Scanner* scanner, ASTNode** node) {
     return ERR_OK;
 }
 
-static data_t token_to_ast_type_convert(Token* token) {
+static DataType token_to_ast_type_convert(Token* token) {
     switch (token->type) {
     case (TOKEN_INT):
-        return Int_t;
+        return INT_TYPE;
         break;
     case (TOKEN_STRING):
-        return String_t;
+        return STRING_TYPE;
         break;
     case (TOKEN_DOUBLE):
-        return Double_t;
+        return DOUBLE_TYPE;
         break;
     case (TOKEN_UNIT):
-        return Unit_t;
+        return UNIT_TYPE;
         break;
     default:
-        return UNKNOWN_t;
+        return UNKNOWN_TYPE;
         break;
     }
 }

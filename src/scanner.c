@@ -28,7 +28,7 @@ static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
 
 /**
  * @brief Return top value from indentation stack by Get_stack_top()
- * @param Scanner *scanner - scanner structure
+ * @param scanner - scanner structure
  * @return value of indentation stack top
  */
 static int top_indent(Scanner* scanner) { return get_stack_top(scanner->indent_stack).type.indent; }
@@ -37,8 +37,8 @@ static int top_indent(Scanner* scanner) { return get_stack_top(scanner->indent_s
  * @brief Create an element of stack and push it
  * @details Stack in current implementation has a specific cell as an element
  *          We create this cell and assign the properties to it
- * @param Scanner *scanner - scanner structure
- * @param int level - current indentation level
+ * @param scanner - scanner structure
+ * @param level - current indentation level
  */
 static void push_indent(Scanner* scanner, int level) {
     SData element;
@@ -49,8 +49,8 @@ static void push_indent(Scanner* scanner, int level) {
 
 /**
  * @brief Make pop in loop while input level greater, than stack top
- * @param Scanner *scanner - scanner structure
- * @param int level - current indentation level
+ * @param scanner - scanner structure
+ * @param level - current indentation level
  * @return ERR_OK - if success
  *         ERR_LEXICAL - if error
  */
@@ -67,8 +67,8 @@ static ErrorCode pop_indent(Scanner* scanner, int level) {
 
 /**
  * @brief Send TOKEN_DEDEN as a result of get_next_token()
- * @param Token *token - token structure*
- * @param Scanner *scanner - scanner structure
+ * @param token - token structure*
+ * @param scanner - scanner structure
  */
 static ErrorCode send_dedent(Token* token, Scanner* scanner) {
 

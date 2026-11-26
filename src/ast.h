@@ -11,9 +11,9 @@
 #define AST_H
 
 #include "scanner.h"
-#define MAX_CHILDREN 64 // TODO: Possibly dynamic list for these?
+#define MAX_CHILDREN 64
 
-typedef enum { Int_t, Double_t, String_t, Unit_t, Bool_t, UNKNOWN_t } data_t;
+typedef enum { INT_TYPE, DOUBLE_TYPE, STRING_TYPE, UNIT_TYPE, BOOL_TYPE, UNKNOWN_TYPE } DataType;
 
 typedef enum {
     AST_PROGRAM,
@@ -45,7 +45,7 @@ typedef struct astnode {
     AstNodeType type;
     int line;
     int column;
-    data_t datatype;
+    DataType datatype;
 
     union {
         // AST_PROGRAM
@@ -170,7 +170,7 @@ void ast_free(ASTNode* node);
  * @param value It gets the raw text data to turn it into something appropriate depending on lit_type for literals, and
  * just the name for identifiers
  */
-ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value);
+ASTNode* ast_make_leaf(AstNodeType type, int line, int column, TokenTypes lit_type, const char* value);
 
 /**
  * @brief Creates an ast node for childful nodes
@@ -180,29 +180,29 @@ ASTNode* ast_MakeLeaf(AstNodeType type, int line, int column, TokenTypes lit_typ
  * @param count How many children
  * @param children Pointer to an array of babies
  */
-ASTNode* ast_MakeTree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
+ASTNode* ast_make_tree(AstNodeType type, int line, int column, int child_count, ASTNode** children);
 
 /**
  * @brief Adds a child to the list of a parent node
  * @details Supported parents and their lists:
  *          AST_PROGRAM - functions, AST_FUNDEF - params,
  *          AST_BLOCK - statements, AST_CALL - args.
- * @param ASTNode* parent   - Node that owns the list
- * @param ASTNode* children - Node to add
+ * @param parent   - Node that owns the list
+ * @param children - Node to add
  * @return ERR_OK on success,
  *         ERR_INTERNAL if the list is full (MAX_CHILDREN) or parent type has no list
  */
 ErrorCode ast_add_children(ASTNode* parent, ASTNode* children);
 
-void set_main_flag(ASTNode* node);
+void ast_set_main_flag(ASTNode* node);
 
 /**
  * @brief Find ASTNode of function by its name
- * @param ASTNode *node - Root node of the program
- * @param char *key - Name of the function
+ * @param node - Root node of the program
+ * @param key - Name of the function
  * @returns ASTNode * compare_node - ASTNode pointer, or NULL if function wasn't found
  * */
-ASTNode* find_ast_function(ASTNode* node, char* key);
+ASTNode* ast_find_function(ASTNode* node, char* key);
 
 /* AI use:
  * AI was used to create macro-frame based on terailed description

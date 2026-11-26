@@ -160,8 +160,8 @@ extern const Keyword keyword_def[];
 
 /**
  * @brief scanner initialization function
- * @param Scanner* scanner - scanner context
- * @param FILE* file- an opened file, that we read
+ * @param scanner - scanner context
+ * @param file- an opened file, that we read
  */
 ErrorCode scanner_init(Scanner* scanner, FILE* file);
 
@@ -171,7 +171,7 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file);
  *          If a match is found, token type is changed to the matching keyword type,
  *          otherwise token type is set to TOKEN_ID.
  *
- * @param Token *token - token read in identifier state, buffer must be null-terminated
+ * @param token - token read in identifier state, buffer must be null-terminated
  */
 
 void scanner_free(Scanner* scanner);
@@ -183,8 +183,8 @@ void is_keyword(Token* token);
  * transition to the desired states, where we continue reading and processing other characters, or
  * return a token with a specific type, row, and column indicating its location.
  *
- * @param Token* token - token read in identifier state, buffer must be null-terminated
- * @param Scanner* scanner_context - the scanner's context, in which—throughout the entire
+ * @param token - token read in identifier state, buffer must be null-terminated
+ * @param scanner_context - the scanner's context, in which—throughout the entire
  * compilation process—we store the line and column where we were when we read the last lexeme, and
  * where we write lexemes as we read them, into a dynamic buffer
  * @return function returns nothing, but we changing out Token inside the function or we can call
@@ -194,7 +194,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context);
 
 /**
  * @brief Scanner destructor(free all allocated by scanner memory)
- * @param Scanner *scanner - scanner structure
+ * @param scanner - scanner structure
  *
  * */
 void scanner_free(Scanner* scanner);

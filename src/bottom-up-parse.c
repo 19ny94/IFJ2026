@@ -54,13 +54,13 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
 /**
  * @brief Create binary AST node for operators
  *
- * @param TokenTypes operator -> Type of operation( binary_+, bnary_-, *, / etc.)
- * @param ASTNode* operand_1 -> node contain first operand
- * @param ASTNode* operand_2 -> node contain second operand
+ * @param operator -> Type of operation( binary_+, bnary_-, *, / etc.)
+ * @param operand_1 -> node contain first operand
+ * @param operand_2 -> node contain second operand
  */
 static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
-    ASTNode* node = ast_MakeTree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
+    ASTNode* node = ast_make_tree(AST_BINARY_OP, NO_POS, NO_POS, 2, children);
     if (node == NULL) {
         return NULL;
     }
@@ -71,11 +71,11 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
 /**
  * @brief Create unary AST node
  *
- * @param TokenTypes operation - unary operation type
- * @param ASTNode* operand - node contain operand
+ * @param operation - unary operation type
+ * @param operand - node contain operand
  */
 static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
-    ASTNode* node = ast_MakeTree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
+    ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
     if (node == NULL) {
         return NULL;
     }
@@ -87,9 +87,9 @@ ASTNode* ast_psa_leaf(Token* token) {
     /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
      * So we can choose between two options */
     if (token->type == TOKEN_ID) {
-        return ast_MakeLeaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
+        return ast_make_leaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
     } else {
-        return ast_MakeLeaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
+        return ast_make_leaf(AST_LITERAL, token->line, token->column, token->type, token->buffer);
     }
 }
 
@@ -479,7 +479,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
 
 /**
  * @brief Equal marker action(routine)
- * @param ADTStack *precedence_stack - Stack structure for precedence SA
+ * @param precedence_stack - Stack structure for precedence SA
  * @param token - Input token from scanner
  */
 static void marker_equal(ADTStack* precedence_stack, Token token) {
@@ -489,8 +489,8 @@ static void marker_equal(ADTStack* precedence_stack, Token token) {
 
 /**
  * @brief Reduce marker action
- * @param ADTStack* precedence_stack - Stack structure for precedence SA
- * @param ADTStack* ast_node_stack - Stack structure for AST build
+ * @param precedence_stack - Stack structure for precedence SA
+ * @param ast_node_stack - Stack structure for AST build
  *
  * Use of AI:
  * AI suggested how to "brute force" rules as a concept
@@ -571,17 +571,17 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
 /**
  * @brief Conducts AST subtree build operation
  *
- * @param ADTStack *precedence_stack - Stack structure for precedence SA. Contain binary operators
- * @param ADTStack *ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
- * @param int rule_index - num of rule of applicated rule
- * @param int handle_start - stack index of handle start
+ * @param precedence_stack - Stack structure for precedence SA. Contain binary operators
+ * @param ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
+ * @param rule_index - num of rule of applicated rule
+ * @param handle_start - stack index of handle start
  */
 static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, RuleIndex rule_index,
                           int handle_start) {
     switch (rule_index) {
     case RULE_UNIT: {
         /* Create leaf with UNIT value */
-        push_node(ast_node_stack, ast_MakeLeaf(AST_UNIT, NO_POS, NO_POS, TOKEN_UNIT, ""));
+        push_node(ast_node_stack, ast_make_leaf(AST_UNIT, NO_POS, NO_POS, TOKEN_UNIT, ""));
         break;
     }
     case RULE_UNARY: {

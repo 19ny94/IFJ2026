@@ -48,8 +48,8 @@ const char* error_message(ErrorCode errnum);
  *
  * These parameters of token were provided by colleague, so
  * i only decided to use it for error place point
- * @param int line - line of error token
- * @param int column - column of error token
+ * @param line - line of error token
+ * @param column - column of error token
  *
  * @return The same error code, so it can be used as `return print_return(...)`.
  */
