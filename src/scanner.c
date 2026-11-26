@@ -529,6 +529,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_EXPONENT_START;
                 /* According to specification: Non-zero literal can't start with a zero */
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+                current_state = STATE_BAD_SUFFIX;
             } else if ((ch >= '0' && ch <= '9') || ch == '_') {
                 return error_report(ERR_LEXICAL, scanner_context->line,
                                     scanner_context->column); // lexical error
@@ -549,6 +551,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == 'E' || ch == 'e') {
                 current_state = STATE_EXPONENT_START; // exponencial double state
                 APPEND_CHAR(scanner_context, ch);
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+                current_state = STATE_BAD_SUFFIX;
             } else {                            // something that don't belong to ing
                 prev_char(scanner_context, ch); // rolling back
                 scanner_to_token(token, scanner_context, TOKEN_INT_NUMBER);
@@ -594,6 +598,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == '_') {
                 current_state = STATE_UNDERLINE_DOUBLE;
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+                current_state = STATE_BAD_SUFFIX;
             } else {
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
@@ -631,6 +637,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+                current_state = STATE_BAD_SUFFIX;
             } else { // something not from double
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
@@ -655,6 +663,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
+        case STATE_BAD_SUFFIX:
+            return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
         case STATE_LESS:
             if (ch == '=') { // it can also be less or equal
                 APPEND_CHAR(scanner_context, ch);
