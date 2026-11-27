@@ -26,10 +26,22 @@ typedef enum {
     SCOPE_LOCAL,
 } ScopeType;
 
+/* AI use:
+ * AI suggested to use enum to choose which child of parent node must be converted,
+ * because binary operation and function call have more than one child
+ * Used prompt: «How can I tell type_casting_node which operand or argument
+ *               must be converted, can it be done with enum?» */
+typedef enum {
+    CONVERT_CHILD,         // the only child: init_val, assign body, return expr, fundef body
+    CONVERT_LEFT_OPERAND,  // operand1 of binary operation
+    CONVERT_RIGHT_OPERAND, // operand2 of binary operation
+    CONVERT_ARGUMENT,      // argument of call, index is given separately
+} ConvertTarget;
+
 static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node);
 static ErrorCode main_fun_treatment(ASTNode* node);
 static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataType* return_type);
-static bool is_numeric(DataType t);
+static bool is_numeric(DataType type);
 static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, DataType* type);
 static DataType token_to_symtable_type_convert(TokenTypes token);
 static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt);
@@ -45,6 +57,7 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata);
 static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl);
 static ErrorCode set_expr_type(ASTNode* node, DataType* type, DataType value);
 static ErrorCode redefinition_check(Symtable* symtbl, char* key, ScopeType scope);
+static ErrorCode type_casting_node(ASTNode* node, int child_index);
 
 // clang-format off
 
@@ -318,6 +331,12 @@ static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode* node) {
             return error_report(ERR_TYPE, node->line, node->column);
         }
 
+        /* Expected double and get int -> make type casting */
+        if (node->datatype == DOUBLE_TYPE && init_type == INT_TYPE) {
+            CHECK(type_casting_node(node, CONVERT_CHILD));
+            init_type = DOUBLE_TYPE;
+        }
+
         /* If the variable type was specified, but expression is don't match:
          * Attempt to assign the wrong type to a variable */
         if (node->datatype != UNKNOWN_TYPE && node->datatype != init_type) {
@@ -363,7 +382,7 @@ static ErrorCode redefinition_check(Symtable* symtbl, char* key, ScopeType scope
 }
 
 /** @brief Check if operand is number */
-static bool is_numeric(DataType t) { return t == INT_TYPE || t == DOUBLE_TYPE; }
+static bool is_numeric(DataType type) { return type == INT_TYPE || type == DOUBLE_TYPE; }
 
 /** @brief Check if operator is relational (<, <=, >, >=, ==, !=) */
 static bool is_relational_op(TokenTypes op) {
@@ -443,6 +462,14 @@ static ErrorCode binary_expr_treatment(Symtable* symtl, ASTNode* node, DataType*
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
+    if (left == DOUBLE_TYPE && right == INT_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_RIGHT_OPERAND));
+        right = DOUBLE_TYPE;
+    } else if (right == DOUBLE_TYPE && left == INT_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_LEFT_OPERAND));
+        left = DOUBLE_TYPE;
+    }
+
     /* Concatenation */
     if (node->data.binary_op.op_type == TOKEN_PLUS && left == STRING_TYPE && right == STRING_TYPE) {
         /* Pass a pointer */
@@ -471,6 +498,14 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, DataType* ty
     /* We need varaibles(expression) with derived type to compare it*/
     if (left == UNKNOWN_TYPE || right == UNKNOWN_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
+    }
+
+    if (left == DOUBLE_TYPE && right == INT_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_RIGHT_OPERAND));
+        right = DOUBLE_TYPE;
+    } else if (left == INT_TYPE && right == DOUBLE_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_LEFT_OPERAND));
+        left = DOUBLE_TYPE;
     }
 
     /* Get operation type from node */
@@ -584,8 +619,17 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
+    /* Save varialbe type into separate variable */
+    DataType variable_type = symtable_get_var_type(var_node);
+
+    /* Expected double and get int -> make type casting */
+    if (variable_type == DOUBLE_TYPE && init_type == INT_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_CHILD));
+        init_type = DOUBLE_TYPE;
+    }
+
     /* If we do assign with different types */
-    if (symtable_get_var_type(var_node) != init_type) {
+    if (variable_type != init_type) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
@@ -721,6 +765,15 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, DataType* retur
 
         /* Compare types */
         DataType tmp_param_saver = symtable_get_param_type(fun_node, param_num);
+
+        /* Expected double and get int -> make type casting */
+        if (tmp_param_saver == DOUBLE_TYPE && arg_type == INT_TYPE) {
+            /* Parameter is Double, argument is Int:
+             * convert argument on param_num position */
+            CHECK(type_casting_node(node, param_num));
+            arg_type = DOUBLE_TYPE;
+        }
+
         /* Type needn't exactly match - any type is allowed */
         if (arg_type != tmp_param_saver && tmp_param_saver != UNKNOWN_TYPE) {
             return error_report(ERR_CALL_ARGS, node->line, node->column);
@@ -786,6 +839,12 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node) {
     }
     /* expr_treatment handles expression and funcall treatment both*/
     CHECK(expr_treatment(symtbl, node->data.return_stmt.expr, &function_return_type));
+
+    /* Expected double and get int -> make type casting */
+    if (current_return_type == DOUBLE_TYPE && function_return_type == INT_TYPE) {
+        CHECK(type_casting_node(node, CONVERT_CHILD));
+        function_return_type = DOUBLE_TYPE;
+    }
 
     /* Without extension we don't have Bool type*/
     if (function_return_type != current_return_type || function_return_type == BOOL_TYPE) {
@@ -880,5 +939,90 @@ static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable*
 static ErrorCode set_expr_type(ASTNode* node, DataType* type, DataType value) {
     *type = value;
     node->datatype = *type;
+    return ERR_OK;
+}
+
+/**
+ * @brief Make explicit type casing
+ * @details IFJ26 allows for explicit type casting in cases
+ *          where we expect a double but receive an int; in such cases,
+ *          it is possible to perform an int->double type cast.
+ *          Example for identificator:
+ *
+ *
+ *          -----                   -----
+ *          | x |                   | x |
+ *          -----                   -----
+ *            |                       |
+ *            v                       v
+ *          -----                   -----
+ *          | 1 |                  convert
+ *          -----                   -----
+ *                                    |
+ *                                    v
+ *                                  -----
+ *                                  | 1 |
+ *                                  -----
+ *
+ * @param node  - ASTNode structure
+ * @return ERR_OK - if success
+ *         ERR_INTERNAL - node null pointer
+ */
+static ErrorCode type_casting_node(ASTNode* node, int child_index) {
+
+    /* NULL pointer check */
+    if (node == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+
+    /* Create conversation node */
+    ASTNode* new_conv_node = ast_create_node(AST_CONVERT, node->line, node->column);
+
+    /* NULL pointer check */
+    if (new_conv_node == NULL) {
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
+
+    /* Set it DOUBLE TYPE - we have only Int->Double conversation */
+    new_conv_node->datatype = DOUBLE_TYPE;
+
+    /* If ASTNode is AST_VAR*/
+    if (node->type == AST_VAR) {
+        /* Old expression becomes child of convert node,
+         * convert node takes its place in parent */
+        new_conv_node->data.convert.body = node->data.var_decl.init_val;
+        node->data.var_decl.init_val = new_conv_node;
+
+        /* If ASTNode is AST_ASSIGNMENT*/
+    } else if (node->type == AST_ASSIGN) {
+        new_conv_node->data.convert.body = node->data.assign.body;
+        node->data.assign.body = new_conv_node;
+
+        /* If ASTNode is AST_RETURN*/
+    } else if (node->type == AST_RETURN) {
+        new_conv_node->data.convert.body = node->data.return_stmt.expr;
+        node->data.return_stmt.expr = new_conv_node;
+
+        /* If ASTNode is AST_BINARY_OP*/
+    } else if (node->type == AST_BINARY_OP) {
+        /* Binary operation with Int and Double operands: Int operand is converted
+         * 1 + 2.5 -> left operand (CONVERT_LEFT_OPERAND)
+         * 2.5 + 1 -> right operand (CONVERT_RIGHT_OPERAND) */
+        if (child_index == CONVERT_LEFT_OPERAND) {
+            new_conv_node->data.convert.body = node->data.binary_op.operand1;
+            node->data.binary_op.operand1 = new_conv_node;
+        } else {
+            new_conv_node->data.convert.body = node->data.binary_op.operand2;
+            node->data.binary_op.operand2 = new_conv_node;
+        }
+        /* For AST_CALL conversion argument on corresponding position */
+    } else if (node->type == AST_CALL) {
+        new_conv_node->data.convert.body = node->data.call.args[child_index];
+        node->data.call.args[child_index] = new_conv_node;
+    } else {
+        /* Parent node can't contain converted expression */
+        ast_free(new_conv_node);
+        return error_report(ERR_INTERNAL, NO_POS, NO_POS);
+    }
     return ERR_OK;
 }
