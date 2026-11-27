@@ -75,12 +75,14 @@ typedef struct astnode {
             char* name;
             struct astnode* init_val;
             bool is_const;
+            int scope_id;
         } var_decl;
 
         // AST_ASSIGN
         struct {
             char* name;
             struct astnode* body;
+            int scope_id;
         } assign;
 
         // AST_IF
@@ -130,6 +132,7 @@ typedef struct astnode {
         // AST_IDENTIFIER
         struct {
             char* name;
+            int scope_id;
         } identifier;
 
         // AST_CONVERT

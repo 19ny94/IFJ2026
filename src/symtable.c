@@ -422,13 +422,14 @@ DataType symtable_get_return_type(AVLnode* node) {
     return UNKNOWN_TYPE;
 }
 
-SymbolData symtable_create_symdata_param(DataType data_type, bool is_contant) {
+SymbolData symtable_create_symdata_param(DataType data_type, bool is_contant, int scope_id) {
     /* Create symtable data element */
     SymbolData variable;
     /*Parameters are constants at the highest level of the scope*/
     variable.type = SYMBOL_VARIABLE;
     variable.info.var.is_constant = is_contant;
     variable.info.var.datatype = data_type;
+    variable.info.var.scope_id = scope_id;
 
     return variable;
 }
@@ -456,4 +457,11 @@ ErrorCode symtable_rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType n
     }
     element->data.info.func.return_type = new_type;
     return ERR_OK;
+}
+
+int symtable_get_var_scope_id(AVLnode* node) {
+    if (node != NULL && symtable_is_variable(node)) {
+        return node->data.info.var.scope_id;
+    }
+    return -1;
 }

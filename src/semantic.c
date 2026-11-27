@@ -99,12 +99,16 @@ static DataType current_return_type;
  * Used to find function definition by name, when a function without
  * declared return type is called before its body was checked */
 static ASTNode* program_node;
+static int next_scope_id = 1;
+static int current_scope_id = 0;
 static bool is_math_or_concat_op(TokenTypes op);
 static bool is_relational_op(TokenTypes op);
 
 ErrorCode semantic_action(ASTNode* node) {
     /* Pass a pointer, which point to program node */
     program_node = node;
+    next_scope_id = 1;
+    current_scope_id = 0;
     /* Create and init symtable stucture */
     Symtable symtbl;
     symtable_init(&symtbl);
@@ -196,6 +200,8 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
          * Every block can have its' own scope
          * So function params and function body can be different scopes
          * Also that true according to Scala compiler */
+        int saved_scope_id = current_scope_id;
+        current_scope_id = next_scope_id++;
         symtable_enter_block(symtbl);
 
         /* For every statement in block*/
@@ -230,6 +236,7 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
         }
         /* clean current scope */
         symtable_leave_block(symtbl);
+        current_scope_id = saved_scope_id;
     }
     return ERR_OK;
 }
@@ -248,6 +255,9 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
     /* NULL and type pointer controls */
     if (node != NULL && node->type == AST_FUNDEF) {
 
+        int saved_scope_id = current_scope_id;
+        current_scope_id = next_scope_id++;
+
         /* Create scope for parametrs of function */
         symtable_enter_block(symtbl);
 
@@ -265,8 +275,9 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 
             /* If function was declarated before */
             CHECK(redefinition_check(symtbl, current_param->data.identifier.name, SCOPE_LOCAL));
+            current_param->data.identifier.scope_id = current_scope_id;
             /* Create item in symtable for every function parametr */
-            SymbolData symdata = symtable_create_symdata_param(current_param->datatype, CONSTANT);
+            SymbolData symdata = symtable_create_symdata_param(current_param->datatype, CONSTANT, current_scope_id);
             /* if insert is unsuccess for some reason */
             if (symtable_insert(symtbl, current_param->data.identifier.name, symdata) == false) {
                 return error_report(ERR_INTERNAL, node->line, node->column);
@@ -303,6 +314,7 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
         node->data.fundef.status = CHECKED;
         /* clean current scope */
         symtable_leave_block(symtbl);
+        current_scope_id = saved_scope_id;
     }
     return ERR_OK;
 }
@@ -430,6 +442,7 @@ static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, DataT
     if (symtable_get_var_type(entry) == UNKNOWN_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
+    node->data.identifier.scope_id = symtable_get_var_scope_id(entry);
     /* Pass the type */
     CHECK(set_expr_type(node, type, symtable_get_var_type(entry)));
     return ERR_OK;
@@ -610,6 +623,8 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
         return error_report(ERR_READONLY_WRITE, node->line, node->column);
     }
 
+    node->data.assign.scope_id = symtable_get_var_scope_id(var_node);
+
     /* Derive right side of assigment */
     DataType init_type = UNKNOWN_TYPE;
     CHECK(expr_treatment(symtbl, node->data.assign.body, &init_type));
@@ -645,8 +660,10 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
  *         ERR_INTERNAL - insert error
  */
 static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
+    current_stmt->data.var_decl.scope_id = current_scope_id;
     /* Create Symtable object */
-    SymbolData symdata = symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const);
+    SymbolData symdata =
+        symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const, current_scope_id);
 
     /* if insert is unsuccess for some reason */
     if (symtable_insert(symtbl, current_stmt->data.var_decl.name, symdata) == false) {
@@ -923,7 +940,9 @@ static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable*
     /* fun_body_filling changes current_return_type to type of called function
      * Save type of caller function and put it back after check */
     DataType tmp_type_saver = current_return_type;
+    int saved_scope_id = current_scope_id;
     CHECK(fun_body_filling(symtbl, find_function));
+    current_scope_id = saved_scope_id;
     current_return_type = tmp_type_saver;
 
     return ERR_OK;
