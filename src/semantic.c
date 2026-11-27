@@ -35,7 +35,6 @@ typedef enum {
     CONVERT_CHILD,         // the only child: init_val, assign body, return expr, fundef body
     CONVERT_LEFT_OPERAND,  // operand1 of binary operation
     CONVERT_RIGHT_OPERAND, // operand2 of binary operation
-    CONVERT_ARGUMENT,      // argument of call, index is given separately
 } ConvertTarget;
 
 static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node);
@@ -297,12 +296,26 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
                 CHECK(expr_treatment(symtbl, node->data.fundef.body, &return_type));
             }
         }
+        /* Expected Double, got Int -> convert function body.
+         * Only for body that is expression or call. For block body
+         * only 'return' statements are converted (in return_treatment),
+         * last statement of block is not converted
+         */
+        if (current_return_type == DOUBLE_TYPE && return_type == INT_TYPE &&
+            node->data.fundef.body->type != AST_BLOCK) {
+            CHECK(type_casting_node(node, CONVERT_CHILD));
+            return_type = DOUBLE_TYPE;
+        }
         /* If type is known, but not same with derived from body */
         if (current_return_type != UNKNOWN_TYPE && return_type != current_return_type) {
             return error_report(ERR_TYPE, node->line, node->column);
         }
         /* If return type is unknown - we derived it */
         if (current_return_type == UNKNOWN_TYPE) {
+            /* Return BOOL without extension must be forbidden */
+            if (return_type == BOOL_TYPE) {
+                return error_report(ERR_TYPE, node->line, node->column);
+            }
             node->datatype = return_type;
             CHECK(symtable_rewrite_fun_type(symtbl, node->data.fundef.name, return_type));
         }
@@ -923,6 +936,23 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
  */
 static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl) {
 
+    /* Create temporary stack structure
+     * Test, which was generate by AI:
+     *
+     *  val secret = 1
+     *  val x = later()
+     *  print(x)
+     *
+     *  def later() = secret
+     *
+     *  Indicates, that function "later" has access to main function scope
+     *  Of course that not expected behaviour, that we need to separate their scopes
+     *  Just create another one scope is not working idea - later can find while go deeper in scopes
+     *  The best way, that i found - create temporary symtable structure
+     */
+    Symtable symtbl_tmp = *symtbl;
+    init_stack(&symtbl_tmp.scope_stack);
+
     ASTNode* find_function = ast_find_function(program_node, fun_node->key);
     if (find_function == NULL) {
         return error_report(ERR_INTERNAL, node->line, node->column);
@@ -940,9 +970,7 @@ static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable*
     /* fun_body_filling changes current_return_type to type of called function
      * Save type of caller function and put it back after check */
     DataType tmp_type_saver = current_return_type;
-    int saved_scope_id = current_scope_id;
-    CHECK(fun_body_filling(symtbl, find_function));
-    current_scope_id = saved_scope_id;
+    CHECK(fun_body_filling(&symtbl_tmp, find_function));
     current_return_type = tmp_type_saver;
 
     return ERR_OK;
@@ -1038,6 +1066,10 @@ static ErrorCode type_casting_node(ASTNode* node, int child_index) {
     } else if (node->type == AST_CALL) {
         new_conv_node->data.convert.body = node->data.call.args[child_index];
         node->data.call.args[child_index] = new_conv_node;
+        /* For AST_FUNDEF in cases, when function body is call or expression */
+    } else if (node->type == AST_FUNDEF) {
+        new_conv_node->data.convert.body = node->data.fundef.body;
+        node->data.fundef.body = new_conv_node;
     } else {
         /* Parent node can't contain converted expression */
         ast_free(new_conv_node);
