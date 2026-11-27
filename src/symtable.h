@@ -23,6 +23,7 @@ typedef struct SymbolD {
         struct {
             bool is_constant;  // Is it val or var
             DataType datatype; // Whether it's an int, float, string, etc.
+            int scope_id; // ID of the scope where this variable lives
         } var;
         struct {
             int param_count;                // How many parameters does it have
@@ -226,9 +227,10 @@ DataType symtable_get_return_type(AVLnode* node);
  * @brief Creates symtable item for variable
  * @param data_type   - type of variable
  * @param is_constant - true if variable can't be modified (val, parameter)
+ * @param scope_id - level of the scope it's at
  * @return SymbolData structure of variable
  */
-SymbolData symtable_create_symdata_param(DataType data_type, bool is_constant);
+SymbolData symtable_create_symdata_param(DataType data_type, bool is_constant, int scope_id);
 
 /**
  * @brief Creates symtable item for function
@@ -248,5 +250,12 @@ SymbolData symtable_create_symdata_fun(int param_count, DataType data_type, Data
  *         ERR_INTERNAL - if function wasn't found
  */
 ErrorCode symtable_rewrite_fun_type(Symtable* symtbl, char* fun_name, DataType new_type);
+
+/**
+ * @brief Helper. Returns scope id
+ * @param node - pointer to an avl node
+ * @return int - value of scope_id attribute, -1 if something's wrong
+ */
+int symtable_get_var_scope_id(AVLnode* node);
 
 #endif

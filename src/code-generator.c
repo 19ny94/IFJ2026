@@ -17,6 +17,7 @@
 
 typedef struct LocalVar {
     const char* name;
+    int scope_id;
     struct LocalVar* next;
 } LocalVar;
 
@@ -47,21 +48,22 @@ static void print_builtin_toStr(void);
 static void print_builtin_subStr(void);
 static bool declare_local_vars(ASTNode* node, LocalVar** head);
 
-static bool is_var_in_list(LocalVar* head, const char* name) {
+static bool is_var_in_list(LocalVar* head, const char* name, int scope_id) {
     while (head != NULL) {
-        if (strcmp(head->name, name) == 0) {
+        if (head->scope_id == scope_id && strcmp(head->name, name) == 0) {
             return true;
         }
         head = head->next;
     }
     return false;
 }
-static bool add_var(LocalVar** head, const char* name) {
+static bool add_var(LocalVar** head, const char* name, int scope_id) {
     LocalVar* tmp = malloc(sizeof(LocalVar));
     if (tmp == NULL) {
         return false;
     }
     tmp->name = name;
+    tmp->scope_id = scope_id;
     tmp->next = *head;
     *head = tmp;
     return true;
@@ -91,7 +93,7 @@ ErrorCode code_generator(ASTNode* node) {
         print_binary_op(node);
         break;
     case (AST_IDENTIFIER):
-        printf("PUSHS LF@%s\n", node->data.identifier.name);
+        printf("PUSHS LF@%s$%d\n", node->data.identifier.name, node->data.identifier.scope_id);
         break;
     case (AST_UNARY_OP):
         print_unary(node);
@@ -262,11 +264,13 @@ static bool print_fundef(ASTNode* node) {
         After code review got recommended from AI to change into Pascal convention, but after closer look to a
      specification It doesn't matter a lot, so we have decided to remain Pascal*/
     for (int param = node->data.fundef.param_count - 1; param >= 0; param--) { //
-        if (!add_var(&declared_vars, node->data.fundef.params[param]->data.identifier.name)) {
+        ASTNode* p = node->data.fundef.params[param];
+        int sid = p->data.identifier.scope_id;
+        if (!add_var(&declared_vars, p->data.identifier.name, sid)) {
             return false;
         }
-        printf("DEFVAR LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
-        printf("POPS LF@%s\n", node->data.fundef.params[param]->data.identifier.name);
+        printf("DEFVAR LF@%s$%d\n", p->data.identifier.name, sid);
+        printf("POPS LF@%s$%d\n", p->data.identifier.name, sid);
     }
     if (!declare_local_vars(node->data.fundef.body, &declared_vars)) {
         free_var_list(declared_vars);
@@ -412,7 +416,7 @@ static void print_return(ASTNode* node) {
 static void print_var(ASTNode* node) {
     if (node->data.var_decl.init_val != NULL) {
         code_generator(node->data.var_decl.init_val);
-        printf("POPS LF@%s\n", node->data.var_decl.name);
+        printf("POPS LF@%s$%d\n", node->data.var_decl.name, node->data.var_decl.scope_id);
     }
 }
 /**
@@ -423,7 +427,7 @@ static void print_var(ASTNode* node) {
  */
 static void print_assign(ASTNode* node) {
     code_generator(node->data.assign.body);
-    printf("POPS LF@%s\n", node->data.assign.name);
+    printf("POPS LF@%s$%d\n", node->data.assign.name, node->data.assign.scope_id);
 }
 /**
  * @brief Generates IFJcode26 implementation for built-in print() function
@@ -712,9 +716,9 @@ static bool declare_local_vars(ASTNode* node, LocalVar** head) {
         }
         break;
     case AST_VAR:
-        if (!is_var_in_list(*head, node->data.var_decl.name)) {
-            printf("DEFVAR LF@%s\n", node->data.var_decl.name);
-            if (!add_var(head, node->data.var_decl.name)) {
+        if (!is_var_in_list(*head, node->data.var_decl.name, node->data.var_decl.scope_id)) {
+            printf("DEFVAR LF@%s$%d\n", node->data.var_decl.name, node->data.var_decl.scope_id);
+            if (!add_var(head, node->data.var_decl.name, node->data.var_decl.scope_id)) {
                 return false;
             }
         }
