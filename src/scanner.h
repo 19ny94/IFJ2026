@@ -147,6 +147,8 @@ typedef struct Scanner {
     bool ends_trailing_comma;
     /* counts how many block comments are inside*/
     int comment_depth;
+    /* flag, that eol was read inside comment */
+    bool comment_with_eol;
 } Scanner;
 
 /**
@@ -173,9 +175,7 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file);
  *
  * @param token - token read in identifier state, buffer must be null-terminated
  */
-
 void scanner_free(Scanner* scanner);
-void is_keyword(Token* token);
 
 /**
  * @brief Creates new token from file text
