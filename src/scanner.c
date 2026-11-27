@@ -86,7 +86,13 @@ const Keyword keyword_def[] = {
     {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
 };
 
-void is_keyword(Token* token) {
+/**
+ * @brief Set token type to keyword type, if token text is a keyword
+ * @details Token is first marked as TOKEN_ID. If its text matches
+ *          one of keywords in keyword_def, type is changed to that keyword
+ * @param token - token read in identifier stat
+ */
+static void is_keyword(Token* token) {
 
     token->type = TOKEN_ID;
     int keywords_count = sizeof(keyword_def) / sizeof(keyword_def[0]);
@@ -225,6 +231,7 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     scanner->dedents_num = 0;
     scanner->inside_parentheses = 0;
     scanner->ends_trailing_comma = false;
+    scanner->comment_with_eol = false;
     scanner->indent_stack = malloc(sizeof(ADTStack));
     if (scanner->indent_stack == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
@@ -732,6 +739,10 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             if (ch == '*') { // if it a start of block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;
                 APPEND_CHAR(scanner_context, ch);
+                if (scanner_context->comment_depth == 0) {
+                    /* New comment starts, no newline inside it yet */
+                    scanner_context->comment_with_eol = false;
+                }
                 scanner_context->comment_depth++;
             } else if (ch == '/') { // if it a start of line comment
                 current_state = STATE_COMMENT_LINE;
@@ -895,6 +906,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             if (ch == '\n') {
                 whitespaces = 0;
                 in_indent = true; // reading from new line, so we again in start indent
+                scanner_context->comment_with_eol = true;
             }
             if (ch == '*') {
                 current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
@@ -911,6 +923,14 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == '/') {
                 // stay in STATE_BLOCK_INSIDE_BLOCK because another slash was read (e.g. //*)
                 break;
+            } else if (ch == '\n') {
+                /* '\n' right after '/' inside comment (line of comment ends with '/'):
+                 * the newline is read in this state, not in STATE_COMMENT_BLOCK_STAR,
+                 * so we must mark it here and reset indentation counters */
+                scanner_context->comment_with_eol = true;
+                whitespaces = 0;
+                in_indent = true;
+                current_state = STATE_COMMENT_BLOCK_STAR;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
@@ -922,13 +942,40 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 string_clear(&scanner_context->buffer); // yes, its second closing symbol, we
                                                         // clearing our buffer from comment
                 scanner_context->comment_depth--;
+                /* We still inside comment block */
                 if (scanner_context->comment_depth > 0) {
                     current_state = STATE_COMMENT_BLOCK_STAR;
+                    /* scanner_context->comment_depth == 0 - we on the end of the comment block
+                     * scanner_context->comment_with_eol == true - we get newline inside comment
+                     * scanner_context->inside_parentheses == 0 - if we inside parentheses: EOL is white sign
+                     * !scanner_context->start_of_line - we send EOL only in case, when comment break the line. For
+                     * example:
+                     *
+                     * we dont send EOL in case:                            But here:
+                     *  def foo() =                                     def foo() =
+                     *  /-* comment                                         var x = 1 + /-* comment
+                     *   EOL in comment *-/                                     EOL on comment*-/ 2
+                     *    var x = 1
+                     *
+                     */
+                } else if (scanner_context->comment_depth == 0 && scanner_context->comment_with_eol == true &&
+                           scanner_context->inside_parentheses == 0 && !scanner_context->start_of_line) {
+                    /* We send EOL - so that a start of line */
+                    scanner_context->start_of_line = true;
+                    scanner_to_token(token, scanner_context, TOKEN_EOL);
+                    return ERR_OK;
                 } else {
                     current_state = STATE_START; // going to start state
                 }
             } else if (ch == '*') {
                 break;
+            } else if (ch == '\n') {
+                /* Newline after '*': comment has more lines
+                 * go back inside comment */
+                whitespaces = 0;
+                in_indent = true;
+                scanner_context->comment_with_eol = true;
+                current_state = STATE_COMMENT_BLOCK_STAR;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
