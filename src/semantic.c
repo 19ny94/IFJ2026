@@ -662,8 +662,8 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
 static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
     current_stmt->data.var_decl.scope_id = current_scope_id;
     /* Create Symtable object */
-    SymbolData symdata = symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const,
-                                                       current_scope_id);
+    SymbolData symdata =
+        symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const, current_scope_id);
 
     /* if insert is unsuccess for some reason */
     if (symtable_insert(symtbl, current_stmt->data.var_decl.name, symdata) == false) {

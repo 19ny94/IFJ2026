@@ -23,7 +23,7 @@ typedef struct SymbolD {
         struct {
             bool is_constant;  // Is it val or var
             DataType datatype; // Whether it's an int, float, string, etc.
-            int scope_id; // ID of the scope where this variable lives
+            int scope_id;      // ID of the scope where this variable lives
         } var;
         struct {
             int param_count;                // How many parameters does it have
