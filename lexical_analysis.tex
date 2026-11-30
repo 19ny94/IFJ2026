@@ -1,0 +1,105 @@
+\begin{frame}{Lexikální analýza}
+  \centering
+  {\footnotesize Deterministický konečný automat, na jehož základě probíhá lexikální analýza:\par}
+  \vspace{2mm}
+    \begin{minipage}{1\textwidth}
+        \input{fsm}
+    \end{minipage}
+\end{frame}
+
+\begin{frame}[fragile]{Lexikální analýza}
+  Scanner má svůj pevný kontext:
+  \begin{itemize}
+    \item Zásobník pro odsazení
+  \end{itemize}
+
+  \vspace{1cm}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.16\textwidth}
+      \centering
+      Zásobník\par\smallskip
+      \begin{tabular}{|c|}
+        \hline
+        \hspace{2mm} 0 \hspace{2mm} \\
+        \hline
+        \hspace{2mm} 2 \hspace{2mm} \\
+        \hline
+        \hspace{2mm} 4 \hspace{2mm} \\
+        \hline
+        \hspace{2mm} 6 \hspace{2mm} \\
+        \hline
+      \end{tabular}
+    \end{column}
+    \hspace{1cm}
+    \begin{column}{0.82\textwidth}
+\begin{lstlisting}[basicstyle=\fontsize{7.2}{9}\selectfont\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+(*\mez{2}*)var body_za_obhajobu = get_body_za_obhajobu()
+(*\mez{2}*)if (body_za_obhajobu > 5) then
+(*\mez{4}*)var splneni_podminky = 1    
+(*\mez{4}*)while (splneni_podminky == 1) do
+(*\mez{6}*)print("Uspech!")
+  else
+    print("Smula")
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Lexikální analýza}
+  Scanner má svůj pevný kontext:
+  \begin{itemize}
+    \item Počítádlo \uv{uvnitř závorek}
+  \end{itemize}
+
+  \vspace{1cm}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \centering
+      Příznak scanneru
+\begin{lstlisting}[style=ifjc, basicstyle=\fontsize{6.8}{9}\selectfont\ttfamily, emph={inside_parentheses}]
+scanner->inside_parentheses == 1
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+    \vspace{-1.5cm}
+\begin{lstlisting}[basicstyle=\fontsize{6.8}{9}\selectfont\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+  var body_za_obhajobu = get_body_za_obhajobu()
+  if (body_za_obhajobu > 5 + 1 (*\kurzor*) - 3 + 5) then
+\end{lstlisting}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Lexikální analýza}
+  Scanner má svůj pevný kontext:
+  \begin{itemize}
+    \item Příznak \uv{LF uvnítř komentaře}
+  \end{itemize}
+
+  \vspace{1.5cm}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \centering
+      Příznak scanneru
+\begin{lstlisting}[style=ifjc, basicstyle=\fontsize{6.8}{9}\selectfont\ttfamily, emph={comment_with_eol}]
+scanner->comment_with_eol = true
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+    \vspace{-1.5cm}
+\begin{lstlisting}[basicstyle=\fontsize{6.8}{9}\selectfont\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety}]
+def IAL_IFJ_jsou_nejlepsi_predmety () = /* tady
+  ten komentar
+  posle TOKEN_EOL a
+  nema vyznam 
+  pro odsazeni*/  var body_za_obhajobu = neco()
+  if (body_za_obhajobu > 5) then
+\end{lstlisting}
+\end{column}
+\end{columns}
+\end{frame}

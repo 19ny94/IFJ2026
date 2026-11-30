@@ -1,0 +1,173 @@
+% V preambuli:
+%   \usepackage{tikz}
+%   \usetikzlibrary{automata,arrows.meta,shapes.geometric}
+ 
+\begin{center}
+% babel (czech) dela nektere znaky (", -, ...) aktivnimi;
+% uvnitr obrazku jim vratime normalni vyznam
+\begingroup
+\catcode`\"=12 \catcode`\-=12 \catcode`\<=12 \catcode`\>=12
+\catcode`\:=12 \catcode`\;=12 \catcode`\!=12 \catcode`\?=12
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1.25cm, y=0.68cm,
+    >=Stealth, shorten >=1pt,
+    every state/.style={ellipse, draw, inner sep=1.5pt, minimum size=7mm,
+                        font=\small\ttfamily, text height=1.6ex, text depth=0.4ex},
+    accepting/.style={double, double distance=1pt},
+    on/.style={font=\small\ttfamily, inner sep=1.5pt, fill=white},
+    lab/.style={font=\small\ttfamily, inner sep=1.5pt},
+    every loop/.style={looseness=7},
+  ]
+  \node[state] (S) at (0.00,0.00) {S};
+  \node[state,accepting] (comma) at (-4.70,2.48) {,};
+  \node[state,accepting] (colon) at (-4.92,1.29) {:};
+  \node[state,accepting] (semi) at (-5.00,0.07) {;};
+  \node[state,accepting] (eq) at (-4.94,-1.16) {=};
+  \node[state,accepting] (eq2) at (-6.71,-1.57) {==};
+  \node[state] (ex) at (-4.73,-2.35) {!};
+  \node[state,accepting] (ex2) at (-6.43,-3.20) {!=};
+  \node[state,accepting] (lt) at (-4.39,-3.47) {<};
+  \node[state,accepting] (lt2) at (-5.97,-4.73) {<=};
+  \node[state,accepting] (gt) at (-3.92,-4.50) {>};
+  \node[state,accepting] (gt2) at (-5.33,-6.12) {>=};
+  \node[state,accepting] (lp) at (-3.34,-5.40) {(};
+  \node[state,accepting] (rp) at (-2.66,-6.14) {)};
+  \node[state,accepting] (plus) at (-1.91,-6.70) {+};
+  \node[state,accepting] (minus) at (-1.10,-7.07) {-};
+  \node[state,accepting] (mul) at (-0.26,-7.24) {*};
+  \node[state,accepting] (EOF) at (0.54,-6.33) {EOF};
+  \node[state,accepting] (sl) at (-0.90,4.64) {/};
+  \node[state] (sl2) at (-3.10,4.64) {//};
+  \node[state,accepting] (EOL) at (-6.10,4.64) {EOL};
+  \node[state] (c) at (-0.90,8.12) {/*};
+  \node[state] (cs) at (2.10,8.12) {/*..*};
+  \node[state] (ce) at (-0.90,11.60) {/*EOL};
+  \node[state] (ces) at (-3.40,11.60) {/*EOL*};
+  \node[state] (at) at (4.60,8.12) {@};
+  \node[state] (atm) at (6.50,8.12) {@m};
+  \node[state] (atma) at (8.40,8.12) {@ma};
+  \node[state] (atmai) at (10.40,8.12) {@mai};
+  \node[state,accepting] (atmain) at (12.50,8.12) {@main};
+  \node[state,accepting] (dot) at (3.60,4.06) {.};
+  \node[state,accepting] (zero) at (3.80,0.87) {0};
+  \node[state,accepting] (int) at (3.60,-1.74) {int\_lit};
+  \node[state] (u2) at (4.35,-3.70) {\_};
+  \node[state,accepting] (frac) at (6.60,4.06) {.0-9};
+  \node[state] (u4) at (5.10,5.94) {\_};
+  \node[state] (ndot) at (6.60,0.87) {0-9.};
+  \node[state] (e) at (8.70,0.00) {0-9e};
+  \node[state] (ep) at (10.10,1.45) {+};
+  \node[state] (em) at (10.10,-1.45) {-};
+  \node[state,accepting] (exp) at (11.70,0.00) {0-9e0-9};
+  \node[state] (u3) at (13.00,-2.90) {\_};
+  \node[state,accepting] (d) at (11.70,5.22) {0-9e0-9d};
+  \node[state] (f) at (11.70,6.82) {0-9e0-9f};
+  \node[state] (errz) at (2.75,2.45) {0f};
+  \node[state] (erri) at (6.20,-3.50) {0-9f};
+  \node[state] (u1) at (1.60,-4.06) {\_};
+  \node[state,accepting] (id) at (2.00,-7.83) {id};
+  \node[state] (q) at (4.80,-5.66) {"};
+  \node[state] (qbs) at (7.40,-5.51) {"\textbackslash{}};
+  \node[state] (qs) at (7.40,-8.12) {"A-Z};
+  \node[state,accepting] (qsq) at (9.80,-8.12) {"A-Z"};
+  \node[state,accepting] (qq) at (4.80,-9.42) {""};
+  \node[state] (q3) at (4.80,-11.74) {"""};
+  \node[state] (q3e) at (7.30,-11.74) {"""E"};
+  \node[state] (q3ee) at (9.90,-11.74) {"""E""};
+  \node[state,accepting] (q3eee) at (12.60,-11.74) {"""E"""};
+  \draw[->] (S) -- node[on,pos=0.74] {,} (comma);
+  \draw[->] (S) -- node[on,pos=0.74] {:} (colon);
+  \draw[->] (S) -- node[on,pos=0.74] {;} (semi);
+  \draw[->] (S) -- node[on,pos=0.74] {=} (eq);
+  \draw[->] (eq) -- node[on] {=} (eq2);
+  \draw[->] (S) -- node[on,pos=0.74] {!} (ex);
+  \draw[->] (ex) -- node[on] {=} (ex2);
+  \draw[->] (S) -- node[on,pos=0.74] {<} (lt);
+  \draw[->] (lt) -- node[on] {=} (lt2);
+  \draw[->] (S) -- node[on,pos=0.74] {>} (gt);
+  \draw[->] (gt) -- node[on] {=} (gt2);
+  \draw[->] (S) -- node[on,pos=0.74] {(} (lp);
+  \draw[->] (S) -- node[on,pos=0.74] {)} (rp);
+  \draw[->] (S) -- node[on,pos=0.74] {+} (plus);
+  \draw[->] (S) -- node[on,pos=0.74] {-} (minus);
+  \draw[->] (S) -- node[on,pos=0.74] {*} (mul);
+  \draw[->] (S) -- node[on,pos=0.75] {EOF} (EOF);
+  \draw[->] (S) -- node[on,pos=0.55] {/} (sl);
+  \draw[->] (S) -- node[on,pos=0.62] {EOL} (EOL);
+  \draw[->] (sl) -- node[on] {/} (sl2);
+  \draw[->] (sl2) edge[loop above] node[lab,above] {E-EOL} (sl2);
+  \draw[->] (sl2) -- node[on] {EOL,EOF} (EOL);
+  \draw[->] (sl) -- node[on] {*} (c);
+  \draw[->] (c) edge[loop left] node[lab,left] {E-\{*,EOL\}} (c);
+  \draw[->] (c) to[bend left=18] node[lab,above] {*} (cs);
+  \draw[->] (cs) to[bend left=18] node[lab,below] {E-\{*,/,EOL\}} (c);
+  \draw[->] (cs) edge[loop right] node[lab,right] {*} (cs);
+  \draw[->] (cs) -- node[on,pos=0.4] {/} (S);
+  \draw[->] (c) -- node[on] {EOL} (ce);
+  \draw[->] (cs) |- node[on,pos=0.3] {EOL} (ce);
+  \draw[->] (ce) edge[loop above] node[lab,above] {E-*} (ce);
+  \draw[->] (ce) to[bend right=18] node[lab,above] {*} (ces);
+  \draw[->] (ces) to[bend right=18] node[lab,below] {E-\{*,/\}} (ce);
+  \draw[->] (ces) edge[loop above] node[lab,above] {*} (ces);
+  \draw[->] (ces) -| node[on,pos=0.75] {/} (EOL);
+ 
+  \draw[->] (S) -- node[on,pos=0.55] {@} (at);
+  \draw[->] (at) -- node[lab,above] {m} (atm);
+  \draw[->] (atm) -- node[lab,above] {a} (atma);
+  \draw[->] (atma) -- node[lab,above] {i} (atmai);
+  \draw[->] (atmai) -- node[lab,above] {n} (atmain);
+  \draw[->] (S) -- node[on,pos=0.45] {.} (dot);
+  \draw[->] (S) -- node[on,pos=0.6] {0} (zero);
+  \draw[->] (S) -- node[on,pos=0.6] {1-9} (int);
+  \draw[->] (int) edge[loop, out=95, in=130, looseness=6] node[lab, above] {0-9} (int);
+  \draw[->] (int) to[bend left=15] node[lab,right] {\_} (u2);
+  \draw[->] (u2) to[bend left=15] node[lab,left] {0-9} (int);
+  \draw[->] (zero) -- node[on] {.} (ndot);
+  \draw[->] (int.north east) -- node[on,pos=0.55] {.} (ndot.south west);
+  \draw[->] (zero.north) |- node[on,pos=0.7] {e,E} (7.9,2.05) |- (e.west);
+  \draw[->] (int.east) -| node[on,pos=0.3] {e,E} (e.south);
+  \draw[->] (dot) -- node[on] {0-9} (frac);
+  \draw[->] (ndot) -- node[on,pos=0.7] {0-9} (frac);
+  \draw[->] (frac) edge[loop,out=190,in=235,looseness=8] node[lab,left] {0-9} (frac);
+  \draw[->] (frac) to[bend right=15] node[lab,above right] {\_} (u4);
+  \draw[->] (u4) to[bend right=15] node[lab,below left] {0-9} (frac);
+  \draw[->] (frac.-15) -| node[on,pos=0.3] {e,E} (e.north);
+  \draw[->] (frac.20) -- ++(0.5,0) |- node[on,pos=0.75] {d,D} (d.west);
+  \draw[->] (frac.55) |- node[on,pos=0.8] {f,F,L} (f.west);
+  \draw[->] (e) -- node[on] {+} (ep);
+  \draw[->] (e) -- node[on] {-} (em);
+  \draw[->] (e) -- node[on] {0-9} (exp);
+  \draw[->] (ep) -- node[on] {0-9} (exp);
+  \draw[->] (em) -- node[on] {0-9} (exp);
+  \draw[->] (exp.35) to[out=40,in=80,looseness=8] node[lab,above right] {0-9} (exp.70);
+  \draw[->] (exp.-30) to[bend left=15] node[lab,above right] {\_} (u3);
+  \draw[->] (u3) to[bend left=15] node[lab,below left] {0-9} (exp.-60);
+  \draw[->] (exp) -- node[on] {d,D} (d);
+  \draw[->] (exp.east) -- (13.4,0) |- node[on,pos=0.25] {f,F,L} (f.east);
+  \draw[->] (zero.north west) -- node[on] {f,F,L} (errz);
+  \draw[->] (int.south east) -- node[on] {f,F,L} (erri);
+  \draw[->] (S) -- node[on,pos=0.6] {\_} (u1);
+  \draw[->] (u1) edge[loop right] node[lab,right] {\_} (u1);
+  \draw[->] (S) -- node[on,pos=0.42,align=center] {A-Z,\\a-z} (id);
+  \draw[->] (u1) -- node[lab,right,pos=0.5] {A-Z,a-z,0-9} (id);
+  \draw[->] (id) edge[loop below] node[lab,below] {A-Z,a-z,0-9,\_} (id);
+  \draw[->] (S) -- node[on,pos=0.55] {"} (q);
+  \draw[->] (q) -- node[on] {\textbackslash} (qbs);
+  \draw[->] (q) -- node[on,sloped] {E-\{",\textbackslash,EOL\}} (qs);
+  \draw[->] (qs) to[bend left=18] node[lab,left] {\textbackslash} (qbs);
+  \draw[->] (qbs) to[bend left=18] node[lab,right] {",n,r,t,\textbackslash} (qs);
+  \draw[->] (qs) edge[loop below] node[lab,below] {E-\{",\textbackslash,EOL\}} (qs);
+  \draw[->] (qs) -- node[on] {"} (qsq);
+  \draw[->] (q) -- node[on] {"} (qq);
+  \draw[->] (qq) -- node[on] {"} (q3);
+  \draw[->] (q3) edge[loop left] node[lab,left] {E-"} (q3);
+  \draw[->] (q3) -- node[on] {"} (q3e);
+  \draw[->] (q3e) to[bend right=35] node[lab,above] {E-"} (q3);
+  \draw[->] (q3e) -- node[on] {"} (q3ee);
+  \draw[->] (q3ee) to[bend left=40] node[lab,below] {E-"} (q3);
+  \draw[->] (q3ee) -- node[on] {"} (q3eee);
+\end{tikzpicture}%
+}
+\endgroup
+\end{center}

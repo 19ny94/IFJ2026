@@ -1,5 +1,17 @@
 \documentclass[]{fitthesispresn}
 
+%For fsm
+\usepackage{tikz}
+\usetikzlibrary{automata,arrows.meta,shapes.geometric}
+
+%For space in code
+\newcommand{\mez}[1]{\textcolor{red}{\foreach \i in {1,...,#1}{\textvisiblespace}}}
+
+%Cursor
+\newcommand{\kurzor}{\makebox[0pt]{\textcolor{red}{\rule[-0.3ex]{0.8pt}{2.1ex}}}}
+
+\usetikzlibrary{arrows.meta}
+\tikzset{sip/.style={->, >=Stealth, thick}}
 
 \usepackage{listings}
 \lstdefinelanguage{IFJ26}{
@@ -32,7 +44,7 @@
   keywordstyle=\color{blue!75!black},
   morekeywords=[2]{ErrorCode,Symtable,ASTNode,data_t,AVLnode},
   keywordstyle=[2]\color{teal!80!black},
-  morekeywords=[3]{NULL,ERR_UNDEFINED,ERR_TYPE,ERR_OK,Function_T,UNKNOWN_t},
+  morekeywords=[3]{NULL,ERR_UNDEFINED,ERR_TYPE,ERR_OK,Function_T,UNKNOWN_t, true,false},
   keywordstyle=[3]\color{violet!85!black},
   emph={identifier_expr_treatment,Symtable_Search,error_report,symtable_is_function,symtable_return_var_type},
   emphstyle=\color{orange!75!black},
