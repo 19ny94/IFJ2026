@@ -1,0 +1,87 @@
+\begin{frame}[fragile]
+  \frametitle{Abstraktní syntaktický strom}
+  
+\begin{lstlisting}[emph={IAL_je_nejlepsi_predmet,IFJ_je_nejlepsi_predmet}]
+def IAL_je_nejlepsi_predmet(body_za_pulsemku : Int) : Int =
+  val body_za_obhajobu = 10
+  body_za_pulsemku + body_za_obhajobu
+
+def IFJ_je_nejlepsi_predmet(body_za_implementace : Double) : Int =
+  val body_za_obhajobu = 10
+  body_za_pulsemku + body_za_obhajobu
+\end{lstlisting}
+
+  \begin{figure}
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        grow'=east,
+        level 1/.style={level distance=17mm, sibling distance=34mm},
+        level 2/.style={level distance=22mm, sibling distance=16mm},
+        level 3/.style={level distance=19mm},
+        level 4/.style={level distance=22mm, sibling distance=14mm},
+        level 5/.style={level distance=21mm, sibling distance=7mm},
+        level 6/.style={level distance=22mm},
+        every node/.style={draw, rounded corners, inner sep=2.5pt, anchor=west, font=\small\ttfamily},
+        edge from parent/.style={draw, thin}
+      ]
+      \node {PROGRAM}
+        child { node {FUNCTION\_1}
+          child { node {PARAM\_1}
+            child { node {Identifier}
+              child { node {body\_za\_pulsemku} }
+            }
+          }
+          child { node {FUN\_BODY}
+            child { node {BLOCK}
+              child { node {VAL\_DECL}
+                child { node {Identifier}
+                  child { node {body\_za\_obhajobu} }
+                }
+                child { node {literal}
+                  child { node {10} }
+                }
+              }
+              child { node {BINARY\_OP}
+                child { node {Identifier}
+                  child { node {body\_za\_pulsemku} }
+                }
+                child { node {Identifier}
+                  child { node {body\_za\_obhajobu} }
+                }
+              }
+            }
+          }
+        }
+        child { node {FUNCTION\_2}
+          child { node {PARAM\_1}
+            child { node {Identifier}
+              child { node {body\_za\_implementace} }
+            }
+          }
+          child { node {FUN\_BODY}
+            child { node {BLOCK}
+              child { node {VAL\_DECL}
+                child { node {Identifier}
+                  child { node {body\_za\_obhajobu} }
+                }
+                child { node {literal}
+                  child { node {10} }
+                }
+              }
+              child { node {BINARY\_OP}
+                child { node {Identifier}
+                  child { node {body\_za\_pulsemku} }
+                }
+                child { node {Identifier}
+                  child { node {body\_za\_obhajobu} }
+                }
+              }
+            }
+          }
+        };
+    \end{tikzpicture}}
+    \caption{AST uvedené kostry programu}
+    \label{fig:ast}
+  \end{figure}
+\end{frame}

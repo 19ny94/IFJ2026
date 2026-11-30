@@ -1,0 +1,441 @@
+% First set for terminals
+\begin{frame}[t]
+  \frametitle{Množina First}
+ 
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \tiny\ttfamily
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{1pt}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcl@{}}
+        PROGRAM & $\rightarrow$ & PROLOGUE FUNCS \textcolor{red}{EOF} \\
+        PROLOGUE & $\rightarrow$ & \textcolor{red}{import id . * EOL} \\
+        FUNCS & $\rightarrow$ & FUNDEF FUNCS $\mid$ $\varepsilon$ \\
+        FUNDEF & $\rightarrow$ & MAIN \textcolor{red}{def id} ( PARAM ) \\
+        & & \quad OPT\_TYPE = FUNBODY \\
+        MAIN & $\rightarrow$ & \textcolor{red}{@main} OPT\_EOL $\mid$ $\varepsilon$ \\
+        OPT\_EOL & $\rightarrow$ & \textcolor{red}{EOL} $\mid$ $\varepsilon$ \\
+        PARAM & $\rightarrow$ & \textcolor{red}{id :} TYPE PARAM\_CONTINUE \\
+        & & $\mid$ $\varepsilon$ \\
+        PARAM\_CONTINUE & $\rightarrow$ & , PARAM\_MORE $\mid$ $\varepsilon$ \\
+        PARAM\_MORE & $\rightarrow$ & \textcolor{red}{id :} TYPE PARAM\_CONTINUE \\
+        & & $\mid$ $\varepsilon$ \\
+        TYPE & $\rightarrow$ & \textcolor{red}{Unit} $\mid$ \textcolor{red}{Int} $\mid$ \textcolor{red}{Double} $\mid$ \textcolor{red}{String} \\
+        OPT\_TYPE & $\rightarrow$ & \textcolor{red}{:} TYPE $\mid$ $\varepsilon$ \\
+        FUNBODY & $\rightarrow$ & VALUE EOL $\mid$ BLOCK \\
+        VALUE & $\rightarrow$ & expression $\mid$ FUNCALL \\
+        FUNCALL & $\rightarrow$ & \textcolor{red}{id} ( ARG ) \\
+        ARG & $\rightarrow$ & TERM ARG\_CONTINUE $\mid$ $\varepsilon$ \\
+        ARG\_CONTINUE & $\rightarrow$ & \textcolor{red}{,} ARG\_MORE $\mid$ $\varepsilon$ \\
+        ARG\_MORE & $\rightarrow$ & TERM ARG\_CONTINUE $\mid$ $\varepsilon$ \\
+        TERM & $\rightarrow$ & \textcolor{red}{id} $\mid$ \textcolor{red}{int\_literal} $\mid$ \textcolor{red}{string\_literal} \\
+        & & $\mid$ \textcolor{red}{double\_literal}
+      \end{tabular}}
+    \end{column}
+ 
+    \begin{column}{0.50\textwidth}
+      \tiny\ttfamily
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{1pt}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcl@{}}
+        BLOCK & $\rightarrow$ & \textcolor{red}{EOL} \textcolor{red}{INDENT} COMMAND \textcolor{red}{DEDENT} \\
+        COMMAND & $\rightarrow$ & COMMAND\_LIST COMMAND\_MORE \\
+        COMMAND\_LIST & $\rightarrow$ & IF $\mid$ WHILE \\
+        & & $\mid$ OTHER OTHER\_MORE \\
+        COMMAND\_MORE & $\rightarrow$ & COMMAND $\mid$ $\varepsilon$ \\
+        OTHER & $\rightarrow$ & NON\_MOD\_VAR $\mid$ MOD\_VAR $\mid$ ASSIGN \\
+        & & $\mid$ RETURN $\mid$ FUNCALL \\
+        & & $\mid$ expression \\
+        OTHER\_MORE & $\rightarrow$ & \textcolor{red}{;} OTHER OTHER\_MORE $\mid$ \textcolor{red}{EOL} \\
+        IF & $\rightarrow$ & \textcolor{red}{if} expression \textcolor{red}{then} BLOCK \\
+        & & \quad \textcolor{red}{else} BLOCK \\
+        NON\_MOD\_VAR & $\rightarrow$ & \textcolor{red}{val id} OPT\_TYPE = VALUE \\
+        MOD\_VAR & $\rightarrow$ & \textcolor{red}{var id} OPT\_TYPE = VALUE \\
+        WHILE & $\rightarrow$ & \textcolor{red}{while} expression \textcolor{red}{do} BLOCK \\
+        ASSIGN & $\rightarrow$ & \textcolor{red}{id} = VALUE \\
+        RETURN & $\rightarrow$ & \textcolor{red}{return} RET\_VAL \\
+        RET\_VAL & $\rightarrow$ & VALUE $\mid$ $\varepsilon$
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+ 
+  \vfill
+ 
+  \begin{center}
+    \tiny\ttfamily
+    \renewcommand{\arraystretch}{1.05}
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}lll@{}}
+      First(\textcolor{red}{import}) = \{\textcolor{red}{import}\} & First(\textcolor{red}{Double}) = \{\textcolor{red}{Double}\} & First(\textcolor{red}{var}) = \{\textcolor{red}{var}\} \\
+      First(\textcolor{red}{id}) = \{\textcolor{red}{id}\} & First(\textcolor{red}{String}) = \{\textcolor{red}{String}\} & First(\textcolor{red}{return}) = \{\textcolor{red}{return}\} \\
+      First(\textcolor{red}{.}) = \{\textcolor{red}{.}\} & First(\textcolor{red}{,}) = \{\textcolor{red}{,}\} & First(\textcolor{red}{while}) = \{\textcolor{red}{while}\} \\
+      First(\textcolor{red}{*}) = \{\textcolor{red}{*}\} & First(\textcolor{red}{;}) = \{\textcolor{red}{;}\} & First(\textcolor{red}{do}) = \{\textcolor{red}{do}\} \\
+      First(\textcolor{red}{def}) = \{\textcolor{red}{def}\} & First(\textcolor{red}{if}) = \{\textcolor{red}{if}\} & First(\textcolor{red}{int\_literal}) = \{\textcolor{red}{int\_literal}\} \\
+      First(\textcolor{red}{:}) = \{\textcolor{red}{:}\} & First(\textcolor{red}{then}) = \{\textcolor{red}{then}\} & First(\textcolor{red}{string\_literal}) = \{\textcolor{red}{string\_literal}\} \\
+      First(\textcolor{red}{Unit}) = \{\textcolor{red}{Unit}\} & First(\textcolor{red}{else}) = \{\textcolor{red}{else}\} & First(\textcolor{red}{double\_literal}) = \{\textcolor{red}{double\_literal}\} \\
+      First(\textcolor{red}{Int}) = \{\textcolor{red}{Int}\} & First(\textcolor{red}{val}) = \{\textcolor{red}{val}\} &  \\
+    \end{tabular}
+  \end{center}
+\end{frame}
+ 
+\begin{frame}[t]
+  \frametitle{Množina Empty}
+ 
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \tiny\ttfamily
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{1pt}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcl@{}}
+        PROGRAM & $\rightarrow$ & PROLOGUE FUNCS EOF \\
+        PROLOGUE & $\rightarrow$ & import id . * EOL \\
+        \textcolor{blue}{FUNCS} & $\rightarrow$ & FUNDEF FUNCS $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        FUNDEF & $\rightarrow$ & MAIN def id ( PARAM ) \\
+        & & \quad OPT\_TYPE = FUNBODY \\
+        \textcolor{blue}{MAIN} & $\rightarrow$ & @main OPT\_EOL $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{OPT\_EOL} & $\rightarrow$ & EOL $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{PARAM} & $\rightarrow$ & id : TYPE PARAM\_CONTINUE \\
+        & & $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{PARAM\_CONTINUE} & $\rightarrow$ & , PARAM\_MORE $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{PARAM\_MORE} & $\rightarrow$ & id : TYPE PARAM\_CONTINUE \\
+        & & $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        TYPE & $\rightarrow$ & Unit $\mid$ Int $\mid$ Double $\mid$ String \\
+        \textcolor{blue}{OPT\_TYPE} & $\rightarrow$ & : TYPE $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        FUNBODY & $\rightarrow$ & VALUE EOL $\mid$ BLOCK \\
+        VALUE & $\rightarrow$ & expression $\mid$ FUNCALL \\
+        FUNCALL & $\rightarrow$ & id ( ARG ) \\
+        \textcolor{blue}{ARG} & $\rightarrow$ & TERM ARG\_CONTINUE $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{ARG\_CONTINUE} & $\rightarrow$ & , ARG\_MORE $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        \textcolor{blue}{ARG\_MORE} & $\rightarrow$ & TERM ARG\_CONTINUE $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        TERM & $\rightarrow$ & id $\mid$ int\_literal $\mid$ string\_literal \\
+        & & $\mid$ double\_literal
+      \end{tabular}}
+    \end{column}
+ 
+    \begin{column}{0.50\textwidth}
+      \tiny\ttfamily
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{1pt}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcl@{}}
+        BLOCK & $\rightarrow$ & EOL INDENT COMMAND DEDENT \\
+        COMMAND & $\rightarrow$ & COMMAND\_LIST COMMAND\_MORE \\
+        COMMAND\_LIST & $\rightarrow$ & IF $\mid$ WHILE \\
+        & & $\mid$ OTHER OTHER\_MORE \\
+        \textcolor{blue}{COMMAND\_MORE} & $\rightarrow$ & COMMAND $\mid$ \textcolor{blue}{$\varepsilon$} \\
+        OTHER & $\rightarrow$ & NON\_MOD\_VAR $\mid$ MOD\_VAR $\mid$ ASSIGN \\
+        & & $\mid$ RETURN $\mid$ FUNCALL \\
+        & & $\mid$ expression \\
+        OTHER\_MORE & $\rightarrow$ & ; OTHER OTHER\_MORE $\mid$ EOL \\
+        IF & $\rightarrow$ & if expression then BLOCK \\
+        & & \quad else BLOCK \\
+        NON\_MOD\_VAR & $\rightarrow$ & val id OPT\_TYPE = VALUE \\
+        MOD\_VAR & $\rightarrow$ & var id OPT\_TYPE = VALUE \\
+        WHILE & $\rightarrow$ & while expression do BLOCK \\
+        ASSIGN & $\rightarrow$ & id = VALUE \\
+        RETURN & $\rightarrow$ & return RET\_VAL \\
+        \textcolor{blue}{RET\_VAL} & $\rightarrow$ & VALUE $\mid$ \textcolor{blue}{$\varepsilon$}
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+ 
+  \vfill
+ 
+  \begin{center}
+    \tiny\ttfamily
+    \renewcommand{\arraystretch}{1.05}
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llll@{}}
+      Empty(\textcolor{blue}{FUNCS}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(\textcolor{blue}{ARG\_CONTINUE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(FUNBODY) = $\emptyset$ & Empty(OTHER\_MORE) = $\emptyset$ \\
+      Empty(\textcolor{blue}{MAIN}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(\textcolor{blue}{ARG\_MORE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(VALUE) = $\emptyset$ & Empty(IF) = $\emptyset$ \\
+      Empty(\textcolor{blue}{OPT\_EOL}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(\textcolor{blue}{COMMAND\_MORE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(FUNCALL) = $\emptyset$ & Empty(NON\_MOD\_VAR) = $\emptyset$ \\
+      Empty(\textcolor{blue}{PARAM}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(\textcolor{blue}{RET\_VAL}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(TERM) = $\emptyset$ & Empty(MOD\_VAR) = $\emptyset$ \\
+      Empty(\textcolor{blue}{PARAM\_CONTINUE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(PROGRAM) = $\emptyset$ & Empty(BLOCK) = $\emptyset$ & Empty(WHILE) = $\emptyset$ \\
+      Empty(\textcolor{blue}{PARAM\_MORE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(PROLOGUE) = $\emptyset$ & Empty(COMMAND) = $\emptyset$ & Empty(ASSIGN) = $\emptyset$ \\
+      Empty(\textcolor{blue}{OPT\_TYPE}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(FUNDEF) = $\emptyset$ & Empty(COMMAND\_LIST) = $\emptyset$ & Empty(RETURN) = $\emptyset$ \\
+      Empty(\textcolor{blue}{ARG}) = \{\textcolor{blue}{$\varepsilon$}\} & Empty(TYPE) = $\emptyset$ & Empty(OTHER) = $\emptyset$ &  \\
+    \end{tabular}}
+  \end{center}
+\end{frame}
+
+% Empty set
+\begin{frame}[t]
+  \frametitle{Množina First}
+ 
+  \vspace{0.3em}
+  \centering
+  \scriptsize\ttfamily
+  \renewcommand{\arraystretch}{1.05}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{}}
+      \begin{tabular}[t]{@{}l@{}}
+        First(\textcolor{blue}{PROGRAM}) = First(\textcolor{blue}{PROLOGUE}) \\
+        First(\textcolor{blue}{PROLOGUE}) = First(\textcolor{red}{import}) \\
+        First(\textcolor{blue}{FUNCS}) = First(\textcolor{blue}{FUNDEF}) \\
+        First(\textcolor{blue}{FUNDEF}) = First(\textcolor{blue}{MAIN}) $\cup$ First(\textcolor{red}{def}) \\
+        First(\textcolor{blue}{MAIN}) = First(\textcolor{red}{@main}) \\
+        First(\textcolor{blue}{OPT\_EOL}) = First(\textcolor{red}{EOL}) \\
+        First(\textcolor{blue}{PARAM}) = First(\textcolor{red}{id}) \\
+        First(\textcolor{blue}{PARAM\_CONTINUE}) = First(\textcolor{red}{,}) \\
+        First(\textcolor{blue}{PARAM\_MORE}) = First(\textcolor{red}{id}) \\
+        First(\textcolor{blue}{TYPE}) = First(\textcolor{red}{Unit}) $\cup$ First(\textcolor{red}{Int}) \\
+        \phantom{First(TYPE) = }$\cup$ First(\textcolor{red}{Double}) \\
+        \phantom{First(TYPE) = }$\cup$ First(\textcolor{red}{String}) \\
+        First(\textcolor{blue}{OPT\_TYPE}) = First(\textcolor{red}{:}) \\
+        First(\textcolor{blue}{FUNBODY}) = First(\textcolor{blue}{VALUE}) $\cup$ First(\textcolor{blue}{BLOCK}) \\
+        First(\textcolor{blue}{VALUE}) = First(\textcolor{blue}{expression}) \\
+        \phantom{First(VALUE) = }$\cup$ First(\textcolor{blue}{FUNCALL}) \\
+        First(\textcolor{blue}{FUNCALL}) = First(\textcolor{red}{id}) \\
+        First(\textcolor{blue}{ARG}) = First(\textcolor{blue}{TERM}) \\
+        First(\textcolor{blue}{ARG\_CONTINUE}) = First(\textcolor{red}{,}) \\
+        First(\textcolor{blue}{ARG\_MORE}) = First(\textcolor{blue}{TERM}) \\
+      \end{tabular}
+      &
+      \begin{tabular}[t]{@{}l@{}}
+        First(\textcolor{blue}{TERM}) = First(\textcolor{red}{id}) \\
+        \phantom{First(TERM) = }$\cup$ First(\textcolor{red}{int\_literal}) \\
+        \phantom{First(TERM) = }$\cup$ First(\textcolor{red}{string\_literal}) \\
+        \phantom{First(TERM) = }$\cup$ First(\textcolor{red}{double\_literal}) \\
+        First(\textcolor{blue}{BLOCK}) = First(\textcolor{red}{EOL}) \\
+        First(\textcolor{blue}{COMMAND}) = First(\textcolor{blue}{COMMAND\_LIST}) \\
+        First(\textcolor{blue}{COMMAND\_LIST}) = First(\textcolor{blue}{IF}) $\cup$ First(\textcolor{blue}{WHILE}) \\
+        \phantom{First(COMMAND\_LIST) = }$\cup$ First(\textcolor{blue}{OTHER}) \\
+        First(\textcolor{blue}{COMMAND\_MORE}) = First(\textcolor{blue}{COMMAND}) \\
+        First(\textcolor{blue}{OTHER}) = First(\textcolor{blue}{NON\_MOD\_VAR}) \\
+        \phantom{First(OTHER) = }$\cup$ First(\textcolor{blue}{MOD\_VAR}) \\
+        \phantom{First(OTHER) = }$\cup$ First(\textcolor{blue}{ASSIGN}) \\
+        \phantom{First(OTHER) = }$\cup$ First(\textcolor{blue}{RETURN}) \\
+        \phantom{First(OTHER) = }$\cup$ First(\textcolor{blue}{FUNCALL}) \\
+        \phantom{First(OTHER) = }$\cup$ First(\textcolor{blue}{expression}) \\
+        First(\textcolor{blue}{OTHER\_MORE}) = First(\textcolor{red}{;}) $\cup$ First(\textcolor{red}{EOL}) \\
+        First(\textcolor{blue}{IF}) = First(\textcolor{red}{if}) \\
+        First(\textcolor{blue}{NON\_MOD\_VAR}) = First(\textcolor{red}{val}) \\
+        First(\textcolor{blue}{MOD\_VAR}) = First(\textcolor{red}{var}) \\
+        First(\textcolor{blue}{WHILE}) = First(\textcolor{red}{while}) \\
+        First(\textcolor{blue}{ASSIGN}) = First(\textcolor{red}{id}) \\
+        First(\textcolor{blue}{RETURN}) = First(\textcolor{red}{return}) \\
+        First(\textcolor{blue}{RET\_VAL}) = First(\textcolor{blue}{VALUE}) \\
+      \end{tabular}
+    \end{tabular}}
+\end{frame}
+
+% First set 
+\begin{frame}[t]
+  \frametitle{Množina First}
+ 
+  \vspace{0.3em}
+  \centering
+  \scriptsize\ttfamily
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcl@{\hspace{2em}}lcl@{}}
+      First(\textcolor{blue}{PROGRAM}) & = & \{\textcolor{red}{import}\} &
+      First(\textcolor{blue}{TERM}) & = & \{\textcolor{red}{id, int\_literal, string\_literal,} \\
+      First(\textcolor{blue}{PROLOGUE}) & = & \{\textcolor{red}{import}\} &
+       &  & \phantom{\{}\textcolor{red}{double\_literal}\} \\
+      First(\textcolor{blue}{FUNCS}) & = & \{\textcolor{red}{def}, \textcolor{red}{@main}\} &
+      First(\textcolor{blue}{BLOCK}) & = & \{\textcolor{red}{EOL}\} \\
+      First(\textcolor{blue}{FUNDEF}) & = & \{\textcolor{red}{def}, \textcolor{red}{@main}\} &
+      First(\textcolor{blue}{COMMAND}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}\} \\
+      First(\textcolor{blue}{MAIN}) & = & \{\textcolor{red}{@main}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      First(\textcolor{blue}{OPT\_EOL}) & = & \{\textcolor{red}{EOL}\} &
+      First(\textcolor{blue}{COMMAND\_LIST}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}\} \\
+      First(\textcolor{blue}{PARAM}) & = & \{\textcolor{red}{id}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      First(\textcolor{blue}{PARAM\_CONTINUE}) & = & \{\textcolor{red}{,}\} &
+      First(\textcolor{blue}{COMMAND\_MORE}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}\} \\
+      First(\textcolor{blue}{PARAM\_MORE}) & = & \{\textcolor{red}{id}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      First(\textcolor{blue}{TYPE}) & = & \{\textcolor{red}{Unit}, \textcolor{red}{Int}, \textcolor{red}{Double}, \textcolor{red}{String}\} &
+      First(\textcolor{blue}{OTHER}) & = & \{\textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}\} \\
+      First(\textcolor{blue}{OPT\_TYPE}) & = & \{\textcolor{red}{:}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      First(\textcolor{blue}{FUNBODY}) & = & \{\textcolor{red}{id}, \textcolor{red}{EOL}\} $\cup$ First(\textcolor{blue}{expression}) &
+      First(\textcolor{blue}{OTHER\_MORE}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+      First(\textcolor{blue}{VALUE}) & = & \{\textcolor{red}{id}\} $\cup$ First(\textcolor{blue}{expression}) &
+      First(\textcolor{blue}{IF}) & = & \{\textcolor{red}{if}\} \\
+      First(\textcolor{blue}{FUNCALL}) & = & \{\textcolor{red}{id}\} &
+      First(\textcolor{blue}{NON\_MOD\_VAR}) & = & \{\textcolor{red}{val}\} \\
+      First(\textcolor{blue}{ARG}) & = & \{\textcolor{red}{id, int\_literal, string\_literal,} &
+      First(\textcolor{blue}{MOD\_VAR}) & = & \{\textcolor{red}{var}\} \\
+       &  & \phantom{\{}\textcolor{red}{double\_literal}\} &
+      First(\textcolor{blue}{WHILE}) & = & \{\textcolor{red}{while}\} \\
+      First(\textcolor{blue}{ARG\_CONTINUE}) & = & \{\textcolor{red}{,}\} &
+      First(\textcolor{blue}{ASSIGN}) & = & \{\textcolor{red}{id}\} \\
+      First(\textcolor{blue}{ARG\_MORE}) & = & \{\textcolor{red}{id, int\_literal, string\_literal,} &
+      First(\textcolor{blue}{RETURN}) & = & \{\textcolor{red}{return}\} \\
+       &  & \phantom{\{}\textcolor{red}{double\_literal}\} &
+      First(\textcolor{blue}{RET\_VAL}) & = & \{\textcolor{red}{id}\} $\cup$ First(\textcolor{blue}{expression}) \\
+    \end{tabular}}
+\end{frame}
+ 
+\begin{frame}[t]
+  \frametitle{Množina Follow}
+ 
+  \vspace{0.3em}
+  \centering
+  \scriptsize\ttfamily
+  \renewcommand{\arraystretch}{1.05}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{}}
+      \begin{tabular}[t]{@{}l@{}}
+        Follow(\textcolor{blue}{PROGRAM}) = \{\textcolor{red}{\$}\} \\
+        Follow(\textcolor{blue}{PROLOGUE}) = First(\textcolor{blue}{FUNCS}) $\cup$ First(\textcolor{red}{EOF}) \\
+        Follow(\textcolor{blue}{FUNCS}) = First(\textcolor{red}{EOF}) $\cup$ Follow(\textcolor{blue}{FUNCS}) \\
+        Follow(\textcolor{blue}{FUNDEF}) = First(\textcolor{blue}{FUNCS}) \\
+        \phantom{Follow(FUNDEF) = }$\cup$ Follow(\textcolor{blue}{FUNCS}) \\
+        Follow(\textcolor{blue}{MAIN}) = First(\textcolor{red}{def}) \\
+        Follow(\textcolor{blue}{OPT\_EOL}) = Follow(\textcolor{blue}{MAIN}) \\
+        Follow(\textcolor{blue}{PARAM}) = First(\textcolor{red}{)}) \\
+        Follow(\textcolor{blue}{PARAM\_CONTINUE}) = Follow(\textcolor{blue}{PARAM}) \\
+        \phantom{Follow(PARAM\_CONTINUE) = }$\cup$ Follow(\textcolor{blue}{PARAM\_MORE}) \\
+        Follow(\textcolor{blue}{PARAM\_MORE}) = Follow(\textcolor{blue}{PARAM\_CONTINUE}) \\
+        Follow(\textcolor{blue}{TYPE}) = First(\textcolor{blue}{PARAM\_CONTINUE}) \\
+        \phantom{Follow(TYPE) = }$\cup$ Follow(\textcolor{blue}{PARAM}) \\
+        \phantom{Follow(TYPE) = }$\cup$ Follow(\textcolor{blue}{PARAM\_MORE}) \\
+        \phantom{Follow(TYPE) = }$\cup$ Follow(\textcolor{blue}{OPT\_TYPE}) \\
+        Follow(\textcolor{blue}{OPT\_TYPE}) = First(\textcolor{red}{=}) \\
+        Follow(\textcolor{blue}{FUNBODY}) = Follow(\textcolor{blue}{FUNDEF}) \\
+        Follow(\textcolor{blue}{VALUE}) = First(\textcolor{red}{EOL}) \\
+        \phantom{Follow(VALUE) = }$\cup$ Follow(\textcolor{blue}{NON\_MOD\_VAR}) \\
+        \phantom{Follow(VALUE) = }$\cup$ Follow(\textcolor{blue}{MOD\_VAR}) \\
+        \phantom{Follow(VALUE) = }$\cup$ Follow(\textcolor{blue}{ASSIGN}) \\
+        \phantom{Follow(VALUE) = }$\cup$ Follow(\textcolor{blue}{RET\_VAL}) \\
+        Follow(\textcolor{blue}{FUNCALL}) = Follow(\textcolor{blue}{VALUE}) \\
+        \phantom{Follow(FUNCALL) = }$\cup$ Follow(\textcolor{blue}{OTHER}) \\
+        Follow(\textcolor{blue}{ARG}) = First(\textcolor{red}{)}) \\
+        Follow(\textcolor{blue}{ARG\_CONTINUE}) = Follow(\textcolor{blue}{ARG}) \\
+        \phantom{Follow(ARG\_CONTINUE) = }$\cup$ Follow(\textcolor{blue}{ARG\_MORE}) \\
+        Follow(\textcolor{blue}{ARG\_MORE}) = Follow(\textcolor{blue}{ARG\_CONTINUE}) \\
+      \end{tabular}
+      &
+      \begin{tabular}[t]{@{}l@{}}
+        Follow(\textcolor{blue}{TERM}) = First(\textcolor{blue}{ARG\_CONTINUE}) \\
+        \phantom{Follow(TERM) = }$\cup$ Follow(\textcolor{blue}{ARG}) \\
+        \phantom{Follow(TERM) = }$\cup$ Follow(\textcolor{blue}{ARG\_MORE}) \\
+        Follow(\textcolor{blue}{BLOCK}) = Follow(\textcolor{blue}{FUNBODY}) \\
+        \phantom{Follow(BLOCK) = }$\cup$ First(\textcolor{red}{else}) \\
+        \phantom{Follow(BLOCK) = }$\cup$ Follow(\textcolor{blue}{IF}) \\
+        \phantom{Follow(BLOCK) = }$\cup$ Follow(\textcolor{blue}{WHILE}) \\
+        Follow(\textcolor{blue}{COMMAND}) = First(\textcolor{red}{DEDENT}) \\
+        \phantom{Follow(COMMAND) = }$\cup$ Follow(\textcolor{blue}{COMMAND\_MORE}) \\
+        Follow(\textcolor{blue}{COMMAND\_LIST}) = First(\textcolor{blue}{COMMAND\_MORE}) \\
+        \phantom{Follow(COMMAND\_LIST) = }$\cup$ Follow(\textcolor{blue}{COMMAND}) \\
+        Follow(\textcolor{blue}{COMMAND\_MORE}) = Follow(\textcolor{blue}{COMMAND}) \\
+        Follow(\textcolor{blue}{OTHER}) = First(\textcolor{blue}{OTHER\_MORE}) \\
+        Follow(\textcolor{blue}{OTHER\_MORE}) = Follow(\textcolor{blue}{COMMAND\_LIST}) \\
+        \phantom{Follow(OTHER\_MORE) = }$\cup$ Follow(\textcolor{blue}{OTHER\_MORE}) \\
+        Follow(\textcolor{blue}{IF}) = Follow(\textcolor{blue}{COMMAND\_LIST}) \\
+        Follow(\textcolor{blue}{NON\_MOD\_VAR}) = Follow(\textcolor{blue}{OTHER}) \\
+        Follow(\textcolor{blue}{MOD\_VAR}) = Follow(\textcolor{blue}{OTHER}) \\
+        Follow(\textcolor{blue}{WHILE}) = Follow(\textcolor{blue}{COMMAND\_LIST}) \\
+        Follow(\textcolor{blue}{ASSIGN}) = Follow(\textcolor{blue}{OTHER}) \\
+        Follow(\textcolor{blue}{RETURN}) = Follow(\textcolor{blue}{OTHER}) \\
+        Follow(\textcolor{blue}{RET\_VAL}) = Follow(\textcolor{blue}{RETURN}) \\
+      \end{tabular}
+    \end{tabular}}
+\end{frame}
+ 
+\begin{frame}[t]
+  \frametitle{Množina Follow}
+ 
+  \vspace{0.3em}
+  \centering
+  \scriptsize\ttfamily
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcl@{\hspace{2em}}lcl@{}}
+      Follow(\textcolor{blue}{PROGRAM}) & = & \{\textcolor{red}{\$}\} &
+      Follow(\textcolor{blue}{TERM}) & = & \{\textcolor{red}{,}, \textcolor{red}{)}\} \\
+      Follow(\textcolor{blue}{PROLOGUE}) & = & \{\textcolor{red}{@main}, \textcolor{red}{def}, \textcolor{red}{EOF}\} &
+      Follow(\textcolor{blue}{BLOCK}) & = & \{\textcolor{red}{@main}, \textcolor{red}{def}, \textcolor{red}{EOF}, \textcolor{red}{else}, \textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{FUNCS}) & = & \{\textcolor{red}{EOF}\} &
+       &  & $\cup$ \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}\} \\
+      Follow(\textcolor{blue}{FUNDEF}) & = & \{\textcolor{red}{@main}, \textcolor{red}{def}, \textcolor{red}{EOF}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      Follow(\textcolor{blue}{MAIN}) & = & \{\textcolor{red}{def}\} &
+      Follow(\textcolor{blue}{COMMAND}) & = & \{\textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{OPT\_EOL}) & = & \{\textcolor{red}{def}\} &
+      Follow(\textcolor{blue}{COMMAND\_LIST}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}, \textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{PARAM}) & = & \{\textcolor{red}{)}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      Follow(\textcolor{blue}{PARAM\_CONTINUE}) & = & \{\textcolor{red}{)}\} &
+      Follow(\textcolor{blue}{COMMAND\_MORE}) & = & \{\textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{PARAM\_MORE}) & = & \{\textcolor{red}{)}\} &
+      Follow(\textcolor{blue}{OTHER}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+      Follow(\textcolor{blue}{TYPE}) & = & \{\textcolor{red}{,}, \textcolor{red}{)}, \textcolor{red}{=}\} &
+      Follow(\textcolor{blue}{OTHER\_MORE}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}, \textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{OPT\_TYPE}) & = & \{\textcolor{red}{=}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      Follow(\textcolor{blue}{FUNBODY}) & = & \{\textcolor{red}{@main}, \textcolor{red}{def}, \textcolor{red}{EOF}\} &
+      Follow(\textcolor{blue}{IF}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}, \textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{VALUE}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+      Follow(\textcolor{blue}{FUNCALL}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} &
+      Follow(\textcolor{blue}{NON\_MOD\_VAR}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+      Follow(\textcolor{blue}{ARG}) & = & \{\textcolor{red}{)}\} &
+      Follow(\textcolor{blue}{MOD\_VAR}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+      Follow(\textcolor{blue}{ARG\_CONTINUE}) & = & \{\textcolor{red}{)}\} &
+      Follow(\textcolor{blue}{WHILE}) & = & \{\textcolor{red}{if}, \textcolor{red}{while}, \textcolor{red}{val}, \textcolor{red}{var}, \textcolor{red}{id}, \textcolor{red}{return}, \textcolor{red}{DEDENT}\} \\
+      Follow(\textcolor{blue}{ARG\_MORE}) & = & \{\textcolor{red}{)}\} &
+       &  & $\cup$ First(\textcolor{blue}{expression}) \\
+       &  &  &
+      Follow(\textcolor{blue}{ASSIGN}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+       &  &  &
+      Follow(\textcolor{blue}{RETURN}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+       &  &  &
+      Follow(\textcolor{blue}{RET\_VAL}) & = & \{\textcolor{red}{;}, \textcolor{red}{EOL}\} \\
+    \end{tabular}}
+\end{frame}
+ 
+\begin{frame}[t]
+  \frametitle{LL-tabulka}
+ 
+  \centering
+  \tiny\ttfamily
+  \setlength{\tabcolsep}{1.5pt}
+  \renewcommand{\arraystretch}{0.92}
+  \resizebox*{!}{7.3cm}{%
+    \begin{tabular}{|l|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+      \hline
+      & \rotatebox{90}{EOF} & \rotatebox{90}{import} & \rotatebox{90}{id} & \rotatebox{90}{EOL} & \rotatebox{90}{def} & \rotatebox{90}{)} & \rotatebox{90}{=} & \rotatebox{90}{@main} & \rotatebox{90}{:} & \rotatebox{90}{,} & \rotatebox{90}{Unit} & \rotatebox{90}{Int} & \rotatebox{90}{Double} & \rotatebox{90}{String} & \rotatebox{90}{expr} & \rotatebox{90}{int\_lit} & \rotatebox{90}{str\_lit} & \rotatebox{90}{dbl\_lit} & \rotatebox{90}{DEDENT} & \rotatebox{90}{;} & \rotatebox{90}{if} & \rotatebox{90}{val} & \rotatebox{90}{var} & \rotatebox{90}{while} & \rotatebox{90}{return} \\ \hline\hline
+      PROGRAM &  & 1 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      PROLOGUE &  & 2 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      FUNCS & 4 &  &  &  & 3 &  &  & 3 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      FUNDEF &  &  &  &  & 5 &  &  & 5 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      MAIN &  &  &  &  & 7 &  &  & 6 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      OPT\_EOL &  &  &  & 8 & 9 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      PARAM &  &  & 11 &  &  & 10 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      PARAM\_CONTINUE &  &  &  &  &  & 12 &  &  &  & 13 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      PARAM\_MORE &  &  & 15 &  &  & 14 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      TYPE &  &  &  &  &  &  &  &  &  &  & 16 & 17 & 18 & 19 &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      OPT\_TYPE &  &  &  &  &  &  & 21 &  & 20 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      FUNBODY &  &  & 22 & 23 &  &  &  &  &  &  &  &  &  &  & 22 &  &  &  &  &  &  &  &  &  &  \\ \hline
+      VALUE &  &  & 25 &  &  &  &  &  &  &  &  &  &  &  & 24 &  &  &  &  &  &  &  &  &  &  \\ \hline
+      FUNCALL &  &  & 26 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      ARG &  &  & 27 &  &  & 28 &  &  &  &  &  &  &  &  &  & 27 & 27 & 27 &  &  &  &  &  &  &  \\ \hline
+      ARG\_CONTINUE &  &  &  &  &  & 29 &  &  &  & 30 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      ARG\_MORE &  &  & 32 &  &  & 31 &  &  &  &  &  &  &  &  &  & 32 & 32 & 32 &  &  &  &  &  &  &  \\ \hline
+      TERM &  &  & 33 &  &  &  &  &  &  &  &  &  &  &  &  & 34 & 35 & 36 &  &  &  &  &  &  &  \\ \hline
+      BLOCK &  &  &  & 37 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      COMMAND &  &  & 38 &  &  &  &  &  &  &  &  &  &  &  & 38 &  &  &  &  &  & 38 & 38 & 38 & 38 & 38 \\ \hline
+      COMMAND\_LIST &  &  & 41 &  &  &  &  &  &  &  &  &  &  &  & 41 &  &  &  &  &  & 39 & 41 & 41 & 40 & 41 \\ \hline
+      COMMAND\_MORE &  &  & 42 &  &  &  &  &  &  &  &  &  &  &  & 42 &  &  &  & 43 &  & 42 & 42 & 42 & 42 & 42 \\ \hline
+      OTHER &  &  & \textcolor{red}{46/48} &  &  &  &  &  &  &  &  &  &  &  & 49 &  &  &  &  &  &  & 44 & 45 &  & 47 \\ \hline
+      OTHER\_MORE &  &  &  & 51 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 50 &  &  &  &  &  \\ \hline
+      IF &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 52 &  &  &  &  \\ \hline
+      NON\_MOD\_VAR &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 53 &  &  &  \\ \hline
+      MOD\_VAR &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 54 &  &  \\ \hline
+      WHILE &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 55 &  \\ \hline
+      ASSIGN &  &  & 56 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\ \hline
+      RETURN &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & 57 \\ \hline
+      RET\_VAL &  &  & 58 & 59 &  &  &  &  &  &  &  &  &  &  & 58 &  &  &  &  & 59 &  &  &  &  &  \\ \hline
+    \end{tabular}}
+\end{frame}
