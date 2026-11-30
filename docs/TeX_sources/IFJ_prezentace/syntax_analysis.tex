@@ -1,0 +1,89 @@
+\begin{frame}{Syntaktická analýza}
+  Syntaktická analýza se provádí dvěma způsoby:
+  \begin{itemize}
+    \item Rekurzivní sestup (analýza shora dolů)
+    \item Precedenční analýza (analýza zdola nahoru)
+  \end{itemize}
+
+  \vspace{5mm}
+  Jakmile překladač narazí na výraz (v gramatice \texttt{expression}),
+  předá řízení precedenčnímu analyzátoru:
+
+  \vspace{5mm}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=33mm, minimum height=9mm, align=center},
+      lab/.style={font=\footnotesize, fill=white, inner sep=1.5pt}
+    ]
+    \node[box] (rs) at (0,0) {Rekurzivní sestup};
+    \node[box] (pa) at (6,0) {Precedenční analýza};
+    \draw[sip] (rs.north east) to[bend left=25]
+      node[lab, above] {\texttt{expression}} (pa.north west);
+    \draw[sip] (pa.south west) to[bend left=25]
+      node[lab, below] {zpracovaný výraz} (rs.south east);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Syntaktická analýza}
+  Rekurzivní sestup se řídí LL(1) gramatikou, ale v jednom místě
+  nelze rozhodnout podle jednoho tokenu:
+
+  \vspace{4mm}
+  {\centering
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{l@{\hspace{6mm}}c@{\hspace{6mm}}l}
+    \texttt{\textcolor{blue!75!black}{val} x = foo\textcolor{red}{\textbf{(}}a)}
+      & $\Rightarrow$ & pravidlo \texttt{FUNCALL} \\
+    \texttt{\textcolor{blue!75!black}{val} x = foo \textcolor{red}{\textbf{+}} 1}
+      & $\Rightarrow$ & pravidlo \texttt{expression} \\
+  \end{tabular}\par}
+
+  \vspace{4mm}
+  Každé volání \texttt{advanced()}\footnote{Funkce je naším analogem \texttt{GetNextToken()}.}
+  posune tokeny v bufferu:
+
+  \vspace{3mm}
+  {\centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=25mm, minimum height=8mm, font=\ttfamily\small}
+    ]
+    \node[box] (sc) at (0,0) {scanner};
+    \node[box] (nt) at (3.8,0) {next\_token};
+    \node[box] (ct) at (7.6,0) {current\_token};
+    \draw[sip] (sc) to (nt);
+    \draw[sip] (nt) to (ct);
+  \end{tikzpicture}\par}
+
+  \vspace{3mm}
+  Díky tomuto bufferu se můžeme kdykoli podívat na další token.
+\end{frame}
+
+\begin{frame}{Syntaktická analýza}
+  Při aplikaci pravidla se sestrojí odpovídající uzel AST
+  (výraz \texttt{ifj~+~ial}):
+
+  \vspace{5mm}
+  \centering
+  \tikzset{ast/.style={draw, rounded corners, inner sep=2.5pt, text height=1.6ex, text depth=0.4ex, font=\small\ttfamily}}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{|l|l|c|}
+    \hline
+    \textbf{Zásobník} & \textbf{Pravidlo} & \textbf{Uzel AST} \\
+    \hline
+    \texttt{<ifj>} & $E \rightarrow$ \texttt{ifj} &
+      \tikz[baseline=(n.base)] \node[ast] (n) {ifj}; \\
+    \hline
+    \texttt{<E + <ial>} & $E \rightarrow$ \texttt{ial} &
+      \tikz[baseline=(n.base)] \node[ast] (n) {ial}; \\
+    \hline
+    \texttt{<E + E>} & $E \rightarrow E$ \texttt{+} $E$ &
+      \begin{tikzpicture}[baseline=(r.base),
+          level distance=9mm, sibling distance=14mm,
+          every node/.style={ast}, edge from parent/.style={draw, thin}]
+        \node (r) {BINARY\_OP}
+          child { node {ifj} }
+          child { node {ial} };
+      \end{tikzpicture} \\[11mm]
+    \hline
+  \end{tabular}
+\end{frame}
