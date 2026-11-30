@@ -61,9 +61,6 @@ dkms.conf
 =======
 .DS_Store
 
-#just for now
-docs
-
 # Python cache
 __pycache__
 
@@ -76,3 +73,13 @@ ifj26
 # Zip name
 xandreo00.zip
 interpret/
+
+#LaTeX 
+*.aux
+*.nav
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
