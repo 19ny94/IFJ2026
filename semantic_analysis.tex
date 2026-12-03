@@ -16,106 +16,75 @@ def IUS_je_goat() = ...
   nevíme nic o funkci \texttt{IUS\_je\_goat}.
 \end{frame}
 
-\begin{frame}[fragile]{Sémantická analýza}
-  Řešení: dva průchody AST.
-
-  \medskip
-  První průchod funkcemi:
-
-  \vspace{6mm}
-  \tikzset{ast/.style={draw, rounded corners, inner sep=2.5pt, text height=1.6ex, text depth=0.4ex, font=\small\ttfamily}}
-  \begin{columns}[t,onlytextwidth]
-    \begin{column}{0.5\textwidth}
+\begin{frame}{Sémantická analýza}
+  Řešení: dva průchody AST. První průchod funkcemi:
+  \vspace{4mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
       \centering
-      AST\par\medskip
-      \begin{tikzpicture}[
-          level distance=11mm,
-          level 1/.style={sibling distance=26mm},
-          every node/.style={ast},
-          edge from parent/.style={draw, thin}
-        ]
-        \node {PROGRAM}
-          child { node {FUNCTION\_1}
-            child { node {PARAM\_1} }
-          }
-          child { node {FUNCTION\_2}
-            child { node {PARAM\_2} }
-          };
-      \end{tikzpicture}
+      AST\par\smallskip
+      \resizebox{\linewidth}{!}{\input{tree_inspired_RL}}
     \end{column}
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.45\textwidth}
       \centering
-      Tabulka symbolů (AVL strom)\par\medskip
-            \begin{tikzpicture}[
+      Tabulka symbolů (AVL strom)\par\smallskip
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
           level distance=17mm,
-          level 1/.style={sibling distance=30mm},
+          level 1/.style={sibling distance=33mm},
           every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
                              font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
           edge from parent/.style={draw, thin}
         ]
-        \node {FUNCTION\_1\\
-               param: Int\\
-               return: UNKNOWN\_TYPE}
-          child[missing]
-          child { node {FUNCTION\_2\\
-                        param: Double\\
-                        return: Unit} };
-      \end{tikzpicture}
+        \node {FUNC\_2\\
+               param: \\
+               return: Unit}
+          child { node {FUNC\_1\\
+                        param: Int, Int \\
+                        return: UNKNOWN\_TYPE} }
+          child { node {FUNC\_3\\
+                        param: Int\\
+                        return: Int} };
+      \end{tikzpicture}}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}[fragile]{Sémantická analýza}
-  Řešení: dva průchody AST.
+  Řešení: dva průchody AST. Druhý průchod těly funkcí:
 
-  \medskip
-  Druhý průchod tělem funkcí:
-
-  \vspace{6mm}
-  \tikzset{ast/.style={draw, rounded corners, inner sep=2.5pt, text height=1.6ex, text depth=0.4ex, font=\small\ttfamily}}
-  \begin{columns}[t,onlytextwidth]
-    \begin{column}{0.5\textwidth}
+  \vspace{4mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
       \centering
-      AST\par\medskip
-      \begin{tikzpicture}[
-          level distance=13mm,
-          every node/.style={draw, rounded corners, inner sep=2.5pt, align=center,
-                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
-          edge from parent/.style={draw, thin}
-        ]
-        \node {FUNCTION\_1}
-          child { node {BLOCK}
-            child { node {VAR\_DECL\\ 
-                        name: x\\ 
-                        is\_cons: false\\ 
-                        scope\_id: 1}
-              child { node {INIT\_VAL}
-                child { node {Identifier\\ name: y\\ scope\_id: 1} }
-              }
-            }
-          };
-      \end{tikzpicture}
+      AST\par\smallskip
+      \resizebox{\linewidth}{!}{\input{tree_2_RL}}
     \end{column}
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.42\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={FUNC_2}]
+def FUNC_2() =
+    var x = y
+\end{lstlisting}
       \centering
       Tabulka symbolů (AVL strom)\par\medskip
-            \begin{tikzpicture}[
-          level distance=17mm,
-          level 1/.style={sibling distance=30mm},
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          level distance=20mm,
+          level 1/.style={sibling distance=34mm},
           every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
                              font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
           edge from parent/.style={draw, thin}
         ]
-        \node {x\\
+        \node {y\\
                type: var\\
-               datatype: UNKNOWN\_TYPE\\
+               datatype: Double\\
                scope\_id: 1}
-          child[missing]
-          child { node {y\\
+          child { node {x\\
                         type: var\\
-                        datatype: Double\\
-                        scope\_id: 1} };
-      \end{tikzpicture}
+                        datatype: \textcolor{red}{UNKNOWN\_TYPE}\\
+                        scope\_id: 1} }
+          child[missing];
+      \end{tikzpicture}}
     \end{column}
   \end{columns}
 \end{frame}
