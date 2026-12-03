@@ -1,0 +1,80 @@
+\begin{frame}[fragile]{Generátor cílového kódu}
+  Generování kódu se provádí podle odpovídajících uzlů AST.
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \lstinline[style=ifjc, basicstyle=\footnotesize\ttfamily]|node->type = AST_FUNDEF|\par\medskip
+      \begin{tikzpicture}
+        \node[uzel] {\underline{fun\_name}: IUS\_je\_goat\\
+                     \textcolor{cyan}{astnode}* \underline{param}\\
+                     \dots};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}[style=ifjcode]
+LABEL (*\underline{fun\_name}*)
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@(*\underline{param.name}*)$1
+...
+POPFRAME
+RETURN
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Generátor cílového kódu}
+  Generování kódu se provádí podle odpovídajících uzlů AST.
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \lstinline[style=ifjc, basicstyle=\footnotesize\ttfamily]|node->type = AST_BINARY_OP|\par\medskip
+      \begin{tikzpicture}[level distance=14mm, sibling distance=24mm,
+          edge from parent/.style={draw, thin}]
+        \node[uzel] (bplus) {binary\_op: +}
+          child { node[uzel] (var1) {identifier\\ \underline{name}: x} }
+          child { node[uzel] (var2) {identifier\\ \underline{name}: y} };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}[style=ifjcode]
+PUSHS LF@var_(*\underline{x}*)$1
+PUSHS LF@var_(*\underline{y}*)$1
+ADDS
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Generátor cílového kódu}
+  Generování kódu se provádí podle odpovídajících uzlů AST.
+  Pro konkatenaci se používají proměnné v globálním rámci
+  pro uchování mezivýsledků.
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \centering
+      \lstinline[style=ifjc, basicstyle=\scriptsize\ttfamily]|node->type = AST_BINARY_OP|\par\medskip
+      \begin{tikzpicture}[level distance=14mm, sibling distance=21mm,
+          edge from parent/.style={draw, thin}]
+        \node[uzel] (bplus) {binary\_op: +\\ \underline{datatype}: String}
+          child { node[uzel] (varstring1) {identifier\\ name: a} }
+          child { node[uzel] (varstring2) {identifier\\ name: b} };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[style=ifjcode, basicstyle=\fontsize{6.6}{9}\selectfont\ttfamily]
+POPS GF@concat_op$2
+POPS GF@concat_op$1
+CONCAT GF@concat_tmp$1 GF@concat_op$1 GF@concat_op$2
+PUSHS GF@concat_tmp$1
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}

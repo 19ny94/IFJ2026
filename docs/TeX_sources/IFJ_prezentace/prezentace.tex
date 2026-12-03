@@ -17,6 +17,9 @@
 \usetikzlibrary{arrows.meta}
 \tikzset{sip/.style={->, >=Stealth, thick}}
 
+\tikzset{uzel/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                      font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}}
+
 \usepackage{listings}
 \lstdefinelanguage{IFJ26}{
   morekeywords={def,val,var,if,then,else,while,do,return,import},
@@ -40,6 +43,10 @@
   escapeinside={(*}{*)}
 }
 \lstset{style=ifj}
+\lstdefinestyle{ifjcode}{
+  basicstyle=\footnotesize\ttfamily,
+morekeywords={LABEL,CREATEFRAME,PUSHFRAME,POPFRAME,DEFVAR,RETURN,PUSHS,POPS,ADDS,SUBS,MULS,DIVS,CONCAT}
+}
 
 % --- styl pro C kód projektu ---
 \lstdefinestyle{ifjc}{
