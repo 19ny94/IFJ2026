@@ -27,7 +27,8 @@ RETURN
 \end{frame}
 
 \begin{frame}[fragile]{Generátor cílového kódu}
-  Generování kódu se provádí podle odpovídajících uzlů AST.
+  Generování kódu se provádí podle odpovídajících uzlů AST. \\[0.2cm]
+  Většinou se použivají zásobníkové instrukce (když IFJcode26 to umožňuje), z důvoodu jejich jednoduchosti
 
   \vspace{8mm}
   \begin{columns}[c,onlytextwidth]
@@ -77,4 +78,56 @@ PUSHS GF@concat_tmp$1
 \end{lstlisting}
     \end{column}
   \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Generátor cílového kódu}
+  Redeklarace proměnné se stejným názvem vyvolá chybu.
+  Generátor kódu nemá překrývání proměnných podle názvu (nemá scope).
+
+  \vspace{4mm}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \textbf{Problém}
+\begin{lstlisting}[style=ifjcode, basicstyle=\fontsize{7}{8.5}\selectfont\ttfamily]
+LABEL foo
+CREATEFRAME
+PUSHFRAME
+(*\tikz[remember picture]\coordinate (a1);*)LABEL $$while_start$1
+DEFVAR LF@x$1 (*\normalfont\tiny\textcolor{red}{$\leftarrow$ 2.~iterace: chyba}*)
+POPS LF@x$1
+JUMPIFEQ $$while_end$1 LF@x$1 int@0
+DEFVAR LF@tmp$2 (*\normalfont\tiny\textcolor{red}{$\leftarrow$ 2.~iterace: chyba}*)
+MOVE LF@tmp$2 LF@x$1
+...
+(*\tikz[remember picture]\coordinate (j1);*)JUMP $$while_start$1
+LABEL $$while_end$1
+POPFRAME
+RETURN
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Řešení}
+\begin{lstlisting}[style=ifjcode, basicstyle=\fontsize{7}{8.5}\selectfont\ttfamily]
+LABEL foo
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@x$1 (*\normalfont\tiny\textcolor{green!50!black}{$\leftarrow$ na začátku funkce}*)
+DEFVAR LF@tmp$2 (*\normalfont\tiny\textcolor{green!50!black}{$\leftarrow$ na začátku funkce}*)
+(*\tikz[remember picture]\coordinate (a2);*)LABEL $$while_start$1
+POPS LF@x$1
+JUMPIFEQ $$while_end$1 LF@x$1 int@0
+MOVE LF@tmp$2 LF@x$1
+...
+(*\tikz[remember picture]\coordinate (j2);*)JUMP $$while_start$1
+LABEL $$while_end$1
+POPFRAME
+RETURN
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+
+  \tikz[remember picture, overlay]
+    \draw[sip, shorten <=1mm, shorten >=1mm] ([yshift=0.6ex]j1) to[out=180, in=180, looseness=1] ([yshift=0.6ex]a1);
+  \tikz[remember picture, overlay]
+        \draw[sip, shorten <=1mm, shorten >=1mm] ([yshift=0.6ex]j2) to[out=180, in=180, looseness=1.1] ([yshift=0.6ex]a2);
 \end{frame}

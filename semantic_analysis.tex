@@ -13,11 +13,11 @@ def IUS_je_goat() = ...
 \end{lstlisting}
 
   V okamžiku zpracování funkce \texttt{IAL\_IFJ\_jsou\_nejlepsi\_predmety}
-  nevíme nic o funkci \texttt{IUS\_je\_goat}.
+  \textbf{nevíme nic o funkci} \texttt{IUS\_je\_goat}.
 \end{frame}
 
 \begin{frame}{Sémantická analýza}
-  Řešení: dva průchody AST. První průchod funkcemi:
+      Řešení: \textbf{dva průchody AST}.\\[0.2cm] První průchod \textbf{\underline{deklarací funkcí}}:
   \vspace{4mm}
   \begin{columns}[c,onlytextwidth]
     \begin{column}{0.55\textwidth}
@@ -51,7 +51,7 @@ def IUS_je_goat() = ...
 \end{frame}
 
 \begin{frame}[fragile]{Sémantická analýza}
-  Řešení: dva průchody AST. Druhý průchod těly funkcí:
+  Řešení: \textbf{dva průchody AST}.\\[0.2cm] Druhý průchod \textbf{\underline{těly funkcí}}:
 
   \vspace{4mm}
   \begin{columns}[c,onlytextwidth]
@@ -89,6 +89,8 @@ def FUNC_2() =
   \end{columns}
 \end{frame}
 
+\input{symtab}
+
 \begin{frame}[fragile]{Sémantická analýza}
   Problém:
 \begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
@@ -109,7 +111,7 @@ def IAL_IFJ_jsou_nejlepsi_predmety () =
   \end{center}
 
   \vspace{5mm}
-  Jaký typ musí mít \texttt{x}?
+  Jaký \textbf{typ} musí mít \texttt{x}?
 \end{frame}
 
 

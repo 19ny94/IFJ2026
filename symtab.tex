@@ -1,0 +1,60 @@
+\begin{frame}{Tabulka symbolů}
+  Řešení viditelnosti (scope) v tabulce symbolů je rozděleno do dvou částí:
+  \begin{itemize}
+    \item Jeden AVL strom pro \textbf{funkce} (\textbf{globální} úroveň),
+    \item Zásobník AVL stromů pro \textbf{jednotlivé vnořené rozsahy}.
+  \end{itemize}
+
+  \bigskip
+  \textit{Specifikace jazyka jasně odděluje \textbf{globální a lokální úrovně} -- nebylo nutné řešení zbytečně komplikovat ani ztěžovat \textbf{vyhledávání a vkládání}}.
+\end{frame}
+
+\begin{frame}{Tabulka symbolů}
+  \textbf{Proč právě AVL strom?}
+  \begin{itemize}
+    \item Očekávali jsme převahu \textbf{vyhledávání} nad častým \textbf{vkládáním a mazáním} (vhodnější než červeno-černý strom).
+    \item \textbf{Jednodušší} implementace než WAVL strom.
+    \item \textbf{Známá a prověřená} datová struktura (z výuky IAL).
+  \end{itemize}
+
+  \vspace{3mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \centering
+      \textbf{Globální funkce}\par\smallskip
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          level distance=15mm,
+          level 1/.style={sibling distance=28mm},
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
+          edge from parent/.style={draw, thin}
+        ]
+        \node {FUNC\_2\\
+               return: Unit}
+          child { node {FUNC\_1\\
+                        return: Int} }
+          child { node {FUNC\_3\\
+                        return: Double} };
+      \end{tikzpicture}}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \centering
+      \textbf{Zásobník lokálních rozsahů (Scope Stack)}\par\smallskip
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          every node/.style={draw, rounded corners, inner sep=3pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (s3) at (0, 2.2) {\texttt{scope\_id = 3} (blok \texttt{if})\\
+                              \texttt{tmp: Int}, \textcolor{red}{\texttt{y: String}} \textit{(zastiňuje)}};
+        \node (s2) at (0, 1.1) {\texttt{scope\_id = 2} (tělo funkce)\\
+                              \texttt{x: Int}, \textcolor{orange}{\texttt{y: Double}} \textit{(zastiňuje)}};
+        \node (s1) at (0, 0) {\texttt{scope\_id = 1} (parametry funkce)\\
+                              \texttt{y: Int} \textit{(const)}};
+        \draw[->, thick] (s3.south) -- (s2.north);
+        \draw[->, thick] (s2.south) -- (s1.north);
+      \end{tikzpicture}}
+    \end{column}
+  \end{columns}
+\end{frame}
