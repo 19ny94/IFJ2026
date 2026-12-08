@@ -1,0 +1,110 @@
+\documentclass[]{fitthesispresn}
+
+%For fsm
+\usepackage{tikz}
+\usetikzlibrary{automata,arrows.meta,shapes.geometric}
+
+\usetikzlibrary{arrows.meta}
+\tikzset{sip/.style={->, >=Stealth, thick, shorten <=4mm, shorten >=4mm},
+        pop/.style={font=\scriptsize, inner sep=1.5pt}}
+
+%For space in code
+\newcommand{\mez}[1]{\textcolor{red}{\foreach \i in {1,...,#1}{\textvisiblespace}}}
+
+%Cursor
+\newcommand{\kurzor}{\makebox[0pt]{\textcolor{red}{\rule[-0.3ex]{0.8pt}{2.1ex}}}}
+
+\usetikzlibrary{arrows.meta}
+\tikzset{sip/.style={->, >=Stealth, thick}}
+
+\tikzset{uzel/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                      font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}}
+
+\usepackage{listings}
+\lstdefinelanguage{IFJ26}{
+  morekeywords={def,val,var,if,then,else,while,do,return,import},
+  morekeywords=[2]{Int,Double,String,Unit},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  sensitive=true
+}
+\lstdefinestyle{ifj}{
+  language=IFJ26,
+  basicstyle=\scriptsize\ttfamily,
+  keywordstyle=\color{blue!75!black},
+  keywordstyle=[2]\color{teal!80!black},
+  commentstyle=\color{black!45}\itshape,
+  stringstyle=\color{violet!85!black},
+  emphstyle=\color{orange!75!black},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  escapeinside={(*}{*)}
+}
+\lstset{style=ifj}
+\lstdefinestyle{ifjcode}{
+  basicstyle=\footnotesize\ttfamily,
+    morekeywords={LABEL,CREATEFRAME,PUSHFRAME,POPFRAME,DEFVAR,RETURN, PUSHS,POPS,ADDS,SUBS,MULS,DIVS,CONCAT,JUMP,JUMPIFEQ,JUMPIFNEQ,MOVE}
+}
+
+% --- styl pro C kód projektu ---
+\lstdefinestyle{ifjc}{
+  language=C,
+  basicstyle=\fontsize{4.8}{5.9}\selectfont\ttfamily,
+  keywordstyle=\color{blue!75!black},
+  morekeywords=[2]{ErrorCode,Symtable,ASTNode,data_t,AVLnode},
+  keywordstyle=[2]\color{teal!80!black},
+  morekeywords=[3]{NULL,ERR_UNDEFINED,ERR_TYPE,ERR_OK,Function_T,UNKNOWN_t, true,false},
+  keywordstyle=[3]\color{violet!85!black},
+  emph={identifier_expr_treatment,Symtable_Search,error_report,symtable_is_function,symtable_return_var_type},
+  emphstyle=\color{orange!75!black},
+  commentstyle=\color{black!45}\itshape,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+% --- zvýraznění části řádku: @...@ v kódu ---
+\makeatletter
+\newenvironment{btHighlight}[1][]
+  {\begingroup\tikzset{bt@Highlight@par/.style={#1}}\begin{lrbox}{\@tempboxa}}
+  {\end{lrbox}\bt@HL@box[bt@Highlight@par]{\@tempboxa}\endgroup}
+\newcommand\btHL[1][]{\begin{btHighlight}[#1]\bgroup\aftergroup\bt@HL@endenv}
+\def\bt@HL@endenv{\end{btHighlight}\egroup}
+\newcommand{\bt@HL@box}[2][]{%
+  \tikz[#1]{%
+    \pgfpathrectangle{\pgfpoint{0pt}{0pt}}{\pgfpoint{\wd #2}{\ht #2}}%
+    \pgfusepath{use as bounding box}%
+    \node[anchor=base west, outer sep=0pt, inner xsep=0.5pt, inner ysep=0pt,
+          minimum height=\ht\strutbox, #1]{\strut\usebox{#2}};}}
+\makeatother
+\lstdefinestyle{stare}{style=ifjc, moredelim=**[is][{\btHL[fill=red!15]}]{@}{@}}
+\lstdefinestyle{nove}{style=ifjc, moredelim=**[is][{\btHL[fill=green!20]}]{@}{@}}
+
+\projectinfo{
+  date=\today, % Datum - je vhodné vepsat datum obhajoby (natvrdo), ne datum kompilace slajdů / Date - it is advisable to write the date of the defense (hard), not the date of the slide compilation        
+  title={Prezentace projektu IFJ2026}, % Název prezentace / Presentation title (The whole title of the presented work suitably divided into lines that are optically balanced)
+  title.footer={Prezentace projektu IFJ2026}, % Název prezentace - text zobrazovaný vedle čísla slajdu / Presentation title - displayed next to the slide number (The full title of the presented work, it may be suitably abbreviated to fit the footer)
+      author.name={Oleksandr Andreichenko},  % Jméno autora / Author name
+  author.surname={, Illa Kuzmichov, Yehor Sydorenko, Danil Bulgar}, % Příjmení autora / Author surname 
+  supervisor.name={Oleksandr}, % Jméno vedoucího / Supervisor name
+  supervisor.surname={Andreichenko}, % Příjmení vedoucího / Supervisor surname
+  supervisor.title.first={ }, % Tituly před jménem / Supervisor's titles before the name
+  supervisor.title.last={ } % Tituly za jménem / Supervisor's titles after the name
+  \\Autor prezentace: Oleksandr Andreichenko
+}
+
+% Struktura prezentace / Presentation structure
+%---------------------------------------------------------------------------
+
+\begin{document}
+
+    \frame[plain]{\titlepage} % Úvodní stránka / Title page
+    \ifczech
+        \input{slides_cz}  % Slajdy v češtině / Slides in Czech
+    \else
+        \input{slides_en}  % Slajdy v angličtině / Slides in English
+    \fi
+\end{document}
+

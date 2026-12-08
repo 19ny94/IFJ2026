@@ -1,0 +1,629 @@
+\begin{frame}
+  \frametitle{Precedenční tabulka}
+ 
+  Tvorba precedenční tabulky
+ 
+  \vspace{0.5em}
+ 
+  \begin{columns}[c]
+    \begin{column}{0.66\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2.5pt}
+      \renewcommand{\arraystretch}{1.15}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$*$} & \textbf{$/$} & \textbf{$+$} & \textbf{$-$} & \textbf{$<$} & \textbf{$\le$} & \textbf{$>$} & \textbf{$\ge$} & \textbf{$==$} & \textbf{$\neq$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}     & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$*$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$/$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$+$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$-$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$<$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$\le$}  & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$>$}    & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$\ge$}  & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$==$}   & & & & & & & & & & & & & & & \\ \hline
+        \textbf{$\neq$} & & & & & & & & & & & & & & & \\ \hline
+        \textbf{i}      & & & & & & & & & & & & & & & \\ \hline
+        \textbf{(}      & & & & & & & & & & & & & & & \\ \hline
+        \textbf{)}      & & & & & & & & & & & & & & & \\ \hline
+        \textbf{\$}     & & & & & & & & & & & & & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+ 
+    \begin{column}{0.30\textwidth}
+      \small
+      \textbf{Problémy:}
+      \begin{itemize}
+        \item $15 \times 15 = 225$ buněk
+        \item Není přehledná
+        \item Těžko se dělá a opravuje
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+ 
+ 
+\begin{frame}
+  \frametitle{Precedenční tabulka}
+ 
+  Řešení: Dát operátory se stejnými prioritami do skupin
+ 
+  \vspace{0.5em}
+ 
+  \begin{columns}[c]
+    \begin{column}{0.66\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.3}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & & & & & & & & & \\ \hline
+        \textbf{$\{*,/\}$}     & & & & & & & & & \\ \hline
+        \textbf{$\{+,-\}$}     & & & & & & & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & & & & & & & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & & & & & & & & & \\ \hline
+        \textbf{i}             & & & & & & & & & \\ \hline
+        \textbf{(}             & & & & & & & & & \\ \hline
+        \textbf{)}             & & & & & & & & & \\ \hline
+        \textbf{\$}            & & & & & & & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+ 
+    \begin{column}{0.30\textwidth}
+      \small
+      \textbf{Výhody:}
+      \begin{itemize}
+        \item $9 \times 9 = 81$ buněk
+        \item Jednoduše se tvoří
+        \item Má stejnou sílu (včetně zachování asociativity)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+ 
+ 
+% ----------------------------------------------------------------
+%  Postupná tvorba — 1 snímek, 3 kroky (\only<n->{...})
+%  V PDF vzniknou 3 stránky, tabulka je napsaná jen jednou.
+% ----------------------------------------------------------------
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+ 
+  Pokroková tvorba tabulky
+ 
+  \vspace{0.3em}
+ 
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}
+          &
+          & \only<1->{\textcolor{red}{$>$}}
+          & \only<1->{\textcolor{red}{$>$}}
+          & \only<1->{\textcolor{red}{$>$}}
+          & \only<1->{\textcolor{red}{$>$}}
+          & & & & \\ \hline
+        \textbf{$\{*,/\}$}
+          & \only<1->{\textcolor{red}{$<$}}
+          &
+          & \only<2->{\textcolor{red}{$>$}}
+          & \only<2->{\textcolor{red}{$>$}}
+          & \only<2->{\textcolor{red}{$>$}}
+          & & & & \\ \hline
+        \textbf{$\{+,-\}$}
+          & \only<1->{\textcolor{red}{$<$}}
+          & \only<2->{\textcolor{red}{$<$}}
+          &
+          & \only<3->{\textcolor{red}{$>$}}
+          & \only<3->{\textcolor{red}{$>$}}
+          & & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}
+          & \only<1->{\textcolor{red}{$<$}}
+          & \only<2->{\textcolor{red}{$<$}}
+          & \only<3->{\textcolor{red}{$<$}}
+          &
+          & \only<3->{\textcolor{red}{$>$}}
+          & & & & \\ \hline
+        \textbf{$\{==,\neq\}$}
+          & \only<1->{\textcolor{red}{$<$}}
+          & \only<2->{\textcolor{red}{$<$}}
+          & \only<3->{\textcolor{red}{$<$}}
+          & \only<3->{\textcolor{red}{$<$}}
+          &
+          & & & & \\ \hline
+        \textbf{i}  & & & & & & & & & \\ \hline
+        \textbf{(}  & & & & & & & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+ 
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+ 
+  \vfill
+ 
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_1.png}
+  \end{center}
+ 
+  \vfill
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & & & & & \\ \hline
+        \textbf{i}  & & & & & & & & & \\ \hline
+        \textbf{(}  & & & & & & & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_2.png} % <- картинка следующего правила
+  \end{center}
+
+  \vfill
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{red}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{red}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{red}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{red}{X} & \textcolor{black}{$>$} & & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{red}{X} & & & & \\ \hline
+        \textbf{i}  & & & & & & & & & \\ \hline
+        \textbf{(}  & & & & & & & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_2.png} % <- картинка следующего правила
+  \end{center}
+
+  \vfill
+\end{frame}
+
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{i}  & & & & & & & & & \\ \hline
+        \textbf{(}  & & & & & & \textcolor{red}{$<$} & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & \textcolor{red}{$<$} & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_3.png} % <- картинка следующего правила
+  \end{center}
+
+$\textcolor{orange}{\$}\; i
+ * \textcolor{orange}{-}i
+ / \mathopen{\textcolor{orange}{(}} i
+ \mathbin{\textcolor{orange}{+}} i)
+ \mathbin{\textcolor{orange}{-}} i
+ \mathbin{\textcolor{orange}{*}} i
+ \mathrel{\textcolor{orange}{\le}} i
+ \mathrel{\textcolor{orange}{\neq}} i$ \\
+Mohou být před $i$
+
+  \vfill
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{i}  & \textcolor{red}{$>$} & \textcolor{red}{$>$} & \textcolor{red}{$>$} & \textcolor{red}{$>$} & \textcolor{red}{$>$} & & & \textcolor{red}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{(}  & & & & & & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & \textcolor{black}{$<$} & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_3.png} % <- картинка следующего правила
+  \end{center}
+
+$\$\; i
+ \mathbin{\textcolor{red}{*}} i
+ \mathbin{\textcolor{red}{/}} i
+ \mathbin{\textcolor{red}{-}} (i
+ \mathbin{\textcolor{red}{+}} i
+ \mathclose{\textcolor{red}{)}}
+ * i
+ \mathrel{\textcolor{red}{\ge}} i
+ \mathrel{\textcolor{red}{\neq}} i
+ \;\textcolor{red}{\$}$ \\
+Mohou být za $i$
+  \vfill
+\end{frame}
+
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & & & \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & & & & & & \textcol or{black}{$<$} & & & \\ \hline
+        \textbf{)}  & & & & & & & & & \\ \hline
+        \textbf{\$} & & & & & & \textcolor{black}{$<$} & & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/priority.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \includegraphics[width=0.72\textwidth]{img/pt_4.png} % <- картинка следующего правила
+  \end{center}
+
+  \vfill
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$>$} & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$>$} & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$>$} & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$>$} & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$>$} & \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & & & & & & \textcolor{black}{$<$} & \textcolor{red}{$<$} & \textcolor{black}{$=$} & \\ \hline
+        \textbf{)}  & & & & & & & & \textcolor{red}{$>$} & \\ \hline
+        \textbf{\$} & & & & & & \textcolor{black}{$<$} & \textcolor{red}{$<$} & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/pt_4.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \small
+    $\textcolor{orange}{\$}\; (i)
+     / \textcolor{orange}{-}(i)
+     \mathbin{\textcolor{orange}{*}} (i
+     \mathbin{\textcolor{orange}{+}} (i
+     \mathbin{\textcolor{orange}{-}} (i)))
+     \mathrel{\textcolor{orange}{\le}} \mathopen{\textcolor{orange}{(}}(i))
+     \mathrel{\textcolor{orange}{\neq}} (i)$
+    \quad Mohou být před \textcolor{red}{(}
+    \\[0.5em]
+    $\$\; ((i + \textcolor{orange}{i})\textcolor{orange}{)}\; \$$
+    \quad Mohou být před \textcolor{red}{)}
+  \end{center}
+
+  \vfill
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$=$} & \\ \hline
+        \textbf{)}  & & \textcolor{red}{$>$} & \textcolor{red}{$>$} & \textcolor{red}{$>$} & \textcolor{red}{$>$} & & & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{\$} & & & & & & \textcolor{black}{$<$} & \textcolor{black}{$<$} & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/pt_4.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+  \begin{center}
+    \small
+    $\$\; (\textcolor{red}{(}\textcolor{red}{-}i + (\textcolor{red}{i}))) \;\$$
+    \quad Mohou být za \textcolor{orange}{(}
+    \\[0.5em]
+    $\$\; ((i)\mathbin{\textcolor{red}{*}} (i)
+     \mathbin{\textcolor{red}{+}} (i)
+     \mathrel{\textcolor{red}{\le}} (i)
+     \mathrel{\textcolor{red}{\neq}} (i)\textcolor{red}{)}\textcolor{red}{\$}$
+    \quad Mohou být za \textcolor{orange}{)}
+  \end{center}
+
+  \vfill
+\end{frame}
+
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{red}{$>$} \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$=$} & \\ \hline
+        \textbf{)}  & & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & & & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{\$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{red}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & & \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{img/pt_5.png}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Pokroková tvorba tabulky
+
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$=$} & \textcolor{red}{X} \\ \hline
+        \textbf{)}  & \textcolor{red}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{red}{X} & \textcolor{red}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{\$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{red}{X} & \textcolor{red}{X} \\ \hline
+      \end{tabular}}
+    \end{column}
+
+    \begin{column}{0.30\textwidth}
+      \small
+      \textbf{Zbytek zaplnim X}
+    \end{column}
+  \end{columns}
+
+  \vfill
+
+\end{frame}
+
+\begin{frame}[t]
+  \frametitle{Precedenční tabulka}
+
+  Hotovo
+
+  \vspace{0.3em}
+
+  \centering
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        & \textbf{-a} & \textbf{$\{*,/\}$} & \textbf{$\{+,-\}$} & \textbf{$\{<,>,\dots\}$} & \textbf{$\{==,\neq\}$} & \makebox[1.5em]{\textbf{i}} & \makebox[1.5em]{\textbf{(}} & \makebox[1.5em]{\textbf{)}} & \makebox[1.5em]{\textbf{\$}} \\ \hline
+        \textbf{-a}            & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{*,/\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{+,-\}$}     & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{<,>,\dots\}$}   & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{$\{==,\neq\}$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{i}  & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{X} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{(}  & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$=$} & \textcolor{black}{X} \\ \hline
+        \textbf{)}  & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{$>$} & \textcolor{black}{X} & \textcolor{black}{X} & \textcolor{black}{$>$} & \textcolor{black}{$>$} \\ \hline
+        \textbf{\$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{$<$} & \textcolor{black}{X} & \textcolor{black}{X} \\ \hline
+      \end{tabular}}
+    \end{column}
+\end{columns}
+
+\end{frame}

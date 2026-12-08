@@ -1,0 +1,74 @@
+\begin{frame}[fragile,t]
+  \frametitle{Práce s abstraktním datovým typem}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+\begin{lstlisting}[style=stare]
+static ErrorCode identifier_expr_treatment(
+    Symtable* symtl, ASTNode* node, data_t* type) {
+  /* Looking for the variable in symtable */
+  AVLnode* entry = Symtable_Search(symtl,
+            node->data.identifier.name);
+  /* Empty pointer - undefined variable */
+  if (entry == NULL) {
+    return error_report(ERR_UNDEFINED,
+              node->line, node->column);
+  }
+  /* Pointer to function - no variable with this name */
+  @if (entry->data.type == Function_T) {@
+    return error_report(ERR_UNDEFINED,
+              node->line, node->column);
+  }
+  /* Variable without deribed type */
+  @if (entry->data.info.var.datatype == UNKNOWN_t) {@
+    return error_report(ERR_TYPE,
+              node->line, node->column);
+  }
+  /* Pass the type */
+  @*type = entry->data.info.var.datatype;@
+  node->datatype = *type;
+  return ERR_OK;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.06\textwidth}
+      \centering
+      \normalfont\LARGE$\Rightarrow$
+    \end{column}
+    \begin{column}{0.47\textwidth}
+\begin{lstlisting}[style=nove]
+static ErrorCode identifier_expr_treatment(
+    Symtable* symtl, ASTNode* node, data_t* type) {
+  /* Looking for the variable in symtable */
+  AVLnode* entry = Symtable_Search(symtl,
+            node->data.identifier.name);
+  /* Empty pointer - undefined variable */
+  if (entry == NULL) {
+    return error_report(ERR_UNDEFINED,
+              node->line, node->column);
+  }
+  /* Pointer to function - no variable with this name */
+  @if (symtable_is_function(entry)) {@
+    return error_report(ERR_UNDEFINED,
+              node->line, node->column);
+  }
+  /* Variable without deribed type */
+  @if (symtable_return_var_type(entry) == UNKNOWN_t) {@
+    return error_report(ERR_TYPE,
+              node->line, node->column);
+  }
+  /* Pass the type */
+  @*type = symtable_return_var_type(entry);@
+  node->datatype = *type;
+  return ERR_OK;
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+
+  \begin{itemize}
+    \small
+    \item Při práci s abstraktním datovým typem se pracuje \textbf{pouze s využitím
+      prostředků, které poskytuje}. Nikdy s ukazateli.
+  \end{itemize}
+\end{frame}

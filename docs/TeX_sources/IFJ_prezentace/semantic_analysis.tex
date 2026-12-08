@@ -1,0 +1,327 @@
+\begin{frame}[fragile]{Sémantická analýza}
+  Sémantická analýza se zabývá všemi kontrolami specifikace.
+  Provádí se nad již vygenerovaným AST.
+
+  \bigskip
+  Problém:
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat()
+    return x
+
+def IUS_je_goat() = ...
+\end{lstlisting}
+
+  V okamžiku zpracování funkce \texttt{IAL\_IFJ\_jsou\_nejlepsi\_predmety}
+  \textbf{nevíme nic o funkci} \texttt{IUS\_je\_goat}.
+\end{frame}
+
+\begin{frame}{Sémantická analýza}
+      Řešení: \textbf{dva průchody AST}.\\[0.2cm] První průchod \textbf{\underline{deklarací funkcí}}:
+  \vspace{4mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      AST\par\smallskip
+      \resizebox{\linewidth}{!}{\input{tree_inspired_RL}}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      Tabulka symbolů (AVL strom)\par\smallskip
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          level distance=17mm,
+          level 1/.style={sibling distance=33mm},
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
+          edge from parent/.style={draw, thin}
+        ]
+        \node {FUNC\_2\\
+               param: \\
+               return: Unit}
+          child { node {FUNC\_1\\
+                        param: Int, Int \\
+                        return: UNKNOWN\_TYPE} }
+          child { node {FUNC\_3\\
+                        param: Int\\
+                        return: Int} };
+      \end{tikzpicture}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Řešení: \textbf{dva průchody AST}.\\[0.2cm] Druhý průchod \textbf{\underline{těly funkcí}}:
+
+  \vspace{4mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      AST\par\smallskip
+      \resizebox{\linewidth}{!}{\input{tree_2_RL}}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={FUNC_2}]
+def FUNC_2() =
+    var x = y
+\end{lstlisting}
+      \centering
+      Tabulka symbolů (AVL strom)\par\medskip
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          level distance=20mm,
+          level 1/.style={sibling distance=34mm},
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing},
+          edge from parent/.style={draw, thin}
+        ]
+        \node {y\\
+               type: var\\
+               datatype: Double\\
+               scope\_id: 1}
+          child { node {x\\
+                        type: var\\
+                        datatype: \textcolor{red}{UNKNOWN\_TYPE}\\
+                        scope\_id: 1} }
+          child[missing];
+      \end{tikzpicture}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\input{symtab}
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Problém:
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat()
+\end{lstlisting}
+
+  \begin{center}
+    Tabulka symbolů (AVL strom)\par\medskip
+    \begin{tikzpicture}[
+        every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+        font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+      ]
+      \node {IUS\_je\_goat\\
+             type: function\\
+             return: \textcolor{red}{UNKNOWN\_TYPE}};
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{5mm}
+  Jaký \textbf{typ} musí mít \texttt{x}?
+\end{frame}
+
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Problém:
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat() (*\tikz[remember picture]\coordinate (kod_in);*)
+    (*\tikz[remember picture]\coordinate (kod_out);*)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      Tabulka symbolů (AVL strom)\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (avl) {IUS\_je\_goat\\
+                     type: function\\
+                     return: \textcolor{red}{UNKNOWN\_TYPE}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IUS_je_goat}]
+(*\tikz[remember picture]\coordinate (kod2_in);*)
+def IUS_je_goat() = (*\tikz[remember picture]\coordinate (kod2_out);*)
+    return 1
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      AST\_FUNDEF\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (ast) {name: IUS\_je\_goat\\
+                     status: \textcolor{yellow}{NON\_CHECKED}\\
+                     \dots};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm] (kod_out) to node[pop, right] {\,průchod} (kod2_in);
+\end{frame}
+
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Problém:
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat() (*\tikz[remember picture]\coordinate (kod_in);*)
+    (*\tikz[remember picture]\coordinate (kod_out);*)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      Tabulka symbolů (AVL strom)\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (avl) {IUS\_je\_goat\\
+                     type: function\\
+                     return: \textcolor{red}{UNKNOWN\_TYPE}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IUS_je_goat}]
+(*\tikz[remember picture]\coordinate (kod2_in);*)
+def IUS_je_goat() = (*\tikz[remember picture]\coordinate (kod2_out);*)
+    return 1
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      AST\_FUNDEF\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (ast) {name: IUS\_je\_goat\\
+                     status: \textcolor{yellow}{CHECKED}\\
+                     \dots};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm] (kod_out) to node[pop, right] {\,průchod} (kod2_in);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (kod2_out) to node[pop, above] {kontrola} (ast.west);
+\end{frame}
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Problém:
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat() (*\tikz[remember picture]\coordinate (kod_in);*)
+    (*\tikz[remember picture]\coordinate (kod_out);*)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      Tabulka symbolů (AVL strom)\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (avl) {IUS\_je\_goat\\
+                     type: function\\
+                     return: \textcolor{red}{INT\_TYPE}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IUS_je_goat}]
+(*\tikz[remember picture]\coordinate (kod2_in);*)
+def IUS_je_goat() = (*\tikz[remember picture]\coordinate (kod2_out);*)
+    return 1
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      AST\_FUNDEF\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (ast) {name: IUS\_je\_goat\\
+                     status: \textcolor{yellow}{CHECKED}\\
+                     \dots};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm] (kod_out) to node[pop, right] {\,průchod} (kod2_in);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (kod2_out) to node[pop, above] {kontrola} (ast.west);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (kod2_out) to node[pop, sloped, above] {návratový typ} (avl.west);
+\end{frame}
+
+\begin{frame}[fragile]{Sémantická analýza}
+  Problém:
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IAL_IFJ_jsou_nejlepsi_predmety,IUS_je_goat}]
+def IAL_IFJ_jsou_nejlepsi_predmety () =
+    var x = IUS_je_goat() (*\tikz[remember picture]\coordinate (kod_in);*)
+    (*\tikz[remember picture]\coordinate (kod_out);*)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      Tabulka symbolů (AVL strom)\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (avl) {IUS\_je\_goat\\
+                     type: function\\
+                     return: \textcolor{red}{INT\_TYPE}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{8mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+\begin{lstlisting}[basicstyle=\small\ttfamily, emph={IUS_je_goat}]
+(*\tikz[remember picture]\coordinate (kod2_in);*)
+def IUS_je_goat() = (*\tikz[remember picture]\coordinate (kod2_out);*)
+    return 1
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      AST\_FUNDEF\par\medskip
+      \begin{tikzpicture}[remember picture,
+          every node/.style={draw, rounded corners, inner sep=2.5pt, align=left,
+                             font=\scriptsize\ttfamily, execute at begin node=\frenchspacing}
+        ]
+        \node (ast) {name: IUS\_je\_goat\\
+                     status: \textcolor{yellow}{CHECKED}\\
+                     \dots};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm] (kod_out) to node[pop, right] {\,průchod} (kod2_in);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (kod2_out) to node[pop, above] {kontrola} (ast.west);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (kod2_out) to node[pop, sloped, above] {návratový typ} (avl.west);
+  \tikz[remember picture, overlay] \draw[sip, shorten >=6mm, shorten <= 6mm] (avl.west) to node[pop, below] {typ x} (kod_in);
+\end{frame}
