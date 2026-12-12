@@ -1,7 +1,7 @@
 /**
  * @file adt-stack.c
- * @brief Stack abstruct data type for syntax automata
- * @detail Implementaion of basic stack functions (IAL references)
+ * @brief Stack abstruct data type
+ * @details Implementaion of basic stack functions (IAL references)
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-09
@@ -57,8 +57,8 @@ void pop_stack(ADTStack* s) {
     }
 }
 
-/* Find first token occurrence index*/
-int first_token_occurrence(ADTStack* s) {
+/* Find first token occurence index*/
+int first_token_occurence(ADTStack* s) {
     for (int i = s->top - 1; i >= 0; i--) {
         if (s->items[i].symbol == S_TERMINAL) {
             return i;
@@ -67,10 +67,10 @@ int first_token_occurrence(ADTStack* s) {
     return -1;
 }
 
-/* Return first token occurrence as stack cell*/
-SData first_stack_token(ADTStack* s) { return s->items[first_token_occurrence(s)]; }
+/* Return first token occurence as stack cell*/
+SData first_stack_token(ADTStack* s) { return s->items[first_token_occurence(s)]; }
 
-/* Return first token occurrence as stack cell*/
+/* Return first token occurence as stack cell*/
 SData get_stack_top(ADTStack* s) { return (s->items[s->top - 1]); }
 
 /* Return true if full*/
@@ -81,7 +81,7 @@ bool is_empty_stack(ADTStack* s) { return (s->top == 0); }
 
 /* Marker function */
 void set_terminal_as_shifted(ADTStack* s) {
-    int pos = first_token_occurrence(s);
+    int pos = first_token_occurence(s);
 
     if (pos >= 0 && !is_full_stack(s)) {
         SData shift_marker;

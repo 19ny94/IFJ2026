@@ -462,7 +462,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
     SData shift_marker;
     shift_marker.symbol = S_MARKER;
     shift_marker.type.marker = M_SHIFT;
-    insert_precedence_marker(precedence_stack, shift_marker, first_token_occurrence(precedence_stack) + 1);
+    insert_precedence_marker(precedence_stack, shift_marker, first_token_occurence(precedence_stack) + 1);
 
     /* If we get identificator or literal - we can do a leaf*/
     if (token_to_precedence_terminal(token.type) == TERM_ID) {

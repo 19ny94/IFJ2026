@@ -1,6 +1,6 @@
 /**
  * @file adt-stack.h
- * @brief Stack abstruct data type for syntax automata
+ * @brief Stack abstruct data type
  * @details Implementaion of basic stack functions (IAL references)
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
@@ -11,14 +11,18 @@
 #define ADT_STACK_H
 
 /** Define max stack elements counter
- *  cause in general, stack - pseudodynamic structure*/
+    because in general, stack - pseudodynamic structure*/
 #define STACK_MAX 100
 #include "stack-data.h"
 #include <stdbool.h>
 
+/** @brief Stack data type structure
+ */
 typedef struct ADTStack {
-    SData items[STACK_MAX]; // array for stack
-    int top;                // index of stack's top
+    /** array for stack */
+    SData items[STACK_MAX];
+    /** index of stack's top */
+    int top;
 } ADTStack;
 
 /** @brief Initialization stack top index
@@ -46,8 +50,9 @@ void pop_stack(ADTStack* s);
 /** @brief Return first terminal occurence
  *  @param s - Stack structure
  *  @return index of first found(from StackTop) token
+ *          -1 - if there no tokens(alias terminals)
  */
-int first_token_occurrence(ADTStack* s);
+int first_token_occurence(ADTStack* s);
 
 /** @brief Return stack's top data
  *  @param s - Stack structure
@@ -69,7 +74,7 @@ bool is_full_stack(ADTStack* s);
  */
 bool is_empty_stack(ADTStack* s);
 
-/** @brief Change terminal parametr, tells that terminal was shifted
+/** @brief Put M_SHIFT marker after first terminal symbol
  *  @param s - Stack structure
  */
 void set_terminal_as_shifted(ADTStack* s);
@@ -81,7 +86,6 @@ void set_terminal_as_shifted(ADTStack* s);
 SData first_stack_token(ADTStack* s);
 
 /** @brief Make stack element from token
- *  @param s - Stack structure
  *  @param token - scanner given token
  *  @return StackData element from given token
  */
@@ -98,10 +102,11 @@ void insert_precedence_marker(ADTStack* s, SData data, int pos);
 /** @brief Function find index of first(from StackTop) shift marker
  *  @param s - Stack structure
  *  @return index of shift marker
+ *          -1 - if there no M_SHIFT marker
  */
 int find_first_shift(ADTStack* s);
 
-/** @brief Push ASt node as a stack element
+/** @brief Push AST node as a stack element
  *  @param ast_node_stack - Stack structure, which contain AST nodes
  *  @param node - AST node, which we want to push on stack
  */
