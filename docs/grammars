@@ -1,0 +1,125 @@
+e - empty string
+
+# Start program grammar
+# In general, all programs we can describe as: prologue - fun_list - end
+PROGRAM :: PROLOGUE FUNCS EOF
+
+# Prologue grammar
+PROLOGUE :: import id . * EOL
+
+# Recursive function list, 0 ... N function declaration
+FUNCS :: FUNDEF FUNCS
+FUNCS :: e #Easily it can be program without function
+
+# Function definotion
+# OPT in this can meen "optional". In IFJ2026 we needn't to define return type
+FUNDEF :: MAIN def id (PARAM) OPT_TYPE = FUNBODY
+
+# Exactly one function must be main in every program.
+# I think it must be control inside parser
+MAIN :: @main OPT_EOL
+MAIN :: e
+
+# Big part of optional new_line we gonna handle with rule that
+# Everywhere inside parentheses can be new_line
+# But some rules of new_line we can handle with gramar
+OPT_EOL :: EOL
+OPT_EOL :: e
+
+# Function parameters
+PARAM :: e
+PARAM :: id : TYPE PARAM_CONTINUE
+
+#
+PARAM_CONTINUE :: e
+PARAM_CONTINUE :: , PARAM_MORE
+
+#
+PARAM_MORE :: e
+PARAM_MORE :: id: TYPE PARAM_CONTINUE
+
+#Defing types
+TYPE :: Unit
+TYPE :: Int
+TYPE :: Double
+TYPE :: String
+
+#Defing return type
+OPT_TYPE :: : TYPE
+OPT_TYPE :: e
+
+# Function body
+# There two(tree) ways to construct function body
+# 	id(param)[: return_type] = expression-or_funcall
+# 	id(param)[: return_type] = NEW_LINE
+# 		BLOCK
+FUNBODY :: VALUE EOL
+FUNBODY :: BLOCK
+
+# Expression or funcall
+VALUE :: expression
+VALUE :: FUNCALL
+
+# Funcall
+FUNCALL :: id(ARG)
+
+# Function arguments
+ARG :: TERM ARG_CONTINUE
+ARG :: e
+
+ARG_CONTINUE :: e
+ARG_CONTINUE :: , ARG_MORE
+
+ARG_MORE:: e
+ARG_MORE:: TERM ARG_CONTINUE
+
+# Literals
+TERM :: id
+TERM :: int_literal
+TERM :: string_literal
+TERM :: double_literal
+
+#Defing block
+BLOCK :: EOL INDENT COMMAND DEDENT
+
+#Commands
+COMMAND :: COMMAND_LIST COMMAND_MORE
+
+COMMAND_LIST :: IF
+COMMAND_LIST :: WHILE
+COMMAND_LIST :: OTHER OTHER_MORE
+
+COMMAND_MORE :: COMMAND
+COMMAND_MORE :: e
+
+#Other command
+OTHER :: NON_MOD_VAR
+OTHER :: MOD_VAR
+OTHER :: ASSIGN
+OTHER :: RETURN
+OTHER :: FUNCALL
+OTHER :: expression
+
+# There can be sequence of commands when they separate by semicolon(forbidden new_line)
+OTHER_MORE :: ; OTHER OTHER_MORE
+OTHER_MORE :: EOL
+
+# If
+IF :: if expression then BLOCK else BLOCK
+
+# variables
+NON_MOD_VAR :: val id OPT_TYPE = VALUE
+MOD_VAR :: var id OPT_TYPE = VALUE
+
+# while cycle
+WHILE :: while expression do BLOCK
+
+# assign
+ASSIGN :: id = VALUE
+
+# return
+RETURN :: return RET_VAL
+
+# return_value
+RET_VAL :: VALUE
+RET_VAL :: e
