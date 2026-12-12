@@ -19,12 +19,12 @@ typedef enum {
     TERM_UNARY,  // Unary(-)
     TERM_MULDIV, // *, /
     TERM_ADDSUB, // +, -
-    TERM_REL,    // <, <=, >, =>
+    TERM_REL,    // <, <=, >, >=
     TERM_EQ,     // ==, !=
     TERM_ID,     // i
     TERM_LPAREN, // (
     TERM_RPAREN, //  )
-    TERM_DL,     /* pseudotoken $, can be interpredt as a
+    TERM_DL,     /* pseudotoken $, can be interpreted as a
                   * init stack value or end of token flow */
 } Terminal;
 
@@ -60,7 +60,7 @@ ErrorCode expression_parse(Token* token, ASTNode** result_subtree);
 
 /**
  * @brief Create AST leafs
- * @param token - token represent identificator
+ * @param token - token represent identifier
  * @return Leaf with type IDENTIFIER - if token type is TOKEN_ID
  *         Leaf with type LITERAL    - if token is any literal type
  */

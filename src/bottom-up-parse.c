@@ -7,8 +7,8 @@
  */
 
 /* AI use:
- * After look_ahead() added in parser.c Danil provide two tokens: current and next
- * PSA used function get_next_token(), but after this change PSA start work badly
+ * After look_ahead() added in parser.c Danil provided two tokens: current and next
+ * PSA used function get_next_token(), but after this change PSA started work badly
  * Final solution: use parser's advance() function
  * Used prompt:  «Why does the parser fail after the lookahead commit, and can PSA just use advance()?»*/
 #include "bottom-up-parse.h"
@@ -19,11 +19,13 @@
 #include "stack-data.h"
 #include <stdbool.h>
 
+/** Number of terminals */
 #define NUM_OF_TERM 9
+/** Number of precedence grammar rules */
 #define NUM_OF_RULE 8
 
 /**
- * @brief structure for rules to track which one is being used
+ * @brief Enum for rules to track which one is being used
  */
 typedef enum {
     RULE_ID,
@@ -54,9 +56,11 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
 /**
  * @brief Create binary AST node for operators
  *
- * @param operator -> Type of operation( binary_+, bnary_-, *, / etc.)
+ * @param operator -> Type of operation( binary(+), binary(-), *, / etc.)
  * @param operand_1 -> node contain first operand
  * @param operand_2 -> node contain second operand
+ * @return NULL - node creation error
+ *         node - otherwise
  */
 static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, ASTNode* operand_2) {
     ASTNode* children[2] = {operand_1, operand_2};
@@ -73,6 +77,8 @@ static ASTNode* ast_make_binary_tree(TokenTypes operator, ASTNode* operand_1, AS
  *
  * @param operation - unary operation type
  * @param operand - node contain operand
+ * @return NULL - node creation error
+ *         node - otherwise
  */
 static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
     ASTNode* node = ast_make_tree(AST_UNARY_OP, NO_POS, NO_POS, 1, &operand);
@@ -84,7 +90,7 @@ static ASTNode* ast_make_unary_tree(TokenTypes operation, ASTNode* operand) {
 }
 
 ASTNode* ast_psa_leaf(Token* token) {
-    /* Token_to_precedence_terminal return TERM_ID for identificator and literals at the same time
+    /* Token_to_precedence_terminal return TERM_ID for identifier and literals at the same time
      * So we can choose between two options */
     if (token->type == TOKEN_ID) {
         return ast_make_leaf(AST_IDENTIFIER, token->line, token->column, token->type, token->buffer);
@@ -127,11 +133,11 @@ typedef struct {
  */
 static const PrecedenceRule precedence_rule_table[] = {
     {{PSA_ID},                    1},     // E := i
-    /* This rule i need for empty function body.
+    /* This rule I need for empty function body.
      * In IFJ26 body function can't be empty, must contain () at least
      * But at the same time, function can contain expression in every position
-     * So () is subset of expression, and there need't to make another rule in LL-gramatik
-     * Easialy i can express in by PSA*/
+     * So () is subset of expression, and there needn't to make another rule in LL-grammar
+     * Easily I can express it by PSA*/
     {{PSA_LP,            PSA_PP}, 2},     // E := ()
     {{PSA_UNARY_MINUS,  PSA_EXP}, 2},     // E := -E
     {{PSA_LP,  PSA_EXP,  PSA_PP}, 3},     // E := (E)
@@ -158,7 +164,7 @@ static const PrecedenceRule precedence_rule_table[] = {
  *
  * Markers and other non-terminal items do not match terminal grammar symbols.
  *
- * Ilustration:
+ * Illustration:
  *
  * Stack:       E       +       E
  *
@@ -174,20 +180,20 @@ static const PrecedenceRule precedence_rule_table[] = {
  */
 static bool matches_rule_symbol(SData item, PrecedenceGrammar expected) {
 
-    /* As i assume - E that a non-terminal that always defines left part of rule*/
+    /* As I assume, E is a non-terminal that always defines left part of rule*/
     if (expected == PSA_EXP) {
         return item.symbol == S_NONTERMINAL;
     }
 
-    /* We don't have rule like E := E - it gives no sence, so gets only terminals(alias token)*/
+    /* We don't have rule like E := E - it gives no sense, so gets only terminals(alias token)*/
     if (item.symbol != S_TERMINAL) {
         return false;
     }
 
     switch (expected) {
 
-    /* In this and other cases, princip of work:
-     * If we expecte ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
+    /* In this and other cases, principle of work:
+     * If we expect ID, and token on stack has type ID, INT or DOUBLE - we satisfied*/
     case PSA_ID:
         return item.type.token == TOKEN_ID || item.type.token == TOKEN_INT_NUMBER ||
                item.type.token == TOKEN_DOUBLE_NUMBER || item.type.token == TOKEN_STRING_LITERAL;
@@ -252,14 +258,14 @@ static bool stack_expects_unary(ADTStack* s) {
         return false;
     }
 
-    /** After marker also expect unary - we
+    /* After marker also expect unary - we
      * reduce generally in case of second argument of binary operators
      * I assume that expression as a "a + -b" */
     if (top.symbol == S_MARKER) {
         return true;
     }
 
-    /* The same as with non-terminals - we expect binary operators after identificators*/
+    /* The same as with non-terminals - we expect binary operators after identifiers*/
     switch (top.type.token) {
     case TOKEN_ID:
     case TOKEN_INT_NUMBER:
@@ -269,20 +275,20 @@ static bool stack_expects_unary(ADTStack* s) {
         return false;
 
     /* From LeO's feedback: expressions as a "a + - - b" not correct
-     * First unary minus must be identified correcrly, so if already have one unary you don't expect
+     * First unary minus must be identified correctly, so if already have one unary you don't expect
      * another one
      */
     case TOKEN_UNARY_MINUS:
         return false;
 
-    /* For all other cases i assume that unary can be */
+    /* For all other cases I assume that unary can be */
     default:
         return true;
     }
 }
 
-/** Just for get shirft or reduce there no need
-    to implement table for 16 operations*/
+/* Just for get shift or reduce there no need
+   to implement table for 16 operations*/
 Terminal token_to_precedence_terminal(TokenTypes token) {
     switch (token) {
 
@@ -320,7 +326,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
         return TERM_RPAREN;
 
     /* Other tokens we don't need in precedence SA
-     * That usefull also for expression ending.
+     * That useful also for expression ending.
      * For example, we must finish when handle expression and get keyword "then",
      * All keywords, which we don't need is $-terminal for us*/
     default:
@@ -344,7 +350,7 @@ Terminal token_to_precedence_terminal(TokenTypes token) {
  * Precedence table:
  *              Unary_minus {*, /} {+, -} {<,<=...} {==, !=} i   (   )   $
  *  Unary_minus     <         >       >      >         >     <   <   >   >
- *  {*. /}          <         >       >      >         >     <   <   >   >
+ *  {*, /}          <         >       >      >         >     <   <   >   >
  *  {+, -}          <         <       >      >         >     <   <   >   >
  *  {<, <=..}       <         <       <      X         >     <   <   >   >
  *  {==, !=}        >         <       <      <         X     <   <   >   >
@@ -379,7 +385,7 @@ static const PrecedenceMarker precedence_table[NUM_OF_TERM][NUM_OF_TERM] = {
 
 ErrorCode expression_parse(Token* token, ASTNode** result_subtree) {
 
-    /* Creat stack, doesn't use in SA except expressions*/
+    /* Create stack, doesn't use in SA except expressions*/
     ADTStack precedence_stack;
     /* Stack for AST nodes*/
     ADTStack ast_nodes_stack;
@@ -409,9 +415,9 @@ ErrorCode expression_parse(Token* token, ASTNode** result_subtree) {
              *     ^
              *     |
              *  That must be expression here, but it doesn't
-             *  So we have $ on stack, and get $ as a input terminal, cause "then" represent
+             *  So we have $ on stack, and get $ as a input terminal, because "then" represent
              * $_terminal. So we can surely say that we met the condition only in case, when we have
-             * E on stack. That means, that we aplicated N number of rules
+             * E on stack. That means, that we applied N number of rules
              */
 
             /* Control that: STACK[E]*/
@@ -420,7 +426,7 @@ ErrorCode expression_parse(Token* token, ASTNode** result_subtree) {
                 *result_subtree = get_stack_top(&ast_nodes_stack).type.ast_tree;
                 return ERR_OK;
             }
-            /* As i said, in other cases $ on stack and $ as input token isn't correct */
+            /* As I said, in other cases $ on stack and $ as input token isn't correct */
             return error_report(ERR_SYNTAX, token->line, token->column);
         }
 
@@ -452,7 +458,7 @@ ErrorCode expression_parse(Token* token, ASTNode** result_subtree) {
 /**
  * @brief Shift marker action(routine)
  * @details Change last terminal, for example, a on a<, push next symbol
- * @param precedence stack - Stack structure for precedence SA
+ * @param precedence_stack - Stack structure for precedence SA
  * @param ast_node_stack - Stack structure for AST build
  * @param token - Input token from scanner
  */
@@ -464,7 +470,7 @@ static void marker_shift(ADTStack* precedence_stack, ADTStack* ast_node_stack, T
     shift_marker.type.marker = M_SHIFT;
     insert_precedence_marker(precedence_stack, shift_marker, first_token_occurence(precedence_stack) + 1);
 
-    /* If we get identificator or literal - we can do a leaf*/
+    /* If we get identifier or literal - we can do a leaf*/
     if (token_to_precedence_terminal(token.type) == TERM_ID) {
         /* Create leaf */
         SData ast_node;
@@ -491,6 +497,8 @@ static void marker_equal(ADTStack* precedence_stack, Token token) {
  * @brief Reduce marker action
  * @param precedence_stack - Stack structure for precedence SA
  * @param ast_node_stack - Stack structure for AST build
+ * @return false - error in rule application(corresponding rule wasn't found)
+ *         true - rule was successfully applied
  *
  * Use of AI:
  * AI suggested how to "brute force" rules as a concept
@@ -499,9 +507,9 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
 
     /* Find the nearest shift marker from the stack top; it marks the
      * left boundary of the handle to be reduced.
-     * In that case i start handle from first shift_marker occurancy
-     * handle_start = shift_position + 1, cause shift isn't part of rules
-     * I do increment here to avoid + 1 as a magic contant*/
+     * In that case I start handle from first shift_marker occurrence
+     * handle_start = shift_position + 1, because shift isn't part of rules
+     * I do increment here to avoid + 1 as a magic constant*/
     int marker_position = find_first_shift(precedence_stack);
     if (marker_position < 0) {
         return false;
@@ -516,13 +524,13 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
      *                              |                   |
      *                         handle_start       Stack_top_idx
      *
-     * and i can find length of handle part
+     * and I can find length of handle part
      */
     int handle_len = precedence_stack->top - handle_start;
 
-    /* That cycle do "brut" matching rule and handle part
+    /* That cycle do "brute" matching rule and handle part
      * That possible to do "sizeof(precedence_rule_table) / sizeof(precedence_rule_table[0])"
-     * instead of using magic number NUM_OF_RULE but i think that hard to read
+     * instead of using magic number NUM_OF_RULE but I think that hard to read
      */
     for (int rule_index = 0; rule_index < NUM_OF_RULE; rule_index++) {
         const PrecedenceRule* rule = &precedence_rule_table[rule_index];
@@ -532,7 +540,7 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
             continue;
         }
 
-        /* variable "matches" declared in cycle, cause we check each rule for a match individually,
+        /* variable "matches" declared in cycle, because we check each rule for a match individually,
          * stopping at the first match(two or more matches can't happen)*/
         bool matches = true;
 
@@ -552,7 +560,7 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
             /* Do AST build operation if it can */
             ast_operation(precedence_stack, ast_node_stack, rule_index, handle_start);
 
-            /* Create new elem of stack to applicate rule - expression, E*/
+            /* Create new elem of stack to apply rule - expression, E*/
             SData exp;
             exp.symbol = S_NONTERMINAL;
 
@@ -573,7 +581,7 @@ static bool marker_reduce(ADTStack* precedence_stack, ADTStack* ast_node_stack) 
  *
  * @param precedence_stack - Stack structure for precedence SA. Contain binary operators
  * @param ast_node_stack - Stack structure for AST nodes. Contain intermediate result of subtree building
- * @param rule_index - num of rule of applicated rule
+ * @param rule_index - num of rule of applied rule
  * @param handle_start - stack index of handle start
  */
 static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, RuleIndex rule_index,
@@ -602,7 +610,6 @@ static void ast_operation(ADTStack* precedence_stack, ADTStack* ast_node_stack, 
         pop_stack(ast_node_stack);
         ASTNode* left = get_stack_top(ast_node_stack).type.ast_tree;
         pop_stack(ast_node_stack);
-        /* Get operator from stack TODO*/
         TokenTypes operator = precedence_stack->items[handle_start + 1].type.token;
         /* New created node push into stack */
         push_node(ast_node_stack, ast_make_binary_tree(operator, left, right));
