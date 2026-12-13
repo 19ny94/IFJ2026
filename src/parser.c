@@ -5,7 +5,7 @@
  *          for control structures and the mandatory program prologue.
  *
  * @author Daniil Bulgar <MER0WN>
- * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
+ * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-31
  */
 

@@ -1,10 +1,10 @@
 /**
  * @file symtable.c
  * @brief AVL tree data structure
- * @detail Implementations of AVL tree functions in context of symtable
+ * @details Implementation of AVL tree functions in context of symtable
  *
  * @author Sydorenko Yehor <xsydory00@stud.fit.vut.cz>
- * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
+ * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-17
  */
 
@@ -14,22 +14,23 @@
 #include <string.h>
 
 /**
- * @brief Returns bigger number of the two
+ * @brief Returns the bigger of two numbers
  * @param a first number
  * @param b second number
+ * @return the bigger of a and b
  */
 int max(int a, int b) { return (a > b) ? a : b; }
 
 // AVL Functions
 
-// Getting the height
+/* Height of the node, 0 for empty subtree */
 int avl_height(AVLnode* root) {
     if (root == NULL)
         return 0;
     return root->height;
 }
 
-// Balance factor
+/* Balance factor: height of right subtree minus height of left subtree */
 int avl_balance(AVLnode* root) {
     if (root == NULL) {
         return 0;
@@ -37,10 +38,10 @@ int avl_balance(AVLnode* root) {
     return avl_height(root->right) - avl_height(root->left);
 }
 
-// Creating a node is similar to BST except with the inclusion of height
+/* Creating a node is similar to BST, except that height is also set */
 AVLnode* avl_create_node(char* key, SymbolData d) {
     AVLnode* new = (AVLnode*)malloc(sizeof(AVLnode));
-    // zkontrolovat úspěšnost operace malloc
+    // check that malloc was successful
     if (!new) {
         error_report(ERR_INTERNAL, NO_POS, NO_POS); // malloc fail
         return NULL;
@@ -60,6 +61,7 @@ AVLnode* avl_create_node(char* key, SymbolData d) {
     return new;
 }
 
+/* Right rotation: left child x becomes the new root of the subtree */
 AVLnode* avl_rotate_right(AVLnode* y) {
     AVLnode* x = y->left;
     y->left = x->right;
@@ -69,6 +71,7 @@ AVLnode* avl_rotate_right(AVLnode* y) {
     return x;
 }
 
+/* Left rotation: right child x becomes the new root of the subtree */
 AVLnode* avl_rotate_left(AVLnode* y) {
     AVLnode* x = y->right;
     y->right = x->left;
@@ -78,7 +81,11 @@ AVLnode* avl_rotate_left(AVLnode* y) {
     return x;
 }
 
-// Search - just like bst
+/** 
+ * @brief Search - just like bst 
+ * @param root - root of AVL tree
+ * @param key - primary key for searching
+ * @return */
 AVLnode* avl_search_tree(AVLnode* root, char* key) {
     if (root == NULL) {
         return NULL;
@@ -96,7 +103,7 @@ AVLnode* avl_search_tree(AVLnode* root, char* key) {
     }
 }
 
-// Insert adds AVL factor to it
+/** @brief Insert adds AVL factor to it */
 AVLnode* avl_insert(AVLnode* root, char* key, SymbolData d, bool* success) {
     if (root == NULL) {
         AVLnode* new = avl_create_node(key, d);
@@ -107,7 +114,7 @@ AVLnode* avl_insert(AVLnode* root, char* key, SymbolData d, bool* success) {
     }
     int result = strcmp(key, root->key);
     if (result == 0) {
-        *success = false; // Duplicate found!!
+        *success = false; // Duplicate found
         error_report(ERR_REDEFINITION, NO_POS, NO_POS);
         return root;
     }
@@ -146,7 +153,7 @@ AVLnode* avl_insert(AVLnode* root, char* key, SymbolData d, bool* success) {
         return avl_rotate_right(root);
     }
 
-    if (balance > 1 && avl_balance(root->right) < 0) // RL situation - root left heavy and right
+    if (balance > 1 && avl_balance(root->right) < 0) // RL situation - root right heavy and right
                                                      // child left heavy. Mirroring a LR situation.
     {
         root->right = avl_rotate_right(root->right);
@@ -177,7 +184,7 @@ AVLnode* avl_delete(AVLnode* root, char* key) {
 
     // Found node with that key
 
-    // Doesn't have any sons (or daughters)
+    // Doesn't have any children
     if (result == 0) {
         if ((root->left == NULL) && (root->right == NULL)) {
             free(root->key);
@@ -186,21 +193,21 @@ AVLnode* avl_delete(AVLnode* root, char* key) {
         }
 
         // Only has one child
-        if (root->left == NULL) { // Doesn't have left son
+        if (root->left == NULL) { // Doesn't have left child
             AVLnode* onlyChild = root->right;
             free(root->key);
             free(root);
             return onlyChild;
-        } else if (root->right == NULL) { // Doesn't have right son
+        } else if (root->right == NULL) { // Doesn't have right child
             AVLnode* onlyChild = root->left;
             free(root->key);
             free(root);
             return onlyChild;
         }
 
-        // Has both sons
+        // Has both children
         if ((root->left != NULL) && (root->right != NULL)) {
-            AVLnode* max = avl_max(root->left); // Finding maximum
+            AVLnode* max = avl_max(root->left); // Finding maximum in left subtree
             root->key = max->key;
             root->data = max->data;
             root->left = avl_delete(root->left, max->key);
@@ -227,7 +234,7 @@ AVLnode* avl_delete(AVLnode* root, char* key) {
         root->left = avl_rotate_left(root->left);
         return avl_rotate_right(root);
     }
-    // RL situation - root left heavy and right
+    // RL situation - root right heavy and right
     // child left heavy. Mirroring a LR situation.
     if (balance > 1 && avl_balance(root->right) < 0) {
         root->right = avl_rotate_right(root->right);
@@ -249,8 +256,8 @@ void avl_free_tree(AVLnode* root) {
 
 // SYMTABLE FUNCTIONS
 //  Initializes a symtable
-void symtable_init(Symtable* table) { // SYMTABLE CONSISTS OF A SCOPE STACK FOR LOCAL THINGS
-                                      // (variables only here) and AVL TREE FOR FUNCTIONS
+void symtable_init(Symtable* table) { // Symtable consists of a scope stack for local symbols
+                                      // (variables only) and an AVL tree for functions
     if (table == NULL)
         return;
 
@@ -258,7 +265,7 @@ void symtable_init(Symtable* table) { // SYMTABLE CONSISTS OF A SCOPE STACK FOR 
     init_stack(&table->scope_stack);
 }
 
-// Free it up
+// Frees the whole symtable
 void symtable_free(Symtable* table) {
     if (table == NULL)
         return;
@@ -313,18 +320,18 @@ AVLnode* symtable_search(Symtable* table, char* key) {
     if (table == NULL || key == NULL)
         return NULL;
     for (int i = table->scope_stack.top - 1; i >= 0;
-         i--) { // INITIALLY STARTS AT (..).top-1 because top is the empty peak of the stack
+         i--) { // Starts at top-1, because top is the first empty cell of the stack
         SData* cell = &(table->scope_stack.items[i]); // We go through from most nested scope to higher levels
 
         // Making sure the cell is a scope
         if (cell->symbol == S_SCOPE && cell->type.scope_root != NULL) {
             AVLnode* found = avl_search_tree(cell->type.scope_root, key);
             if (found != NULL) {
-                return found; // It iz found!!!!
+                return found; // Found
             }
         }
     }
-    return avl_search_tree(table->global_tree, key); // If local variables doesn't work, it searches for local functions
+    return avl_search_tree(table->global_tree, key); // If not found in local scopes, search global functions
 }
 
 bool symtable_insert(Symtable* table, char* key, SymbolData d) {
@@ -347,8 +354,8 @@ bool symtable_insert(Symtable* table, char* key, SymbolData d) {
             return false; // Error: Declaring a variable outside any scope
         }
 
-        SData* top_data = &(table->scope_stack.items[table->scope_stack.top - 1]); // We need such an ugly lil thing to
-                                                                                   // directly to modify the symtable
+        SData* top_data = &(table->scope_stack.items[table->scope_stack.top - 1]); // Pointer to the stack cell, so we can
+                                                                                   // modify the symtable directly
 
         if (top_data->symbol != S_SCOPE) {
             error_report(ERR_INTERNAL, NO_POS, NO_POS);
@@ -362,7 +369,7 @@ bool symtable_insert(Symtable* table, char* key, SymbolData d) {
     return false;
 }
 
-/*Here are the following functions that were developed
+/* The following helper functions were developed
  * as needed while working with symtable */
 bool symtable_is_constant(AVLnode* node) {
     if (node != NULL) {
@@ -425,7 +432,7 @@ DataType symtable_get_return_type(AVLnode* node) {
 SymbolData symtable_create_symdata_param(DataType data_type, bool is_contant, int scope_id) {
     /* Create symtable data element */
     SymbolData variable;
-    /*Parameters are constants at the highest level of the scope*/
+    /* Parameters are constants at the highest level of the scope */
     variable.type = SYMBOL_VARIABLE;
     variable.info.var.is_constant = is_contant;
     variable.info.var.datatype = data_type;

@@ -7,7 +7,7 @@
  *         identifiers, numeric and string literals, as well as operators.
  *
  * @author Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
- * @coauthor Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
+ * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
  * @date 2026-10-26
  */
 #include "scanner.h"
