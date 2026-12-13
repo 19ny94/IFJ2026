@@ -81,8 +81,8 @@ AVLnode* avl_rotate_left(AVLnode* y) {
     return x;
 }
 
-/** 
- * @brief Search - just like bst 
+/**
+ * @brief Search - just like bst
  * @param root - root of AVL tree
  * @param key - primary key for searching
  * @return */
@@ -354,8 +354,8 @@ bool symtable_insert(Symtable* table, char* key, SymbolData d) {
             return false; // Error: Declaring a variable outside any scope
         }
 
-        SData* top_data = &(table->scope_stack.items[table->scope_stack.top - 1]); // Pointer to the stack cell, so we can
-                                                                                   // modify the symtable directly
+        SData* top_data = &(table->scope_stack.items[table->scope_stack.top - 1]); // Pointer to the stack cell, so we
+                                                                                   // can modify the symtable directly
 
         if (top_data->symbol != S_SCOPE) {
             error_report(ERR_INTERNAL, NO_POS, NO_POS);

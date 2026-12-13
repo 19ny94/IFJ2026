@@ -39,7 +39,7 @@ typedef struct SymbolD {
             DataType param_list[PARAM_MAX]; ///< types of parameters
             DataType return_type;           ///< return type of function
         } func;                             ///< used when type is SYMBOL_FUNCTION
-    } info; ///< variable or function information
+    } info;                                 ///< variable or function information
 } SymbolData;
 
 /** @brief Node of AVL tree */
