@@ -1,9 +1,9 @@
 /**
  * @file semantic.c
- * @brief Implementation semantic actions
+ * @brief Implementation of semantic actions
  *
  * @author Andreichenko Oleksandr <xandreo00@stud.fit.vut.cz>
- * @coauthor Yehor Sydorenko <xsydory00@stud.fit.vut.cz>
+ * @author Yehor Sydorenko <xsydory00@stud.fit.vut.cz> (co-author)
  * @date 2026-11-18
  */
 #include "semantic.h"
@@ -12,18 +12,18 @@
 #include "parser.h"
 #include "symtable.h"
 
-/* Number of functions built-in IFJ26*/
+/** Number of IFJ26 built-in functions */
 #define NUM_OF_BUILTIN_FUN 10
 
-/* Macro for symtable function */
+/** Marks a symbol as constant (read-only) when it is inserted into symtable */
 #define CONSTANT true
 
-/* Scope parametr
- * SCOPE_GLOBAL - search in all symtable *
- * SCOPE_LOCAL - search in current scope */
+/**
+ * @brief Scope type for redefinition check
+ */
 typedef enum {
-    SCOPE_GLOBAL,
-    SCOPE_LOCAL,
+    SCOPE_GLOBAL, ///< search in the whole symtable
+    SCOPE_LOCAL,  ///< search in the current scope only
 } ScopeType;
 
 /* AI use:
@@ -31,10 +31,14 @@ typedef enum {
  * because binary operation and function call have more than one child
  * Used prompt: «How can I tell type_casting_node which operand or argument
  *               must be converted, can it be done with enum?» */
+/**
+ * @brief Target of Int->Double conversion
+ * @details Each value specifies which subtree of the parent node must be converted
+ */
 typedef enum {
-    CONVERT_CHILD,         // the only child: init_val, assign body, return expr, fundef body
-    CONVERT_LEFT_OPERAND,  // operand1 of binary operation
-    CONVERT_RIGHT_OPERAND, // operand2 of binary operation
+    CONVERT_CHILD,         ///< the only child: init_val, assign body, return expr, fundef body
+    CONVERT_LEFT_OPERAND,  ///< operand1 of binary operation
+    CONVERT_RIGHT_OPERAND, ///< operand2 of binary operation
 } ConvertTarget;
 
 static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node);
@@ -63,13 +67,14 @@ static ErrorCode type_casting_node(ASTNode* node, int child_index);
 /* AI use:
  * AI was used to start this structure.
  * Used prompt: «Show how to declare and initialize an array of structures (table of built-in functions),
- *               do it abstructly, so that this might serve as advice»
+ *               do it abstractly, so that this might serve as advice»
  *
  *              «How to handle the Any parameter type of print/toStr in call_treatment?» */
 
+/** Table of IFJ26 built-in functions inserted into symtable before the first pass */
 static const BuiltinFuncion function[] = {
     /* Print exactly one value
-     * UNKNOWN_TYPE because can get any type as parametr*/
+     * UNKNOWN_TYPE because it can get any type as a parameter*/
     {"print",      1, {UNKNOWN_TYPE},              UNIT_TYPE},
     {"readLine",   0, {0},                      STRING_TYPE},
     {"readInt",    0, {0},                      INT_TYPE},
@@ -85,30 +90,35 @@ static const BuiltinFuncion function[] = {
 // clang-format on
 
 /* AI use:
- * AI purpose create global variable to storage current function return type to compare
+ * AI proposed to create a global variable to store the current function return type to compare
  * Used prompt: «What should be the third argument of return_treatment — how to get the return type of the current
  * function?»
  *
- * static here for two reason:
- * 1.prevence "multiple definition" error
- * 2. Obviosly, who change and work with them */
+ * static here for two reasons:
+ * 1. prevention of "multiple definition" error
+ * 2. it is obvious who changes and works with them */
+/** Return type of the function whose body is being checked */
 static DataType current_return_type;
-/* Root node of the program (AST_PROGRAM)
- * Set once in semantic_action, before both passes
- * Used to find function definition by name, when a function without
- * declared return type is called before its body was checked */
+/**
+ * @brief Root node of the program (AST_PROGRAM)
+ * @details Set once in semantic_action, before both passes.
+ *          Used to find function definition by name, when a function without
+ *          declared return type is called before its body was checked
+ */
 static ASTNode* program_node;
+/** Unique id for the next created scope */
 static int next_scope_id = 1;
+/** Id of the scope that is being checked */
 static int current_scope_id = 0;
 static bool is_math_or_concat_op(TokenTypes op);
 static bool is_relational_op(TokenTypes op);
 
 ErrorCode semantic_action(ASTNode* node) {
-    /* Pass a pointer, which point to program node */
+    /* Pass a pointer, which points to the program node */
     program_node = node;
     next_scope_id = 1;
     current_scope_id = 0;
-    /* Create and init symtable stucture */
+    /* Create and init symtable structure */
     Symtable symtbl;
     symtable_init(&symtbl);
     /* Insert all built-in functions */
@@ -146,12 +156,12 @@ static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node) {
         /* Fill symtable with functions from AST */
         for (int fun_num = 0; fun_num < node->data.program.function_count; fun_num++) {
             ASTNode* current_fun = node->data.program.functions[fun_num];
-            /* Funciton redefinition check */
+            /* Function redefinition check */
             CHECK(redefinition_check(symtbl, current_fun->data.fundef.name, SCOPE_GLOBAL));
             /*Create symtable item with function */
             SymbolData symdata;
             CHECK(param_add(current_fun, &symdata));
-            /* if insert unsuccess for some reason */
+            /* if insertion is unsuccessful for some reason */
             if (symtable_insert(symtbl, current_fun->data.fundef.name, symdata) == false) {
                 return error_report(ERR_INTERNAL, NO_POS, NO_POS);
             }
@@ -162,19 +172,19 @@ static ErrorCode fun_symtable_filling(Symtable* symtbl, ASTNode* node) {
 }
 
 /**
- * @brief Control main function annotation
- * @details main function, according to specification,
- *          must has return type Unit and has no parameters
- * @param node - ASTNode structure
+ * @brief Check main function
+ * @details According to specification, main function
+ *          must have return type Unit and must not have parameters
+ * @param node - AST_FUNDEF node of main function
  * @return ERR_OK - if success
  *         ERR_TYPE - wrong return type
- *         ERR_CALL_ARGS - wrong return type
+ *         ERR_CALL_ARGS - main function has parameters
  */
 static ErrorCode main_fun_treatment(ASTNode* node) {
-    /* Main function according to specification must hasn't any arguments*/
+    /* Main function according to specification must not have any arguments*/
     if (node->data.fundef.param_count != 0) {
         return error_report(ERR_CALL_ARGS, node->line, node->column);
-        /* Main function according to specification must has an Unit return type*/
+        /* Main function according to specification must have a Unit return type*/
     } else if (node->datatype != UNIT_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -183,22 +193,22 @@ static ErrorCode main_fun_treatment(ASTNode* node) {
 
 /**
  * @brief Fill symtable with block content and do treatment
- * @details Depending on the ASTNode type do corresponding contols
+ * @details Depending on the ASTNode type do corresponding checks
  *
  * @param symtbl - Symtable structure
- * @param node - ASTNode structure
- * @returns ERR_OK - if success
- *          else - in error cases
- *
- * */
+ * @param node - AST_BLOCK node
+ * @param return_type - output: type of the last statement of the block
+ * @return ERR_OK - if success
+ *         else - in error cases
+ */
 static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataType* return_type) {
 
     if (node != NULL && node->type == AST_BLOCK) {
 
         /* From Leo's feedback:
-         * Every block can have its' own scope
+         * Every block can have its own scope
          * So function params and function body can be different scopes
-         * Also that true according to Scala compiler */
+         * That is also true according to Scala compiler */
         int saved_scope_id = current_scope_id;
         current_scope_id = next_scope_id++;
         symtable_enter_block(symtbl);
@@ -224,7 +234,7 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
             } else if (current_stmt->type == AST_WHILE) {
                 CHECK(while_treatment(symtbl, current_stmt));
                 *return_type = UNIT_TYPE;
-                /* return statment */
+                /* return statement */
             } else if (current_stmt->type == AST_RETURN) {
                 CHECK(return_treatment(symtbl, current_stmt));
                 *return_type = current_return_type;
@@ -241,11 +251,11 @@ static ErrorCode block_symtable_filling(Symtable* symtbl, ASTNode* node, DataTyp
 }
 
 /**
- * @brief Symtable filling with function body contant
+ * @brief Symtable filling with function body content
  * @details Insert function parameters to Symtable, derive function return type
  *          Depending on the function body(block, call/expr) - do corresponding controls
  * @param symtbl - Symtable structure
- * @param node    - ASTNode stucture
+ * @param node    - ASTNode structure
  * @return ERR_OK - if success
  *         else - in error cases
  * */
@@ -257,13 +267,13 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
         int saved_scope_id = current_scope_id;
         current_scope_id = next_scope_id++;
 
-        /* Create scope for parametrs of function */
+        /* Create scope for parameters of function */
         symtable_enter_block(symtbl);
 
         /* Function status is PROGRESS */
         node->data.fundef.status = PROGRESS;
 
-        /* For each parametr in function */
+        /* For each parameter in function */
         for (int param_num = 0; param_num < node->data.fundef.param_count; param_num++) {
             ASTNode* current_param = node->data.fundef.params[param_num];
 
@@ -272,12 +282,12 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
                 return error_report(ERR_INTERNAL, node->line, node->column);
             }
 
-            /* If function was declarated before */
+            /* If function was declared before */
             CHECK(redefinition_check(symtbl, current_param->data.identifier.name, SCOPE_LOCAL));
             current_param->data.identifier.scope_id = current_scope_id;
-            /* Create item in symtable for every function parametr */
+            /* Create item in symtable for every function parameter */
             SymbolData symdata = symtable_create_symdata_param(current_param->datatype, CONSTANT, current_scope_id);
-            /* if insert is unsuccess for some reason */
+            /* if insertion is unsuccessful for some reason */
             if (symtable_insert(symtbl, current_param->data.identifier.name, symdata) == false) {
                 return error_report(ERR_INTERNAL, node->line, node->column);
             }
@@ -288,7 +298,7 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
         DataType return_type = UNKNOWN_TYPE;
         /* Null pointer check */
         if (node->data.fundef.body != NULL) {
-            /* Function body can be either block or call/expresson(parser processes two in one fun)*/
+            /* Function body can be either block or call/expression(parser processes two in one fun)*/
             if (node->data.fundef.body->type == AST_BLOCK) {
                 CHECK(block_symtable_filling(symtbl, node->data.fundef.body, &return_type));
                 /* expr_treatment handles expression and funcalls both */
@@ -319,7 +329,7 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
             node->datatype = return_type;
             CHECK(symtable_rewrite_fun_type(symtbl, node->data.fundef.name, return_type));
         }
-        /* if funcion main at the same time - do main treamemt */
+        /* if function is main at the same time - do main treatment */
         if (node->data.fundef.is_main == true) {
             CHECK(main_fun_treatment(node));
         }
@@ -333,25 +343,26 @@ static ErrorCode fun_body_filling(Symtable* symtbl, ASTNode* node) {
 }
 
 /**
- * @brief Variable declaration treaments
- * @parma symtbl - Symtable structure
- * @parma node    - ASTNode structure
+ * @brief Variable declaration treatment
+ * @param symtbl - Symtable structure
+ * @param node    - AST_VAR node
  * @return ERR_OK - if success
- *         ERR_TYPE - in error type cases
- * */
+ *         ERR_TYPE - type can't be derived or doesn't match declared type
+ *         else - error from redefinition check, expression or insertion
+ */
 static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode* node) {
 
     /* If current node is variable */
     if (node != NULL && node->type == AST_VAR) {
 
-        /*if it was declarated in current scope */
+        /*if it was declared in current scope */
         CHECK(redefinition_check(symtbl, node->data.var_decl.name, SCOPE_LOCAL));
 
         /* Try to derive type from expression on right side */
         DataType init_type = UNKNOWN_TYPE;
         CHECK(expr_treatment(symtbl, node->data.var_decl.init_val, &init_type));
 
-        /* If type still unrecognized - that means, that we can't derive it - error */
+        /* If type is still unrecognized - that means that we can't derive it - error */
         if (init_type == UNKNOWN_TYPE) {
             return error_report(ERR_TYPE, node->line, node->column);
         }
@@ -362,7 +373,7 @@ static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode* node) {
             init_type = DOUBLE_TYPE;
         }
 
-        /* If the variable type was specified, but expression is don't match:
+        /* If the variable type was specified, but expression doesn't match:
          * Attempt to assign the wrong type to a variable */
         if (node->datatype != UNKNOWN_TYPE && node->datatype != init_type) {
             return error_report(ERR_TYPE, node->line, node->column);
@@ -385,7 +396,7 @@ static ErrorCode var_decl_treatment(Symtable* symtbl, ASTNode* node) {
  *          SCOPE_GLOBAL - whole symtable, used for functions, because all
  *                         functions are global and can't be shadowed
  *
- * @param symrbl - Symtable structure
+ * @param symtbl - Symtable structure
  * @param key    - Object primary key
  * @param scope  - SCOPE_LOCAL or SCOPE_GLOBAL
  * @return ERR_OK           - if success
@@ -406,30 +417,54 @@ static ErrorCode redefinition_check(Symtable* symtbl, char* key, ScopeType scope
     return ERR_OK;
 }
 
-/** @brief Check if operand is number */
+/**
+ * @brief Check if type is numeric
+ * @param type - data type to check
+ * @return true if type is Int or Double, false otherwise
+ */
 static bool is_numeric(DataType type) { return type == INT_TYPE || type == DOUBLE_TYPE; }
 
-/** @brief Check if operator is relational (<, <=, >, >=, ==, !=) */
+/**
+ * @brief Check if operator is relational (<, <=, >, >=, ==, !=)
+ * @param op - operator token type
+ * @return true if operator is relational, false otherwise
+ */
 static bool is_relational_op(TokenTypes op) {
     return op == TOKEN_LESS || op == TOKEN_LESS_EQUAL || op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL ||
            op == TOKEN_EQ || op == TOKEN_NEQ;
 }
-/** @brief Check if operator is +, -, * or / (+ is also concatenation) */
+
+/**
+ * @brief Check if operator is +, -, * or / (+ is also concatenation)
+ * @param op - operator token type
+ * @return true if operator is arithmetic, false otherwise
+ */
 static bool is_math_or_concat_op(TokenTypes op) {
     return op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_SLASH;
 }
 
-/** @brief Result type of arithmetic: Double if any operand is Double, else Int */
+/**
+ * @brief Result type of arithmetic operation
+ * @param a - type of the left operand
+ * @param b - type of the right operand
+ * @return DOUBLE_TYPE if any operand is Double, INT_TYPE otherwise
+ */
 static DataType numeric_result_type(DataType a, DataType b) {
     return (a == DOUBLE_TYPE || b == DOUBLE_TYPE) ? DOUBLE_TYPE : INT_TYPE;
 }
 
-/** @brief Derive literal type */
+/**
+ * @brief Derive literal type
+ * @param node - AST_LITERAL node
+ * @param type - output: derived type
+ * @return ERR_OK - if success
+ *         ERR_TYPE - unknown literal type
+ */
 static ErrorCode literal_expr_treatment(ASTNode* node, DataType* type) {
 
     /* Detect the datatype */
     DataType lit_type = token_to_symtable_type_convert(node->data.literal.literal_type);
-    /* With literals we always can derive type */
+    /* We can always derive type of a literal */
     if (lit_type == UNKNOWN_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -438,7 +473,15 @@ static ErrorCode literal_expr_treatment(ASTNode* node, DataType* type) {
     return ERR_OK;
 }
 
-/** @brief Derive identifier type */
+/**
+ * @brief Derive identifier type
+ * @param symtl - Symtable structure
+ * @param node - AST_IDENTIFIER node
+ * @param type - output: derived type
+ * @return ERR_OK - if success
+ *         ERR_UNDEFINED - undefined variable
+ *         ERR_TYPE - variable type is unknown
+ */
 static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) {
 
     /* Looking for the variable in symtable */
@@ -451,7 +494,7 @@ static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, DataT
     if (symtable_is_function(entry)) {
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
-    /* Variable without deribed type */
+    /* Variable without derived type */
     if (symtable_get_var_type(entry) == UNKNOWN_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -461,7 +504,15 @@ static ErrorCode identifier_expr_treatment(Symtable* symtl, ASTNode* node, DataT
     return ERR_OK;
 }
 
-/*Helper function: Unary expression(-)*/
+/**
+ * @brief Unary expression (-) treatment
+ * @param symtl - Symtable structure
+ * @param node - AST_UNARY_OP node
+ * @param type - output: derived type
+ * @return ERR_OK - if success
+ *         ERR_TYPE - operand is not numeric
+ *         else - error from operand
+ */
 static ErrorCode unary_expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) {
     DataType operand = UNKNOWN_TYPE;
     CHECK(expr_treatment(symtl, node->data.unary_op.operand, &operand));
@@ -470,12 +521,21 @@ static ErrorCode unary_expr_treatment(Symtable* symtl, ASTNode* node, DataType* 
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
-    /* Pass a pointer */
+    /* Pass the type */
     CHECK(set_expr_type(node, type, operand));
     return ERR_OK;
 }
 
-/*Helper function: Binary expression, maths*/
+/**
+ * @brief Arithmetic binary expression and concatenation treatment
+ * @details Int operand is converted to Double if the other operand is Double
+ * @param symtl - Symtable structure
+ * @param node - AST_BINARY_OP node with +, -, * or /
+ * @param type - output: derived type
+ * @return ERR_OK - if success
+ *         ERR_TYPE - incompatible operand types
+ *         else - error from operands
+ */
 static ErrorCode binary_expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) {
     DataType left = UNKNOWN_TYPE;
     DataType right = UNKNOWN_TYPE;
@@ -498,14 +558,14 @@ static ErrorCode binary_expr_treatment(Symtable* symtl, ASTNode* node, DataType*
 
     /* Concatenation */
     if (node->data.binary_op.op_type == TOKEN_PLUS && left == STRING_TYPE && right == STRING_TYPE) {
-        /* Pass a pointer */
+        /* Pass the type */
         CHECK(set_expr_type(node, type, STRING_TYPE));
         return ERR_OK;
     }
 
     /* Normal maths */
     if (is_numeric(left) && is_numeric(right)) {
-        /* Pass a pointer */
+        /* Pass the type */
         CHECK(set_expr_type(node, type, numeric_result_type(left, right)));
         return ERR_OK;
     }
@@ -513,7 +573,17 @@ static ErrorCode binary_expr_treatment(Symtable* symtl, ASTNode* node, DataType*
     return error_report(ERR_TYPE, node->line, node->column);
 }
 
-/* Helper function : Binary op, relation */
+/**
+ * @brief Relational binary expression treatment
+ * @details Numbers can be compared with each other, strings can be compared with
+ *          relational operators, == and != compare two operands of the same type
+ * @param symtl - Symtable structure
+ * @param node - AST_BINARY_OP node with relational operator
+ * @param type - output: derived type (Bool)
+ * @return ERR_OK - if success
+ *         ERR_TYPE - incompatible operand types
+ *         else - error from operands
+ */
 static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) {
     DataType left = UNKNOWN_TYPE;
     DataType right = UNKNOWN_TYPE;
@@ -521,7 +591,7 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, DataType* ty
     CHECK(expr_treatment(symtl, node->data.binary_op.operand1, &left));
     CHECK(expr_treatment(symtl, node->data.binary_op.operand2, &right));
 
-    /* We need varaibles(expression) with derived type to compare it*/
+    /* We need operands with derived type to compare them */
     if (left == UNKNOWN_TYPE || right == UNKNOWN_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -540,21 +610,21 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, DataType* ty
     /* Introduce a variable for validation of relation operation */
     bool valid = false;
 
-    /* Accroding to specification, we can compare numeric literals or two strings*/
+    /* According to specification, we can compare numeric values or two strings */
     if (is_numeric(left) && is_numeric(right)) {
         valid = true;
         /* equal and not_equal operators compare only two same types
-         * Important moment: chaining of relational operators is forbidden
-         * that means that we forbid expressions as: BOOL_TYPE== BOOL_TYPE*/
+         * Important: chaining of relational operators is forbidden,
+         * that means that we forbid expressions like BOOL_TYPE == BOOL_TYPE */
     } else if (op == TOKEN_EQ || op == TOKEN_NEQ) {
-        /* Enough to control either left or right*/
+        /* It is enough to check either left or right */
         valid = (left == right && left != BOOL_TYPE);
     } else {
         /* TOKEN_LT, TOKEN_LE, TOKEN_GT, TOKEN_GE */
         valid = (left == STRING_TYPE && right == STRING_TYPE);
     }
 
-    /* In the last cases it is a mistake */
+    /* In all other cases it is an error */
     if (!valid) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -563,7 +633,18 @@ static ErrorCode rel_expr_treatment(Symtable* symtl, ASTNode* node, DataType* ty
     return ERR_OK;
 }
 
-/* Post-Order expression treatment */
+/**
+ * @brief Expression treatment (post-order)
+ * @details Derives the type of the expression and checks its operands.
+ *          Handles binary and unary operations, literals, identifiers,
+ *          function calls and Unit
+ * @param symtl - Symtable structure
+ * @param node - expression node
+ * @param type - output: derived type
+ * @return ERR_OK - if success
+ *         ERR_INTERNAL - NULL pointer
+ *         else - error from subexpression
+ */
 static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) {
     if (node == NULL || type == NULL) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
@@ -573,13 +654,13 @@ static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) 
 
     /* If binary operation */
     if (node->type == AST_BINARY_OP) {
-        /* Get operaion type*/
+        /* Get operation type*/
         TokenTypes op = node->data.binary_op.op_type;
-        /* If expression don't contain relation operators */
+        /* If expression doesn't contain relation operators */
         if (is_math_or_concat_op(op)) {
             return binary_expr_treatment(symtl, node, type);
         } else if (is_relational_op(op)) {
-            /* If exopression contain relation operators */
+            /* If expression contains relation operators */
             return rel_expr_treatment(symtl, node, type);
         }
         return error_report(ERR_TYPE, node->line, node->column);
@@ -598,7 +679,7 @@ static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) 
         return call_treatment(symtl, node, type);
     }
     if (node->type == AST_UNIT) {
-        /* Pass a pointer */
+        /* Pass the type */
         CHECK(set_expr_type(node, type, UNIT_TYPE));
         return ERR_OK;
     }
@@ -606,7 +687,11 @@ static ErrorCode expr_treatment(Symtable* symtl, ASTNode* node, DataType* type) 
     return error_report(ERR_TYPE, node->line, node->column);
 }
 
-/* Token literals type to DataType types */
+/**
+ * @brief Convert literal token type to DataType
+ * @param token - literal token type
+ * @return corresponding DataType, UNKNOWN_TYPE for other tokens
+ */
 static DataType token_to_symtable_type_convert(TokenTypes token) {
     switch (token) {
     case (TOKEN_INT_NUMBER):
@@ -620,10 +705,22 @@ static DataType token_to_symtable_type_convert(TokenTypes token) {
     }
 }
 
+/**
+ * @brief Assignment treatment
+ * @details Variable must exist and must not be val. Type of the right side
+ *          must match variable type (Int is converted to Double)
+ * @param symtbl - Symtable structure
+ * @param node - AST_ASSIGN node
+ * @return ERR_OK - if success
+ *         ERR_UNDEFINED - undefined variable
+ *         ERR_READONLY_WRITE - assignment to val
+ *         ERR_TYPE - type mismatch
+ *         else - error from expression
+ */
 static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
 
     AVLnode* var_node;
-    /* Find variable, which we assigning a value */
+    /* Find the variable to which we are assigning a value */
     var_node = symtable_search(symtbl, node->data.assign.name);
 
     /* If not found - assignment to undefined variable*/
@@ -638,7 +735,7 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
 
     node->data.assign.scope_id = symtable_get_var_scope_id(var_node);
 
-    /* Derive right side of assigment */
+    /* Derive right side of assignment */
     DataType init_type = UNKNOWN_TYPE;
     CHECK(expr_treatment(symtbl, node->data.assign.body, &init_type));
 
@@ -647,7 +744,7 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
-    /* Save varialbe type into separate variable */
+    /* Save variable type into separate variable */
     DataType variable_type = symtable_get_var_type(var_node);
 
     /* Expected double and get int -> make type casting */
@@ -656,7 +753,7 @@ static ErrorCode assign_treatment(Symtable* symtbl, ASTNode* node) {
         init_type = DOUBLE_TYPE;
     }
 
-    /* If we do assign with different types */
+    /* If types are different */
     if (variable_type != init_type) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
@@ -678,7 +775,7 @@ static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
     SymbolData symdata =
         symtable_create_symdata_param(current_stmt->datatype, current_stmt->data.var_decl.is_const, current_scope_id);
 
-    /* if insert is unsuccess for some reason */
+    /* if insertion is unsuccessful for some reason */
     if (symtable_insert(symtbl, current_stmt->data.var_decl.name, symdata) == false) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
@@ -693,9 +790,9 @@ static ErrorCode insert_variable(Symtable* symtbl, ASTNode* current_stmt) {
  *         else - error from function body
  */
 static ErrorCode fun_body_check(Symtable* symtbl, ASTNode* node) {
-    /* Provide call filling function for every functins */
+    /* Check body of every function */
     for (int fun_num = 0; fun_num < node->data.program.function_count; fun_num++) {
-        /* if function wasn't being controlled before */
+        /* if function wasn't checked before */
         if (node->data.program.functions[fun_num]->data.fundef.status == NON_CHECKED) {
             CHECK(fun_body_filling(symtbl, node->data.program.functions[fun_num]));
         }
@@ -714,22 +811,22 @@ static ErrorCode fun_body_check(Symtable* symtbl, ASTNode* node) {
  *
  * @return ERR_OK - if success
  *         ERR_TYPE - condition is not bool type
- *         else - error from block branch
+ *         else - error from condition or branches
  */
 static ErrorCode if_treatment(Symtable* symtbl, ASTNode* node, DataType* return_type) {
 
     DataType init_data = UNKNOWN_TYPE;
     CHECK(expr_treatment(symtbl, node->data.if_stmt.condition, &init_data));
 
-    /* contidiniot must has type bool */
+    /* condition must have type bool */
     if (init_data != BOOL_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
-    /* Both branch can have return statement or contain return type for whole function */
+    /* Both branches can contain return statement or define type of the whole if */
     DataType if_branch = UNKNOWN_TYPE;
     DataType else_branch = UNKNOWN_TYPE;
-    /* Recursive control other branch */
+    /* Recursively check both branches */
     CHECK(block_symtable_filling(symtbl, node->data.if_stmt.then_branch, &if_branch));
     CHECK(block_symtable_filling(symtbl, node->data.if_stmt.else_branch, &else_branch));
 
@@ -777,11 +874,11 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, DataType* retur
         return error_report(ERR_UNDEFINED, node->line, node->column);
     }
 
-    /* Type wasn't indicated, that means, that we need to derive it from function body */
+    /* Type wasn't indicated, that means that we need to derive it from function body */
     if (symtable_get_return_type(fun_node) == UNKNOWN_TYPE) {
         CHECK(derive_funcall_type(node, fun_node, symtbl));
     }
-    /* If number of arguments don't equal number of parameters */
+    /* If number of arguments doesn't equal number of parameters */
     if (symtable_get_fun_param_num(fun_node) != node->data.call.arg_count) {
         return error_report(ERR_CALL_ARGS, node->line, node->column);
     }
@@ -824,19 +921,19 @@ static ErrorCode call_treatment(Symtable* symtbl, ASTNode* node, DataType* retur
  *
  * @return ERR_OK - if success
  *         ERR_TYPE - condition is not bool type
- *         else - error from block branch
+ *         else - error from condition or loop body
  */
 static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node) {
 
     DataType init_data = UNKNOWN_TYPE;
     CHECK(expr_treatment(symtbl, node->data.while_stmt.condition, &init_data));
 
-    /* contidiniot must has type bool */
+    /* condition must have type bool */
     if (init_data != BOOL_TYPE) {
         return error_report(ERR_TYPE, node->line, node->column);
     }
 
-    /* Recursive control other branch */
+    /* Recursively check loop body */
     CHECK(block_symtable_filling(symtbl, node->data.while_stmt.body, &init_data));
 
     return ERR_OK;
@@ -844,22 +941,22 @@ static ErrorCode while_treatment(Symtable* symtbl, ASTNode* node) {
 
 /**
  * @brief Return statement treatment
- * @details return body must corresponding to declared function type.
- *          If return body is empty - function return type must be Unit
- *          If return type wasn't declarate - error
+ * @details Return expression must correspond to declared function type.
+ *          If return expression is empty - function return type must be Unit
+ *          If return type wasn't declared - error
  *          Bool type expression can't be returned
  *
  * @param symtbl - Symtable structure
  * @param node - AST_RETURN structure
  *
  * @return ERR_OK - if success
- *         ERR_TYPE - not correspoding return type
- *         else - error from block branch
+ *         ERR_TYPE - not corresponding return type
+ *         else - error from return expression
  */
 static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node) {
 
     DataType function_return_type = UNKNOWN_TYPE;
-    /* If function node with return is null - return Unit*/
+    /* Empty return (without expression) */
     if (node->data.return_stmt.expr == NULL) {
         /* If return is empty - function return type must be Unit */
         if (current_return_type != UNIT_TYPE) {
@@ -867,7 +964,7 @@ static ErrorCode return_treatment(Symtable* symtbl, ASTNode* node) {
         }
         return ERR_OK;
     }
-    /* expr_treatment handles expression and funcall treatment both*/
+    /* expr_treatment handles both expressions and function calls */
     CHECK(expr_treatment(symtbl, node->data.return_stmt.expr, &function_return_type));
 
     /* Expected double and get int -> make type casting */
@@ -895,7 +992,7 @@ static ErrorCode insert_builtin_functions(Symtable* symtbl) {
     for (int i = 0; i < NUM_OF_BUILTIN_FUN; i++) {
         SymbolData symdata = symtable_create_symdata_fun(function[i].param_count, function[i].return_type,
                                                          (DataType*)function[i].params_type);
-        /*(char*) because origin type is const */
+        /*(char*) because original type is const */
         if (symtable_insert(symtbl, (char*)function[i].name, symdata) == false) {
             return error_report(ERR_INTERNAL, NO_POS, NO_POS);
         }
@@ -904,7 +1001,7 @@ static ErrorCode insert_builtin_functions(Symtable* symtbl) {
 }
 
 /**
- * @brief Create symtable data of function parametrs
+ * @brief Create symtable data of function parameters
  * @param symdata - Symdata structure(symtable object)
  * @param node   - AST_FUNDEF structure
  *
@@ -937,7 +1034,7 @@ static ErrorCode param_add(ASTNode* node, SymbolData* symdata) {
 static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable* symtbl) {
 
     /* Create temporary stack structure
-     * Test, which was generate by AI:
+     * Test, which was generated by AI:
      *
      *  val secret = 1
      *  val x = later()
@@ -945,10 +1042,10 @@ static ErrorCode derive_funcall_type(ASTNode* node, AVLnode* fun_node, Symtable*
      *
      *  def later() = secret
      *
-     *  Indicates, that function "later" has access to main function scope
-     *  Of course that not expected behaviour, that we need to separate their scopes
-     *  Just create another one scope is not working idea - later can find while go deeper in scopes
-     *  The best way, that i found - create temporary symtable structure
+     *  Indicates that function "later" has access to main function scope
+     *  Of course, that is not expected behaviour, so we need to separate their scopes
+     *  Just creating another scope is not a working idea - "later" can still find it while going deeper in scopes
+     *  The best way that I found - create temporary symtable structure
      */
     Symtable symtbl_tmp = *symtbl;
     init_stack(&symtbl_tmp.scope_stack);
@@ -990,11 +1087,11 @@ static ErrorCode set_expr_type(ASTNode* node, DataType* type, DataType value) {
 }
 
 /**
- * @brief Make explicit type casing
- * @details IFJ26 allows for explicit type casting in cases
- *          where we expect a double but receive an int; in such cases,
- *          it is possible to perform an int->double type cast.
- *          Example for identificator:
+ * @brief Insert explicit type conversion node
+ * @details IFJ26 allows implicit Int->Double conversion in cases
+ *          where we expect a Double but receive an Int. In such cases
+ *          AST_CONVERT node is inserted between parent node and the expression.
+ *          Example for identifier:
  *
  *
  *          -----                   -----
@@ -1011,9 +1108,11 @@ static ErrorCode set_expr_type(ASTNode* node, DataType* type, DataType value) {
  *                                  | 1 |
  *                                  -----
  *
- * @param node  - ASTNode structure
+ * @param node  - parent node of the expression to convert
+ * @param child_index - ConvertTarget for binary operation,
+ *                      argument position for AST_CALL, ignored otherwise
  * @return ERR_OK - if success
- *         ERR_INTERNAL - node null pointer
+ *         ERR_INTERNAL - NULL pointer or unsupported parent node
  */
 static ErrorCode type_casting_node(ASTNode* node, int child_index) {
 
@@ -1022,7 +1121,7 @@ static ErrorCode type_casting_node(ASTNode* node, int child_index) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
-    /* Create conversation node */
+    /* Create conversion node */
     ASTNode* new_conv_node = ast_create_node(AST_CONVERT, node->line, node->column);
 
     /* NULL pointer check */
@@ -1030,7 +1129,7 @@ static ErrorCode type_casting_node(ASTNode* node, int child_index) {
         return error_report(ERR_INTERNAL, NO_POS, NO_POS);
     }
 
-    /* Set it DOUBLE TYPE - we have only Int->Double conversation */
+    /* Set it DOUBLE TYPE - we have only Int->Double conversion */
     new_conv_node->datatype = DOUBLE_TYPE;
 
     /* If ASTNode is AST_VAR*/
