@@ -18,27 +18,35 @@
 #include <stdlib.h>
 #include <string.h>
 
-static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes TOKEN) {
-    token->type = TOKEN;
+/**
+ * @brief Fills the token with the current lexeme and given type
+ * @details Token buffer points to the scanner buffer, trailing comma flag
+ *          is copied from the scanner context.
+ * @param token - output token
+ * @param scanner - scanner context
+ * @param token_type - type of the token
+ */
+static void scanner_to_token(Token* token, Scanner* scanner, TokenTypes token_type) {
+    token->type = token_type;
     token->buffer = scanner->buffer.data;
     token->trailing_comma = scanner->ends_trailing_comma;
 }
 
-/* Functions for handle indentation, to make code much more readable*/
+/* --- Functions for handling indentation, to make the code more readable --- */
 
 /**
- * @brief Return top value from indentation stack by Get_stack_top()
- * @param scanner - scanner structure
- * @return value of indentation stack top
+ * @brief Returns the indentation level on top of the indentation stack
+ * @param scanner - scanner context
+ * @return indentation level on top of the stack
  */
 static int top_indent(Scanner* scanner) { return get_stack_top(scanner->indent_stack).type.indent; }
 
 /**
- * @brief Create an element of stack and push it
- * @details Stack in current implementation has a specific cell as an element
- *          We create this cell and assign the properties to it
- * @param scanner - scanner structure
- * @param level - current indentation level
+ * @brief Pushes a new indentation level on the indentation stack
+ * @details The stack element is a generic cell (SData), so we create
+ *          the cell and set its properties first.
+ * @param scanner - scanner context
+ * @param level - indentation level to push
  */
 static void push_indent(Scanner* scanner, int level) {
     SData element;
@@ -48,11 +56,13 @@ static void push_indent(Scanner* scanner, int level) {
 }
 
 /**
- * @brief Make pop in loop while input level greater, than stack top
- * @param scanner - scanner structure
- * @param level - current indentation level
+ * @brief Pops indentation levels while the given level is less than the stack top
+ * @details Every popped level is counted in dedents_num, so the scanner
+ *          can return the same number of DEDENT tokens.
+ * @param scanner - scanner context
+ * @param level - indentation level of the current line
  * @return ERR_OK - if success
- *         ERR_LEXICAL - if error
+ *         ERR_LEXICAL - if the level does not match any previous indentation level
  */
 static ErrorCode pop_indent(Scanner* scanner, int level) {
     while (level < top_indent(scanner)) {
@@ -66,9 +76,12 @@ static ErrorCode pop_indent(Scanner* scanner, int level) {
 }
 
 /**
- * @brief Send TOKEN_DEDEN as a result of get_next_token()
- * @param token - token structure*
- * @param scanner - scanner structure
+ * @brief Returns one of the pending DEDENT tokens
+ * @details If dedents_num is not zero, fills the token as TOKEN_DEDENT
+ *          and decrements dedents_num.
+ * @param token - output token
+ * @param scanner - scanner context
+ * @return always ERR_OK
  */
 static ErrorCode send_dedent(Token* token, Scanner* scanner) {
 
@@ -79,6 +92,7 @@ static ErrorCode send_dedent(Token* token, Scanner* scanner) {
     return ERR_OK;
 }
 
+/* Table of keywords (documented in scanner.h) */
 const Keyword keyword_def[] = {
     {"def", TOKEN_DEF},       {"do", TOKEN_DO},         {"Double", TOKEN_DOUBLE}, {"else", TOKEN_ELSE},
     {"if", TOKEN_IF},         {"import", TOKEN_IMPORT}, {"Int", TOKEN_INT},       {"return", TOKEN_RETURN},
@@ -87,10 +101,10 @@ const Keyword keyword_def[] = {
 };
 
 /**
- * @brief Set token type to keyword type, if token text is a keyword
- * @details Token is first marked as TOKEN_ID. If its text matches
- *          one of keywords in keyword_def, type is changed to that keyword
- * @param token - token read in identifier stat
+ * @brief Sets the token type to a keyword type if the token text is a keyword
+ * @details The token is first marked as TOKEN_ID. If its text matches
+ *          one of the keywords in keyword_def, the type is changed to that keyword.
+ * @param token - token read in identifier state, buffer must be null-terminated
  */
 static void is_keyword(Token* token) {
 
@@ -108,18 +122,22 @@ static void is_keyword(Token* token) {
 }
 
 /**
- * @brief char reading function
+ * @brief Reads the next character from the source file
+ * @details Updates line and column: tab counts as 4 columns,
+ *          newline moves to the next line, carriage return resets the column.
+ * @param scanner - scanner context
+ * @return read character or EOF
  */
 static int next_char(Scanner* scanner) {
     int ch = fgetc(scanner->file); // reading next char in file
     if (ch == EOF)
-        return ch; // if eof we just return eof without increasing column or line
+        return ch; // on EOF just return it without changing column or line
     switch (ch) {
-    case '\t':                // if we see tabulation
-        scanner->column += 4; // normally 4 spaces
+    case '\t':                // tab
+        scanner->column += 4; // tab counts as 4 spaces
         break;
 
-    case '\n':               // if we see newline
+    case '\n':               // newline
         scanner->line++;     // next line
         scanner->column = 1; // first symbol of line
         break;
@@ -129,30 +147,35 @@ static int next_char(Scanner* scanner) {
         break;
 
     default:
-        scanner->column += 1; // every other example
+        scanner->column += 1; // any other character
         break;
     }
-    return ch; // and returning char
+    return ch; // return the read character
 }
 /**
- * @brief rollback function
+ * @brief Returns a character back to the source file
+ * @details Restores line and column changed by next_char(). EOF is ignored.
+ * @param scanner - scanner context
+ * @param ch - character to return
  */
 static void prev_char(Scanner* scanner, int ch) {
     if (ch == EOF) {
         return;
     }
-    ungetc(ch, scanner->file); // rolling back
+    ungetc(ch, scanner->file); // roll back
     if (ch == '\t') {
-        scanner->column -= 4; // normally 4 spaces
+        scanner->column -= 4; // tab counts as 4 spaces
     } else if (ch == '\n') {
         scanner->line--;
         scanner->column--;
     } else {
-        scanner->column -= 1; // every other example
+        scanner->column -= 1; // any other character
     }
 }
 /**
- * @brief dynamic buffer initialization function
+ * @brief Initializes the dynamic buffer with MIN_BUFFER_SIZE capacity
+ * @param buffer - buffer to initialize
+ * @return true on success, false on allocation failure
  */
 static bool string_init(DynamicBuffer* buffer) {
     buffer->data = malloc(MIN_BUFFER_SIZE);
@@ -165,14 +188,18 @@ static bool string_init(DynamicBuffer* buffer) {
     return true;
 }
 /**
- * @brief adding the symbol to the dynamic buffer
+ * @brief Appends a character to the dynamic buffer
+ * @details If the buffer is full, its capacity is doubled.
+ * @param buffer - dynamic buffer
+ * @param symbol - character to append
+ * @return true on success, false on allocation failure
  */
 static bool string_append(DynamicBuffer* buffer, char symbol) {
-    if (buffer->length + 1 >= buffer->capacity) { // if our buffer becoming bigger than capacity of it
-        char* copy; // to avoid memory leak, because if we are doing realloc without it- in case of
-                    // failed realloc We lose our previous memory block and cannot clear it with free
+    if (buffer->length + 1 >= buffer->capacity) { // if the buffer is full
+        char* copy; // temporary pointer to avoid a memory leak: if realloc fails and we assign
+                    // its result directly, we lose the old memory block and cannot free it
         copy = realloc(buffer->data,
-                       buffer->capacity * 2); // we're doubling its size, since that's the best way to increase
+                       buffer->capacity * 2); // double the size
         if (copy == NULL) {
             return false;
         }
@@ -180,12 +207,14 @@ static bool string_append(DynamicBuffer* buffer, char symbol) {
         buffer->capacity *= 2; // increasing the capacity
     }
     buffer->data[buffer->length] = symbol; // adding the symbol to buffer
-    buffer->length++;                      // increasing the lenght
-    buffer->data[buffer->length] = '\0';   // terminating symbol at the and
+    buffer->length++;                      // increasing the length
+    buffer->data[buffer->length] = '\0';   // terminating symbol at the end
     return true;
 }
 /**
- * @brief clearing the string
+ * @brief Clears the content of the dynamic buffer
+ * @details Allocated memory is kept for further use.
+ * @param buffer - dynamic buffer
  */
 static void string_clear(DynamicBuffer* buffer) {
     if (buffer == NULL) {
@@ -194,11 +223,13 @@ static void string_clear(DynamicBuffer* buffer) {
 
     if (buffer->data != NULL) {
         buffer->length = 0;
-        buffer->data[0] = '\0'; // termining symbol at the start
+        buffer->data[0] = '\0'; // terminating symbol at the start
     }
 }
 /**
- * @brief free up memory
+ * @brief Frees the memory of the dynamic buffer
+ * @param buffer - dynamic buffer
+ * @return false if buffer is NULL, otherwise true
  */
 static bool string_free(DynamicBuffer* buffer) {
     if (buffer == NULL) {
@@ -209,6 +240,8 @@ static bool string_free(DynamicBuffer* buffer) {
     buffer->length = 0;
     return true;
 }
+
+/* Scanner destructor (documented in scanner.h) */
 void scanner_free(Scanner* scanner) {
     if (scanner == NULL) {
         return;
@@ -223,6 +256,8 @@ void scanner_free(Scanner* scanner) {
     }
     string_free(&scanner->buffer);
 }
+
+/* Scanner initialization (documented in scanner.h) */
 ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     scanner->file = file;
     scanner->line = 1;
@@ -247,6 +282,19 @@ ErrorCode scanner_init(Scanner* scanner, FILE* file) {
     scanner->comment_depth = 0;
     return ERR_OK;
 }
+
+/**
+ * @brief Checks indentation at the start of a line and emits INDENT/DEDENT if needed
+ * @details Tab at the start of a line is an error. Inside parentheses the indentation
+ *          must be greater than the current level, but no tokens are emitted.
+ * @param token - output token (filled only if a token was emitted)
+ * @param scanner - scanner context
+ * @param whitespaces - number of spaces at the start of the line
+ * @param tab_start_line - the line starts with a tab
+ * @param[out] token_emitted - set to true if INDENT or DEDENT was written to token
+ * @return ERR_OK - if success
+ *         ERR_LEXICAL - bad indentation
+ */
 static ErrorCode check_and_handle_indent(Token* token, Scanner* scanner, int whitespaces, bool tab_start_line,
                                          bool* token_emitted) {
     *token_emitted = false;
@@ -287,23 +335,25 @@ static ErrorCode check_and_handle_indent(Token* token, Scanner* scanner, int whi
     // whitespaces == top_indent, normal code on same level
     return ERR_OK;
 }
+
+/* Scanner automat (documented in scanner.h) */
 ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
     string_clear(&scanner_context->buffer); // clearing dynamic buffer before using
 
     States current_state = STATE_START; // from the start state
-    /* EOF in type char can be confused */
+    /* int, because EOF cannot be reliably stored in char */
     int ch;
-    int whitespaces = 0;         // num of white spaces from line begin
-    bool in_indent = true;       // we are at start indent of a line
-    bool tab_start_line = false; // if line starts with tabulator
-    /* We handle trailing comma in one cykle:
-     * Firtly we get EOL, but as a white sign in parentheses, set end_trailing_coma as true
-     * If we get white sign - we continue in cycle
-     * And if at cycle end we get ) - success trailing comma handle
-     * Of course we can get another argument, parametr - we start loop
-     * from the start and ends_trailing_comma become false */
+    int whitespaces = 0;         // number of spaces from the line start
+    bool in_indent = true;       // we are in the indentation at the line start
+    bool tab_start_line = false; // the line starts with a tab
+    /* Trailing comma is handled in one loop:
+     * first we get EOL, which is a whitespace inside parentheses, and set ends_trailing_comma to true.
+     * If we get a whitespace, we continue the loop.
+     * If the loop ends with ')', the trailing comma is handled successfully.
+     * If we get another argument or parameter, we start the loop
+     * from the beginning and ends_trailing_comma becomes false */
     scanner_context->ends_trailing_comma = false;
-    /* Send dedentation token */
+    /* Send pending DEDENT token */
     if (scanner_context->dedents_num != 0) {
         send_dedent(token, scanner_context);
         return ERR_OK;
@@ -312,24 +362,24 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
     while (1) {
         ch = next_char(scanner_context); // reading next symbol in the file
         switch (current_state) {
-        case STATE_START:                            // at the start state we are
+        case STATE_START:                            // start state
             token->line = scanner_context->line;     // saving the line number
-            token->column = scanner_context->column; // saving the column number before reading the lexem,
+            token->column = scanner_context->column; // saving the column number before reading the lexeme
 
-            /* If tab on a start - set true for corresponding variable*/
+            /* Remember a tab at the line start */
             if (ch == '\t' && scanner_context->start_of_line) {
                 tab_start_line = true;
                 break;
             }
 
-            /* For indentation handle we need only spaces from line begin*/
+            /* For indentation we count only spaces from the line start */
             if (ch == ' ' && scanner_context->start_of_line == true && in_indent) {
                 whitespaces++;
                 break;
             }
 
             // because we have to show the mistake on the start of it
-            else if (ch == ' ' || ch == '\t' || ch == '\r') { // we are processing them in "next_char" macros, so here
+            else if (ch == ' ' || ch == '\t' || ch == '\r') { // they are processed in next_char(), so here
                                                               // we just skip them
                 break;
             }
@@ -338,35 +388,35 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 /* Reset our counting and bool variables */
                 whitespaces = 0;
                 tab_start_line = false;
-                in_indent = true; // new line- new start indent
+                in_indent = true; // new line - new indentation
                 if (scanner_context->start_of_line) {
                     /* empty line - skip it, no EOL */
                     break;
                 }
 
-                /* We got EOL - so we gonna read from very start of line */
+                /* We got EOL - so we read from the very start of the line */
                 scanner_context->start_of_line = true;
 
-                /* Inside parentheses can be EOL everywhere
-                 * Good choice: just don't send them
-                 * Also in specification written that
-                 * LF inside parentheses are white signs */
+                /* EOL can be anywhere inside parentheses,
+                 * so we just don't send it.
+                 * The specification also says that
+                 * LF inside parentheses is a whitespace */
                 if (scanner_context->inside_parentheses > 0) {
-                    /* Flag that we can finish after EOL inside parentheses */
+                    /* Flag that EOL was read inside parentheses (possible trailing comma) */
                     scanner_context->ends_trailing_comma = true;
                     break;
                 }
 
-                /* After control all specific cases we can send EOL token*/
+                /* After handling all special cases we can send the EOL token */
                 scanner_to_token(token, scanner_context, TOKEN_EOL);
                 return ERR_OK;
             }
 
             if (ch == EOF) {
-                /* Parser expect that every line ends with EOL
-                 * That cases is specified in specification that
-                 * program needn't end with LF
-                 * But in many cases parser can response with syntax error
+                /* Parser expects that every line ends with EOL.
+                 * The specification says that the program doesn't have to end with LF,
+                 * so we send EOL here, otherwise the parser
+                 * would report a syntax error.
                  */
                 if (!scanner_context->start_of_line) {
                     scanner_context->start_of_line = true;
@@ -374,9 +424,9 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                     return ERR_OK;
                 }
 
-                /* Here program ends, so level is 0
-                 * We needn't rollback to previous symbol, cause
-                 * int any cases scanner will send only EOF*/
+                /* Program ends here, so the indentation level is 0.
+                 * We don't need to roll back the character, because
+                 * in any case the scanner will send only EOF */
                 pop_indent(scanner_context, 0);
                 /* While dedents left - send them all */
                 if (scanner_context->dedents_num != 0) {
@@ -388,8 +438,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
 
             if (scanner_context->start_of_line == true) {
-                if (ch == '/') {       // it can be comment, so we need to doublecheck
-                    in_indent = false; // start indent ended
+                if (ch == '/') {       // it can be a comment, so we need to check the next character
+                    in_indent = false; // indentation at the line start ended
                     string_append(&scanner_context->buffer, ch);
                     current_state = STATE_SLASH;
                     break;
@@ -403,7 +453,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 }
 
                 if (token_emitted) {
-                    // rolling back our ch, because we are returning INDENT/DEDENT
+                    // roll back our ch, because we are returning INDENT/DEDENT
                     // and this symbol we will process at next get_next_token()
                     prev_char(scanner_context, ch);
                     return ERR_OK;
@@ -422,13 +472,13 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 scanner_to_token(token, scanner_context, TOKEN_MUL);
                 return ERR_OK;
             case '/':
-                current_state = STATE_SLASH; // going to slash state because we have more options how to deal with it
+                current_state = STATE_SLASH; // it can be division or a comment
                 break;
             case '0':
                 current_state = STATE_ZERO;
                 break;
             case '(':
-                /* Change parametr of depth relative to parentheses*/
+                /* Increment parentheses depth */
                 scanner_context->inside_parentheses++;
                 scanner_to_token(token, scanner_context, TOKEN_LPAREN);
                 return ERR_OK;
@@ -470,16 +520,16 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_DOT;
                 break;
             case '"':
-                /* We clean buffer because now it contain " also,
-                 * but we only need value insude quotes*/
+                /* Clear the buffer, because it contains the quote,
+                 * but we need only the value inside the quotes */
                 string_clear(&scanner_context->buffer);
                 current_state = STATE_STRING_QUOTE_1;
                 break;
             default:
-                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) { // allowed start symbols for id
+                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) { // allowed first characters of id
                     current_state = STATE_ID;                               // going to id state
-                } else if (ch >= '1' && ch <= '9') {                        // if any number
-                    current_state = STATE_INT;                              // goint to int state
+                } else if (ch >= '1' && ch <= '9') {                        // non-zero digit
+                    current_state = STATE_INT;                              // going to int state
                 } else {
                     return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
                 }
@@ -519,28 +569,27 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-        case STATE_ID: // we are at ID state
+        case STATE_ID: // identifier state
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
-                (ch >= '0' && ch <= '9')) { // if it is something from allowed symbols- we keeping it
+                (ch >= '0' && ch <= '9')) { // allowed characters - keep them
                 APPEND_CHAR(scanner_context, ch);
-            } else { // if it something not about id- rolling back- checking if it is a keyword -
-                     // defining a token and returning
+            } else { // not an id character - roll back, check if it is a keyword
+                     // and return the token
                 prev_char(scanner_context, ch);
                 token->buffer = scanner_context->buffer.data;
-                is_keyword(token); // here we checking if it is the keyword
+                is_keyword(token); // check if it is a keyword
                 return ERR_OK;
             }
             break;
 
-        case STATE_UNDERLINE_ID: // problem here is that we can't keep id like this: "__", we have
-                                 // to have number or letter, thats why this state exists
-            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-                (ch >= '0' && ch <= '9')) {       // if its an allowed symbol
-                APPEND_CHAR(scanner_context, ch); // adding to buffer
-                current_state = STATE_ID;         // going to normal id state
-            } else if (ch == '_') {               // still no number or letter
+        case STATE_UNDERLINE_ID: // id can't consist only of underscores ("__"), it must contain
+                                 // a letter or a digit, that's why this state exists
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) { // letter or digit
+                APPEND_CHAR(scanner_context, ch);                                                   // adding to buffer
+                current_state = STATE_ID; // going to normal id state
+            } else if (ch == '_') {       // still no letter or digit
                 APPEND_CHAR(scanner_context, ch);
-            } else { // if it not belong to id state
+            } else { // not an id character
                 return error_report(ERR_LEXICAL, scanner_context->line,
                                     scanner_context->column); // lexical error
             }
@@ -552,51 +601,51 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == 'e' || ch == 'E') {
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_EXPONENT_START;
-                /* According to specification: Non-zero literal can't start with a zero */
-            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix (not allowed)
                 current_state = STATE_BAD_SUFFIX;
             } else if ((ch >= '0' && ch <= '9') || ch == '_') {
+                /* According to specification: non-zero literal can't start with a zero */
                 return error_report(ERR_LEXICAL, scanner_context->line,
                                     scanner_context->column); // lexical error
             } else {
-                prev_char(scanner_context, ch); // rolling back
+                prev_char(scanner_context, ch); // roll back
                 scanner_to_token(token, scanner_context, TOKEN_INT_NUMBER);
                 return ERR_OK;
             }
             break;
-        case STATE_INT:                           // we are at the state for int
-            if (ch >= '0' && ch <= '9') {         // if its just normal number- continue
-                APPEND_CHAR(scanner_context, ch); // and adding number to buffer
+        case STATE_INT:                           // integer state
+            if (ch >= '0' && ch <= '9') {         // digit - continue
+                APPEND_CHAR(scanner_context, ch); // and add it to the buffer
             } else if (ch == '_') {
-                current_state = STATE_UNDERLINE_INT; // going to security check state
+                current_state = STATE_UNDERLINE_INT; // check that the next character is a digit
             } else if (ch == '.') {
-                current_state = STATE_DOT_CHECK; // going to double values state
+                current_state = STATE_DOT_CHECK; // going to double state
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == 'E' || ch == 'e') {
-                current_state = STATE_EXPONENT_START; // exponencial double state
+                current_state = STATE_EXPONENT_START; // exponent state
                 APPEND_CHAR(scanner_context, ch);
-            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix (not allowed)
                 current_state = STATE_BAD_SUFFIX;
-            } else {                            // something that don't belong to ing
-                prev_char(scanner_context, ch); // rolling back
+            } else {                            // not an int character
+                prev_char(scanner_context, ch); // roll back
                 scanner_to_token(token, scanner_context, TOKEN_INT_NUMBER);
                 return ERR_OK;
             }
             break;
 
-        case STATE_UNDERLINE_INT:         // here we check if we don't have int like 1__000_0
-            if (ch >= '0' && ch <= '9') { // if it number- we just return to int state
+        case STATE_UNDERLINE_INT:         // checks that int is not like 1__000 or 1_
+            if (ch >= '0' && ch <= '9') { // digit - return to int state
                 current_state = STATE_INT;
                 APPEND_CHAR(scanner_context, ch);
-            } else { // if not- error
+            } else { // otherwise error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-        case STATE_DOT:                   // we have two options here
-            if (ch >= '0' && ch <= '9') { // its just a double value
+        case STATE_DOT:                   // '.' - double value or dot token
+            if (ch >= '0' && ch <= '9') { // double value
                 current_state = STATE_DOUBLE;
                 APPEND_CHAR(scanner_context, ch);
-            } else { // or just a dot token
+            } else { // or dot token
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOT);
                 return ERR_OK;
@@ -610,19 +659,19 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-        case STATE_DOUBLE:                // state for double states
-            if (ch >= '0' && ch <= '9') { // if it normal number- saving and continue reading
+        case STATE_DOUBLE:                // double state
+            if (ch >= '0' && ch <= '9') { // digit - save it and continue
                 APPEND_CHAR(scanner_context, ch);
-            } else if (ch == 'd' || ch == 'D') { // we can see this symbol only on the end of a double
+            } else if (ch == 'd' || ch == 'D') { // this suffix can be only at the end of a double
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
-            } else if (ch == 'E' || ch == 'e') { // going to exponencial state
+            } else if (ch == 'E' || ch == 'e') { // going to exponent state
                 current_state = STATE_EXPONENT_START;
                 APPEND_CHAR(scanner_context, ch);
             } else if (ch == '_') {
                 current_state = STATE_UNDERLINE_DOUBLE;
-            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix (not allowed)
                 current_state = STATE_BAD_SUFFIX;
             } else {
                 prev_char(scanner_context, ch);
@@ -631,47 +680,47 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_UNDERLINE_DOUBLE:      // security state for double, so we don't have 1.000_000___000
+        case STATE_UNDERLINE_DOUBLE:      // checks that double is not like 1.000__000
             if (ch >= '0' && ch <= '9') { // if its normal number - we are fine
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_DOUBLE;
-            } else { // we are not fine and returning error
+            } else { // otherwise error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
 
-        case STATE_EXPONENT_START:                   // we have few ways where we can go from exponent
-            if (ch == '+' || ch == '-') {            // we have an exponent with sign
-                current_state = STATE_EXPONENT_SIGN; // and going to special state
+        case STATE_EXPONENT_START:                   // exponent start: sign or digit
+            if (ch == '+' || ch == '-') {            // exponent with sign
+                current_state = STATE_EXPONENT_SIGN; // going to exponent sign state
                 APPEND_CHAR(scanner_context, ch);
-            } else if (ch >= '0' && ch <= '9') { // exponent with digits
+            } else if (ch >= '0' && ch <= '9') { // exponent without sign
                 current_state = STATE_EXPONENT_DIGIT;
                 APPEND_CHAR(scanner_context, ch);
-            } else { // or error
+            } else { // otherwise error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
 
-        case STATE_EXPONENT_DIGIT:        // normal double, but with exponent
-            if (ch >= '0' && ch <= '9') { // normal number
+        case STATE_EXPONENT_DIGIT:        // exponent digits
+            if (ch >= '0' && ch <= '9') { // digit
                 APPEND_CHAR(scanner_context, ch);
-            } else if (ch == '_') { // going on security state for underlines
+            } else if (ch == '_') { // check underscores
                 current_state = STATE_UNDERLINE_EXPONENT;
-            } else if (ch == 'd' || ch == 'D') { // end of double
+            } else if (ch == 'd' || ch == 'D') { // double suffix
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
-            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix(not allowed)
+            } else if (ch == 'f' || ch == 'F' || ch == 'L') { // wrong suffix (not allowed)
                 current_state = STATE_BAD_SUFFIX;
-            } else { // something not from double
+            } else { // not a double character
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_DOUBLE_NUMBER);
                 return ERR_OK;
             }
             break;
 
-        case STATE_EXPONENT_SIGN: // if we are here- we have only one options- read the number. Or
-                                  // return a mistake
+        case STATE_EXPONENT_SIGN: // after the sign there must be a digit,
+                                  // otherwise error
             if (ch >= '0' && ch <= '9') {
                 current_state = STATE_EXPONENT_DIGIT;
                 APPEND_CHAR(scanner_context, ch);
@@ -683,14 +732,14 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             if (ch >= '0' && ch <= '9') { // if its normal number - we are fine
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_EXPONENT_DIGIT;
-            } else { // we are not fine and returning error
+            } else { // otherwise error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
         case STATE_BAD_SUFFIX:
             return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
         case STATE_LESS:
-            if (ch == '=') { // it can also be less or equal
+            if (ch == '=') { // less or equal
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_LESS_EQUAL);
                 return ERR_OK;
@@ -702,7 +751,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             break;
 
         case STATE_GREATER:
-            if (ch == '=') { // it can also be greater or equal
+            if (ch == '=') { // greater or equal
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_GREATER_EQUAL);
                 return ERR_OK;
@@ -714,7 +763,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             break;
 
         case STATE_EQ:
-            if (ch == '=') { // it also can be a logical operator
+            if (ch == '=') { // equality operator
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_EQ);
                 return ERR_OK;
@@ -726,17 +775,17 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             break;
 
         case STATE_NOT_EQ:
-            if (ch == '=') { // here we can have only assign.
+            if (ch == '=') { // '!' can be only part of '!='
                 APPEND_CHAR(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_NEQ);
                 return ERR_OK;
-            } else { // or a mistake
+            } else { // otherwise error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
 
         case STATE_SLASH:
-            if (ch == '*') { // if it a start of block comment
+            if (ch == '*') { // start of a block comment
                 current_state = STATE_COMMENT_BLOCK_STAR;
                 APPEND_CHAR(scanner_context, ch);
                 if (scanner_context->comment_depth == 0) {
@@ -744,10 +793,10 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                     scanner_context->comment_with_eol = false;
                 }
                 scanner_context->comment_depth++;
-            } else if (ch == '/') { // if it a start of line comment
+            } else if (ch == '/') { // start of a line comment
                 current_state = STATE_COMMENT_LINE;
                 APPEND_CHAR(scanner_context, ch);
-            } else {                            // if its deviding
+            } else {                            // division
                 prev_char(scanner_context, ch); // returning char after '/' back to stream
 
                 if (scanner_context->start_of_line) { // if '/' was the first token on the line
@@ -759,8 +808,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                     }
 
                     if (token_emitted) {
-                        // Внимание: если сгенерировался INDENT/DEDENT, нужно не потерять сам '/'!
-                        // Для этого откатываем и сам '/':
+                        // INDENT/DEDENT was emitted, so we must not lose the '/' itself:
+                        // roll it back too
                         prev_char(scanner_context, '/');
                         return ERR_OK;
                     }
@@ -771,30 +820,30 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_STRING_QUOTE_1:         // we are here '"' and it can be a one line string or block
+        case STATE_STRING_QUOTE_1:         // we read '"', it can be a one-line string or a multi-line
                                            // string
-            if (ch == '\n' || ch == EOF) { // error, its a one line string. If it is an EOF, its an error too.
+            if (ch == '\n' || ch == EOF) { // newline or EOF inside a one-line string is an error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
-            if (ch == '"') { // we see secong double quote
+            if (ch == '"') { // second double quote
                 current_state = STATE_STRING_QUOTE_2;
             } else if (ch == '\\') {
                 current_state = STATE_STRING_ESCAPE;
-            } else { // adding it to buffer and going to string state
+            } else { // add it to the buffer and go to string state
                 current_state = STATE_STRING;
                 APPEND_CHAR(scanner_context, ch);
             }
             break;
 
         case STATE_STRING:
-            if (ch == '"') { // string ended
+            if (ch == '"') { // end of string
                 scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
-            } else if (ch == '\n' || ch == EOF) { // error, its a one line string. If it is an EOF, its an error too.
+            } else if (ch == '\n' || ch == EOF) { // newline or EOF inside a one-line string is an error
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-            } else if (ch == '\\') { // if its an escape sequence
+            } else if (ch == '\\') { // escape sequence
                 current_state = STATE_STRING_ESCAPE;
-            } else { // adding it to buffer if it okay
+            } else { // add it to the buffer
                 APPEND_CHAR(scanner_context, ch);
             }
             break;
@@ -823,54 +872,54 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 APPEND_CHAR(scanner_context, '\r');
                 current_state = STATE_STRING;
                 break;
-            default: // unkown escape sequence
+            default: // unknown escape sequence
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             }
             break;
-        case STATE_STRING_QUOTE_2: // we are at '""' and it can be an empty string or we can open
-                                   // multi line string
-            if (ch == '"') {       // we opened multi line string
+        case STATE_STRING_QUOTE_2: // we read '""', it can be an empty string or the start of
+                                   // a multi-line string
+            if (ch == '"') {       // multi-line string starts
                 current_state = STATE_STRING_MULTI;
-            } else { // no, its an empty string
+            } else { // empty string
                 prev_char(scanner_context, ch);
                 scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
             }
             break;
 
-        case STATE_STRING_MULTI: // we have opened a multi line string """
-            if (ch == '"') {     // we are MAYBE closing it
+        case STATE_STRING_MULTI: // inside a multi-line string """
+            if (ch == '"') {     // maybe the end of the string
                 current_state = STATE_STRING_MULTI_END;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
-                APPEND_CHAR(scanner_context, ch); // adding symbol to buffer
+                APPEND_CHAR(scanner_context, ch); // add the character to the buffer
             }
             break;
 
-        case STATE_STRING_MULTI_END: //""" ... " - we are here, so we can continue closing a string
-                                     // or get back to start
+        case STATE_STRING_MULTI_END: // """ ... " - we can continue closing the string
+                                     // or go back inside it
             if (ch == '"') {
                 current_state = STATE_STRING_MULTI_END_2;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
-            } else { // getting a mistake
-                /* If we get " - save it*/
+            } else { // not the end of the string
+                /* Save the " that was read before */
                 APPEND_CHAR(scanner_context, '"');
                 APPEND_CHAR(scanner_context, ch);
                 current_state = STATE_STRING_MULTI;
             }
             break;
 
-        case STATE_STRING_MULTI_END_2: //""" ... "" - we are here, so we can continue closing a
-                                       // string or get back to start
+        case STATE_STRING_MULTI_END_2: // """ ... "" - we can close the string
+                                       // or go back inside it
             if (ch == '"') {
                 scanner_to_token(token, scanner_context, TOKEN_STRING_LITERAL);
                 return ERR_OK;
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
-                /* Save two " in case that next symbol is not "*/
+                /* Next character is not ", so save the two " read before */
                 APPEND_CHAR(scanner_context, '"');
                 APPEND_CHAR(scanner_context, '"');
                 APPEND_CHAR(scanner_context, ch);
@@ -878,11 +927,11 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
 
-        case STATE_COMMENT_LINE: // we don't care what inside comment, we just waiting for new line
+        case STATE_COMMENT_LINE: // skip everything until the end of the line
             if (ch == '\n' || ch == EOF) {
                 string_clear(&scanner_context->buffer);
 
-                /* If on this line was only comment- ignoring the line */
+                /* If the line contains only a comment - ignore the line */
                 if (scanner_context->start_of_line) {
                     whitespaces = 0;
                     tab_start_line = false;
@@ -895,21 +944,21 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                     break;
                 }
 
-                /* if there was some code- returning EOL or EOF for scanner to send it */
+                /* If there was some code - roll back EOL or EOF, so it is sent from the start state */
                 prev_char(scanner_context, ch);
                 current_state = STATE_START;
             }
             break;
 
-        case STATE_COMMENT_BLOCK_STAR: // we have opened the block comment, we just waiting for
-                                       // closing symbol
+        case STATE_COMMENT_BLOCK_STAR: // inside a block comment, waiting for
+                                       // the closing '*'
             if (ch == '\n') {
                 whitespaces = 0;
-                in_indent = true; // reading from new line, so we again in start indent
+                in_indent = true; // new line, so we are in the indentation again
                 scanner_context->comment_with_eol = true;
             }
             if (ch == '*') {
-                current_state = STATE_COMMENT_BLOCK; // here it is, we going to next state
+                current_state = STATE_COMMENT_BLOCK; // maybe the end of the comment
             } else if (ch == '/') {
                 current_state = STATE_BLOCK_INSIDE_BLOCK;
             } else if (ch == EOF) {
@@ -917,7 +966,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             }
             break;
         case STATE_BLOCK_INSIDE_BLOCK:
-            if (ch == '*') { // we have opened another block comment inside other block comment
+            if (ch == '*') { // nested block comment starts
                 scanner_context->comment_depth++;
                 current_state = STATE_COMMENT_BLOCK_STAR;
             } else if (ch == '/') {
@@ -937,21 +986,22 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                 current_state = STATE_COMMENT_BLOCK_STAR;
             }
             break;
-        case STATE_COMMENT_BLOCK: // and hope that is will be a second closing symbol
+        case STATE_COMMENT_BLOCK: // '*' was read, waiting for '/'
             if (ch == '/') {
-                string_clear(&scanner_context->buffer); // yes, its second closing symbol, we
-                                                        // clearing our buffer from comment
+                string_clear(&scanner_context->buffer); // end of the comment, clear
+                                                        // the buffer
                 scanner_context->comment_depth--;
-                /* We still inside comment block */
+                /* We are still inside a comment block */
                 if (scanner_context->comment_depth > 0) {
                     current_state = STATE_COMMENT_BLOCK_STAR;
-                    /* scanner_context->comment_depth == 0 - we on the end of the comment block
-                     * scanner_context->comment_with_eol == true - we get newline inside comment
-                     * scanner_context->inside_parentheses == 0 - if we inside parentheses: EOL is white sign
-                     * !scanner_context->start_of_line - we send EOL only in case, when comment break the line. For
-                     * example:
+                    /* Condition of the next branch:
+                     * scanner_context->comment_depth == 0 - we are at the end of the comment block
+                     * scanner_context->comment_with_eol == true - we got a newline inside the comment
+                     * scanner_context->inside_parentheses == 0 - inside parentheses EOL is a whitespace
+                     * !scanner_context->start_of_line - we send EOL only when the comment breaks a line of code.
+                     * For example:
                      *
-                     * we dont send EOL in case:                            But here:
+                     * we don't send EOL here:                            But here:
                      *  def foo() =                                     def foo() =
                      *  /-* comment                                         var x = 1 + /-* comment
                      *   EOL in comment *-/                                     EOL on comment*-/ 2
@@ -960,7 +1010,7 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
                      */
                 } else if (scanner_context->comment_depth == 0 && scanner_context->comment_with_eol == true &&
                            scanner_context->inside_parentheses == 0 && !scanner_context->start_of_line) {
-                    /* We send EOL - so that a start of line */
+                    /* Send EOL - the next character is at the start of a line */
                     scanner_context->start_of_line = true;
                     scanner_to_token(token, scanner_context, TOKEN_EOL);
                     return ERR_OK;
@@ -970,8 +1020,8 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == '*') {
                 break;
             } else if (ch == '\n') {
-                /* Newline after '*': comment has more lines
-                 * go back inside comment */
+                /* Newline after '*': the comment has more lines,
+                 * go back inside the comment */
                 whitespaces = 0;
                 in_indent = true;
                 scanner_context->comment_with_eol = true;
@@ -979,12 +1029,12 @@ ErrorCode get_next_token(Token* token, Scanner* scanner_context) {
             } else if (ch == EOF) {
                 return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
             } else {
-                current_state = STATE_COMMENT_BLOCK_STAR; // or going back to wait for the first
-                                                          // closing symbol again
+                current_state = STATE_COMMENT_BLOCK_STAR; // not the end, wait for
+                                                          // the closing '*' again
             }
             break;
 
-        default: // addictional safety
+        default: // additional safety
             return error_report(ERR_LEXICAL, scanner_context->line, scanner_context->column);
         }
     }

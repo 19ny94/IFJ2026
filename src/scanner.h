@@ -4,8 +4,8 @@
  * @file scanner.h
  * @brief Token data type for scanner automat
  *
- * @details Declaring the types that will be needed when running the scanner through the scanner
- * automat
+ * @details Declares the types needed to run the scanner automat:
+ *          token types, automat states, token, dynamic buffer and scanner context.
  *
  * @author Kuzmichov Illia <xkuzmii00@stud.fit.vut.cz>
  * @date 2026-10-12
@@ -15,6 +15,12 @@
 #define SCANNER_HEADER
 #include <stdbool.h>
 
+/**
+ * @brief Appends a character to the scanner buffer
+ * @details On allocation failure returns ERR_INTERNAL from the calling function.
+ * @param scanner - scanner context
+ * @param ch - character to append
+ */
 #define APPEND_CHAR(scanner, ch)                                                                                       \
     do {                                                                                                               \
         if (!string_append(&(scanner)->buffer, (ch))) {                                                                \
@@ -22,61 +28,70 @@
         }                                                                                                              \
     } while (0)
 
-/* For avoid cycle dependence of headers*/
+/* To avoid cyclic dependency of headers */
 struct ADTStack;
 
+/** @brief Initial capacity of the dynamic buffer */
 #define MIN_BUFFER_SIZE 32
 
+/**
+ * @brief Token types
+ * @details Describes token types that are passed from the scanner to the parser.
+ */
 typedef enum {
-    TOKEN_MAIN,
-    TOKEN_ID,
-    TOKEN_INT_NUMBER,
-    TOKEN_DOUBLE_NUMBER,
-    TOKEN_STRING_LITERAL,
-    TOKEN_EOL,
-    TOKEN_EOF,
-    TOKEN_DOT,
-    TOKEN_COLON,
-    TOKEN_COMMA,
-    TOKEN_SEMICOLON,
+    TOKEN_MAIN,           ///< \@main
+    TOKEN_ID,             ///< identifier
+    TOKEN_INT_NUMBER,     ///< integer literal
+    TOKEN_DOUBLE_NUMBER,  ///< double literal
+    TOKEN_STRING_LITERAL, ///< string literal
+    TOKEN_EOL,            ///< end of line
+    TOKEN_EOF,            ///< end of file
+    TOKEN_DOT,            ///< `.`
+    TOKEN_COLON,          ///< `:`
+    TOKEN_COMMA,          ///< `,`
+    TOKEN_SEMICOLON,      ///< `;`
 
     /* TOKENS FOR OPERATIONS */
-    TOKEN_MUL,           // *
-    TOKEN_SLASH,         // /
-    TOKEN_PLUS,          // +
-    TOKEN_MINUS,         // -
-    TOKEN_UNARY_MINUS,   // unary-
-    TOKEN_LESS,          // <
-    TOKEN_LESS_EQUAL,    // <=
-    TOKEN_GREATER,       // >
-    TOKEN_GREATER_EQUAL, // >=
-    TOKEN_ASSIGN,        // =
-    TOKEN_EQ,            // ==
-    TOKEN_NEQ,           // !=
-    TOKEN_LPAREN,        // (
-    TOKEN_RPAREN,        //  )
+    TOKEN_MUL,           ///< `*`
+    TOKEN_SLASH,         ///< `/`
+    TOKEN_PLUS,          ///< `+`
+    TOKEN_MINUS,         ///< `-`
+    TOKEN_UNARY_MINUS,   ///< unary `-`
+    TOKEN_LESS,          ///< `<`
+    TOKEN_LESS_EQUAL,    ///< `<=`
+    TOKEN_GREATER,       ///< `>`
+    TOKEN_GREATER_EQUAL, ///< `>=`
+    TOKEN_ASSIGN,        ///< `=`
+    TOKEN_EQ,            ///< `==`
+    TOKEN_NEQ,           ///< `!=`
+    TOKEN_LPAREN,        ///< `(`
+    TOKEN_RPAREN,        ///< `)`
 
     /* TOKENS FOR INDENTATION */
-    TOKEN_INDENT,
-    TOKEN_DEDENT,
+    TOKEN_INDENT, ///< indentation level increased
+    TOKEN_DEDENT, ///< indentation level decreased
 
-    /* TOKENS FOR KEYWORD */
-    TOKEN_DEF,
-    TOKEN_DO,
-    TOKEN_DOUBLE,
-    TOKEN_ELSE,
-    TOKEN_IF,
-    TOKEN_IMPORT,
-    TOKEN_INT,
-    TOKEN_RETURN,
-    TOKEN_STRING,
-    TOKEN_THEN,
-    TOKEN_UNIT,
-    TOKEN_VAL,
-    TOKEN_VAR,
-    TOKEN_WHILE,
+    /* TOKENS FOR KEYWORDS */
+    TOKEN_DEF,    ///< def
+    TOKEN_DO,     ///< do
+    TOKEN_DOUBLE, ///< Double
+    TOKEN_ELSE,   ///< else
+    TOKEN_IF,     ///< if
+    TOKEN_IMPORT, ///< import
+    TOKEN_INT,    ///< Int
+    TOKEN_RETURN, ///< return
+    TOKEN_STRING, ///< String
+    TOKEN_THEN,   ///< then
+    TOKEN_UNIT,   ///< Unit
+    TOKEN_VAL,    ///< val
+    TOKEN_VAR,    ///< var
+    TOKEN_WHILE,  ///< while
 } TokenTypes;
-// An enum that describes token types for subsequent transmission to the parser automat
+
+/**
+ * @brief States of the scanner automat
+ * @details Based on the current state, the scanner decides how to classify the read character(s).
+ */
 typedef enum {
     STATE_START,
     STATE_ID,
@@ -114,88 +129,81 @@ typedef enum {
     STATE_BAD_SUFFIX,
     STATE_BLOCK_INSIDE_BLOCK,
 } States;
-// An enum that describes states based on which we will classify the received character(s) by type
-typedef struct {
-    char* data;
-    size_t length;
-    size_t capacity;
-} DynamicBuffer;
-typedef struct {
-    TokenTypes type;
-    char* buffer;
-    int line;
-    int column;
-    bool trailing_comma;
-} Token;
-// Declaring the structure of the token itself, which must contain all the information required by
-// the parser
-typedef struct Scanner {
-    FILE* file;
-    DynamicBuffer buffer;
-    int line;
-    int column;
-    /* there wasn't any other symbol, except whitespaces */
-    bool start_of_line;
-    /* Stack for indents/dedents */
-    struct ADTStack* indent_stack;
-    /* For return several dedents we count them */
-    int dedents_num;
-    /* If we inside parentheses - we also need
-     * to control indentation */
-    int inside_parentheses;
-    /* handle trailing comma */
-    bool ends_trailing_comma;
-    /* counts how many block comments are inside*/
-    int comment_depth;
-    /* flag, that eol was read inside comment */
-    bool comment_with_eol;
-} Scanner;
 
 /**
- * @brief Pair of token and string that represent keyword */
+ * @brief Dynamic string buffer
+ * @details Stores the lexeme being read; grows automatically when it is full.
+ */
 typedef struct {
-    const char* keyword;
-    TokenTypes token;
+    char* data;      ///< null-terminated content
+    size_t length;   ///< number of stored characters (without '\0')
+    size_t capacity; ///< allocated size of data
+} DynamicBuffer;
+
+/**
+ * @brief Token structure
+ * @details Contains all the information about a token required by the parser:
+ *          its type, lexeme, position in the source file and trailing comma flag.
+ */
+typedef struct {
+    TokenTypes type;     ///< token type
+    char* buffer;        ///< lexeme; points to the scanner buffer, valid until the next get_next_token() call
+    int line;            ///< line of the token in the source file
+    int column;          ///< column of the token in the source file
+    bool trailing_comma; ///< token was read after a comma followed by end of line inside parentheses
+} Token;
+
+/**
+ * @brief Scanner context
+ * @details Keeps the state of the scanner between get_next_token() calls.
+ */
+typedef struct Scanner {
+    FILE* file;                    ///< source file being read
+    DynamicBuffer buffer;          ///< buffer for the lexeme being read
+    int line;                      ///< current line in the source file
+    int column;                    ///< current column in the source file
+    bool start_of_line;            ///< only whitespaces were read on the current line so far
+    struct ADTStack* indent_stack; ///< stack of indentation levels (for INDENT/DEDENT)
+    int dedents_num;               ///< number of DEDENT tokens that still have to be returned
+    int inside_parentheses;        ///< parentheses nesting depth (indentation is ignored inside)
+    bool ends_trailing_comma;      ///< last comma inside parentheses was followed by end of line
+    int comment_depth;             ///< nesting depth of block comments
+    bool comment_with_eol;         ///< end of line was read inside a block comment
+} Scanner;
+
+/** @brief Pair of a keyword string and its token type */
+typedef struct {
+    const char* keyword; ///< keyword text
+    TokenTypes token;    ///< token type of the keyword
 } Keyword;
 
+/** @brief Table of all keywords (defined in scanner.c) */
 extern const Keyword keyword_def[];
 
 /**
- * @brief scanner initialization function
- * @param scanner - scanner context
- * @param file- an opened file, that we read
+ * @brief Initializes the scanner
+ * @param scanner - scanner context to initialize
+ * @param file - opened file to read from
+ * @return ERR_OK on success, ERR_INTERNAL on allocation failure
  */
 ErrorCode scanner_init(Scanner* scanner, FILE* file);
 
 /**
- * @brief Decides whether the token is a keyword or an identifier
- * @details Compares token's buffer with every word in keyword table.
- *          If a match is found, token type is changed to the matching keyword type,
- *          otherwise token type is set to TOKEN_ID.
+ * @brief Reads the next token from the source file
+ * @details Reads the file character by character and moves through the automat states
+ *          until a whole lexeme is read. Then fills the token with its type, line and column.
  *
- * @param token - token read in identifier state, buffer must be null-terminated
- */
-void scanner_free(Scanner* scanner);
-
-/**
- * @brief Creates new token from file text
- * @details By scanning the file character by character, we read characters that allow us to
- * transition to the desired states, where we continue reading and processing other characters, or
- * return a token with a specific type, row, and column indicating its location.
- *
- * @param token - token read in identifier state, buffer must be null-terminated
- * @param scanner_context - the scanner's context, in which—throughout the entire
- * compilation process—we store the line and column where we were when we read the last lexeme, and
- * where we write lexemes as we read them, into a dynamic buffer
- * @return function returns nothing, but we changing out Token inside the function or we can call
- * the error_report function from error file
+ * @param token - output token
+ * @param scanner_context - scanner context; stores the current line and column
+ *        and the dynamic buffer the lexeme is written to
+ * @return ERR_OK on success, ERR_LEXICAL on a lexical error, ERR_INTERNAL on allocation failure
  */
 ErrorCode get_next_token(Token* token, Scanner* scanner_context);
 
 /**
- * @brief Scanner destructor(free all allocated by scanner memory)
- * @param scanner - scanner structure
- *
- * */
+ * @brief Scanner destructor
+ * @details Closes the file and frees all memory allocated by the scanner.
+ * @param scanner - scanner context
+ */
 void scanner_free(Scanner* scanner);
 #endif
